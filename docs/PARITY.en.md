@@ -1,15 +1,18 @@
-# Feature parity
+# Feature parity (historical)
 
 [简体中文](PARITY.md) | English
 
-The baseline is the author's early Slint build, mqttc v0.1.1 (retained locally and not
-distributed with the repository). The egui and Iced builds target **full parity**, while
-the GPUI build targets **core-feature parity**; differences are listed item by item below.
+This page is a historical record of the side-by-side comparison period. The baseline is
+the author's early Slint build, mqttc v0.1.1 (retained locally and not distributed with
+the repository); at the time the egui and Iced builds targeted **full parity** and the
+GPUI build targeted **core-feature parity**. Differences are listed item by item below.
 All UIs share `mqttc-core`, so the configuration format, protocol behavior, log limits,
 auto-reply and timed-publish logic are identical.
 
-Official Releases provide only the Iced build (packaged as `mqttc`); egui / gpui must be
-built from source.
+Official Releases provide only the Iced build (packaged as `mqttc`). The egui and gpui
+shells are archived under `archive/egui` and `archive/gpui` as standalone Cargo packages:
+they are not workspace members, no build command in this repository touches them, and they
+compile only when built inside their own directories.
 
 ## 1. Overview
 
@@ -35,6 +38,10 @@ built from source.
 | Config persistence (`mqttc.json`, backward compatible) | ✓ | ✓ | ✓ | ✓ |
 | Window icon | ✓ | ✓ | PNG + exe ICO | ✗ (not supported by GPUI) |
 | Benchmark arguments `--bench ...` | ✗ | ✓ | ✓ | ✓ |
+
+The Iced column records the state at the time of the comparison; UI features added since
+then (paused capture, large-payload expansion, right-click copy on a bubble, the
+always-on-top pushpin) are listed in the [README](../README.en.md) feature section.
 
 ## 2. Differences between egui / Iced and the early Slint build
 
@@ -88,18 +95,21 @@ I/O all come from `mqttc-core` and behave identically to egui / Iced.
 
 ## 4. Config compatibility
 
-All four programs read and write the same `mqttc.json` (field names, defaults and
-migration logic are provided by `mqttc-core::config`):
+There is only one implementation of the config format, `mqttc-core::config` (field names,
+defaults and migration logic), so every program in this repository (including the archived
+shells) and the early Slint build read and write the same `mqttc.json` interchangeably:
 
 - Connections, presets and rules saved by the early Slint build load directly in the new
   programs, and vice versa.
 - Legacy single-connection configs migrate automatically; an invalid `active_id` falls
   back to the first connection; missing preset/rule fields are filled with defaults.
-- GPUI preserves read-only rule/preset text as-is when saving; it is never cleared.
+- The archived GPUI build preserves read-only rule/preset text as-is when saving; it is
+  never cleared.
 
 ## 5. Benchmark mode (new capability)
 
-The early Slint build had no command-line arguments. The three new programs support:
+The early Slint build had no command-line arguments. The released iced build supports the
+following (the archived egui / gpui builds keep them too):
 
 ```text
 --bench --bench-scenario s1|s2|s3|s4 --bench-quit-after <secs> --config <path>
