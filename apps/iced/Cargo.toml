@@ -1,5 +1,6 @@
 [package]
 name = "mqttc-iced"
+description = "mqttc desktop client: MQTT 3.1.1 / 5.0 debugging GUI on iced, rendered with the tiny-skia software backend"
 version.workspace = true
 edition.workspace = true
 license.workspace = true

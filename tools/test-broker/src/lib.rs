@@ -1,8 +1,9 @@
 //! Embeddable rumqttd broker plus fixture helpers.
 //!
-//! Used by `core/tests/broker_roundtrip.rs` and by the benchmark scripts, so the
-//! exact same broker configuration backs every measurement. `fault` adds a
-//! scripted non-compliant broker for fault-injection tests.
+//! Used by `core/tests/broker_e2e.rs`, `core/tests/broker_roundtrip.rs` and the
+//! benchmark scripts, so the exact same broker configuration backs every
+//! measurement. `fault` adds a scripted non-compliant broker for
+//! fault-injection tests. Nothing here ships in a release.
 
 pub mod fault;
 

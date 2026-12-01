@@ -15,20 +15,6 @@
   的 locale 探测，与 `detect_dark()` 同样的三平台结构）、发行包默认配置。
 - 备注：皮肤已经有「跟随系统」这一档，语言目前没有对应能力；两处口径值得保持一致。
 
-## test-broker 的包描述没写全职责
-
-- 现状：`tools/test-broker/Cargo.toml` 的 `description` 是
-  “Reproducible local MQTT broker and fixture generator for benchmarks”，只提了基准夹具。
-  实际上这个 crate 还承担两件事：`core/tests/broker_roundtrip.rs`、`core/tests/broker_e2e.rs`
-  的内嵌 Broker，以及 `src/fault.rs` 里那个刻意不合规的故障注入服务端
-  （`core/tests/fault_injection.rs` 用）。
-- 期望：描述点明「基准夹具 + 集成测试 Broker + 故障注入服务端」三重身份，并注明它不是
-  发布物，读者一眼能看出它只服务本仓库的测试与压测。
-- 涉及：`tools/test-broker/Cargo.toml` 的 `description` 字段。文档不用改：
-  `docs/PROTOCOL.md` §6 / §7 已经分别说明故障注入与本地 Broker 限制。
-- 备注：这个 crate 不发布到 crates.io，改描述没有兼容风险，只是本轮按“描述与实现一致”
-  的口径没顺手改，留到有下一次实质改动时一起做。
-
 ## 用修好的 run-all.ps1 重跑 S3 / S4 基准
 
 - 现状：采集时 `run-all.ps1` 写的场景夹具带 UTF-8 BOM，程序解析失败后回退到内置默认连接

@@ -1,6 +1,6 @@
 [package]
 name = "mqttc-test-broker"
-description = "Reproducible local MQTT broker and fixture generator for benchmarks"
+description = "Test-only rumqttd broker: benchmark fixtures, embedded broker for the core integration suites, and a scripted non-compliant server for fault-injection tests; not a release artifact"
 version.workspace = true
 edition.workspace = true
 license.workspace = true
