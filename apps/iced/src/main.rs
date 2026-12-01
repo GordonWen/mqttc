@@ -8,8 +8,12 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
 mod app;
+mod icons;
 mod max_width;
+mod metrics;
 mod style;
+#[cfg(windows)]
+mod win32;
 
 use std::io::Cursor;
 

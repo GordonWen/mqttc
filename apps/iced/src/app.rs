@@ -10,13 +10,12 @@ use std::fmt;
 use std::path::PathBuf;
 use std::time::{Duration, Instant};
 
-use iced::widget::canvas::{self, Canvas, LineCap, Path, Stroke};
 use iced::widget::text::Wrapping;
 use iced::widget::{
     button, checkbox, column, container, mouse_area, pick_list, responsive, row, scrollable, text,
     text_editor, text_input, tooltip, Space, Stack,
 };
-use iced::{Alignment, Length, Padding, Point, Rectangle, Size, Task};
+use iced::{Alignment, Length, Padding, Size, Task};
 use iced_widget::image::{Handle, Image};
 use mqttc_core::cli::BenchOptions;
 use mqttc_core::config::{FONT_SCALE_MAX, FONT_SCALE_MIN};
@@ -29,8 +28,15 @@ use mqttc_core::payload;
 use mqttc_core::runtime::AppRuntime;
 use mqttc_core::theme::{to_hex, PaletteField, Rgb};
 
+use crate::icons::{Icon, IconCanvas};
 use crate::max_width;
+use crate::metrics::{
+    caption_button_width, ellipsize, fold_button_width, human_bytes,
+    pack_button_count, PRESET_BUTTON_GAP,
+};
 use crate::style::{rgb, ButtonKind, Colors};
+#[cfg(windows)]
+use crate::win32;
 
 type El<'a> = iced::Element<'a, Msg>;
 
@@ -75,7 +81,7 @@ thread_local! {
 }
 
 /// Scales a design-time font size (or checkbox box) by the user preference.
-fn fs(size: f32) -> f32 {
+pub(crate) fn fs(size: f32) -> f32 {
     FONT_SCALE.with(|scale| size * scale.get())
 }
 
@@ -91,239 +97,6 @@ fn window_task(
 }
 
 // ------------------------------------------------------------ vector icons
-
-/// Small stroke icons drawn with the canvas renderer. The bundled system
-/// fonts have no dependable glyph set for caption/nav symbols, and a canvas
-/// keeps the three window buttons optically identical.
-#[derive(Clone, Copy)]
-enum Icon {
-    /// Caption controls.
-    Minus,
-    Square,
-    Close,
-    /// Sidebar navigation.
-    Gear,
-    Info,
-    Plus,
-    /// Title-strip sidebar toggle (panel outline with a divider).
-    Panel,
-    /// Title-strip always-on-top toggle (pushpin), diagonal when released.
-    Pin,
-    /// The same pushpin turned needle-down while the window stays on top; the
-    /// changed silhouette reads at a glance next to the colour shift.
-    PinDown,
-}
-
-struct IconCanvas {
-    icon: Icon,
-    color: iced::Color,
-    /// Stroke width in logical pixels (scaled by the caller if needed).
-    stroke: f32,
-    /// Half-extent of the glyph box; the icon stays centred in its cell.
-    radius: f32,
-    /// Widget size / 15, so nav icons follow the text scale while caption
-    /// icons keep their native chrome size.
-    scale: f32,
-}
-
-impl IconCanvas {
-    fn new(icon: Icon, color: iced::Color) -> Self {
-        let (stroke, radius) = match icon {
-            Icon::Minus | Icon::Square | Icon::Close => (1.05, 5.4),
-            Icon::Gear | Icon::Info => (1.35, 6.0),
-            Icon::Plus => (1.25, 6.0),
-            Icon::Panel => (1.15, 6.2),
-            Icon::Pin => (1.05, 7.1),
-            // Rotated to point straight down, the diagonal glyph's tip would
-            // reach past the cell, so the turned variant is drawn smaller.
-            Icon::PinDown => (1.05, 6.15),
-        };
-        Self {
-            icon,
-            color,
-            stroke,
-            radius,
-            scale: 1.0,
-        }
-    }
-
-    fn widget<'a>(mut self, size: f32) -> iced::Element<'a, Msg> {
-        self.scale = size / 15.0;
-        Canvas::new(self)
-            .width(Length::Fixed(size))
-            .height(Length::Fixed(size))
-            .into()
-    }
-}
-
-impl canvas::Program<Msg> for IconCanvas {
-    type State = ();
-
-    fn draw(
-        &self,
-        _state: &Self::State,
-        renderer: &iced::Renderer,
-        _theme: &iced::Theme,
-        bounds: Rectangle,
-        _cursor: iced::mouse::Cursor,
-    ) -> Vec<canvas::Geometry> {
-        let mut frame = canvas::Frame::new(renderer, bounds.size());
-        let (w, h) = (bounds.width, bounds.height);
-        let (cx, cy) = (w / 2.0, h / 2.0);
-        let r = self.radius * self.scale;
-        let stroke = Stroke::default()
-            .with_color(self.color)
-            .with_width(self.stroke * self.scale);
-        let round = stroke.with_line_cap(LineCap::Round);
-        let line = |x1: f32, y1: f32, x2: f32, y2: f32| {
-            Path::line(Point::new(cx + x1, cy + y1), Point::new(cx + x2, cy + y2))
-        };
-        match self.icon {
-            Icon::Minus => {
-                frame.stroke(&line(-r, 0.0, r, 0.0), round);
-            }
-            Icon::Plus => {
-                frame.stroke(&line(-r, 0.0, r, 0.0), round);
-                frame.stroke(&line(0.0, -r, 0.0, r), round);
-            }
-            Icon::Square => {
-                let side = r * 1.55;
-                frame.stroke(
-                    &Path::rectangle(
-                        Point::new(cx - side / 2.0, cy - side / 2.0),
-                        Size::new(side, side),
-                    ),
-                    stroke,
-                );
-            }
-            Icon::Close => {
-                let d = r * 0.82;
-                frame.stroke(&line(-d, -d, d, d), round);
-                frame.stroke(&line(-d, d, d, -d), round);
-            }
-            Icon::Gear => {
-                frame.stroke(&Path::circle(Point::new(cx, cy), r * 0.72), stroke);
-                frame.stroke(&Path::circle(Point::new(cx, cy), r * 0.30), stroke);
-                // Eight short teeth around the ring read as a cog.
-                for i in 0..8 {
-                    let a = std::f32::consts::TAU * i as f32 / 8.0;
-                    let (s, c) = a.sin_cos();
-                    frame.stroke(
-                        &line(c * r * 0.70, s * r * 0.70, c * r * 0.98, s * r * 0.98),
-                        stroke,
-                    );
-                }
-            }
-            Icon::Info => {
-                frame.stroke(&Path::circle(Point::new(cx, cy), r * 0.92), stroke);
-                frame.stroke(&line(0.0, -r * 0.45, 0.0, r * 0.45), round);
-                let dot = self.stroke * self.scale;
-                frame.fill_rectangle(
-                    Point::new(cx - dot * 0.6, cy - r * 0.72),
-                    Size::new(dot * 1.2, dot * 1.2),
-                    self.color,
-                );
-            }
-            Icon::Panel => {
-                let side = Size::new(r * 2.0, r * 1.7);
-                let top_left = Point::new(cx - side.width / 2.0, cy - side.height / 2.0);
-                frame.stroke(
-                    &Path::rounded_rectangle(top_left, side, (2.5 * self.scale).into()),
-                    stroke,
-                );
-                let x = cx - side.width / 2.0 + side.width * 0.36;
-                let inset = self.scale;
-                frame.stroke(
-                    &Path::line(
-                        Point::new(x, top_left.y + inset),
-                        Point::new(x, top_left.y + side.height - inset),
-                    ),
-                    stroke,
-                );
-            }
-            Icon::Pin | Icon::PinDown => {
-                // Diagonal pushpin taken from the 24×24 outline glyph the
-                // user picked: outer silhouette plus an inner cut-out,
-                // filled with the even-odd rule so the cap stays hollow.
-                // Pinned turns the glyph 45° counter-clockwise so the needle
-                // points straight down, drops the cut-out so the whole shape
-                // reads as a solid block, and switches to the accent colour.
-                let angle = if matches!(self.icon, Icon::PinDown) {
-                    -std::f32::consts::FRAC_PI_4
-                } else {
-                    0.0
-                };
-                let (sin, cos) = angle.sin_cos();
-                let k = r / 12.0;
-                let p = |x: f32, y: f32| {
-                    let dx = x - 12.147;
-                    let dy = y - 11.7735;
-                    Point::new(
-                        cx + (dx * cos - dy * sin) * k,
-                        cy + (dx * sin + dy * cos) * k,
-                    )
-                };
-                let pin = Path::new(|b| {
-                    b.move_to(p(17.1218, 1.87023));
-                    b.bezier_curve_to(p(15.7573, 0.505682), p(13.4779, 0.76575), p(12.4558, 2.40261));
-                    b.line_to(p(9.61062, 6.95916));
-                    b.bezier_curve_to(p(9.61033, 6.95965), p(9.60913, 6.96167), p(9.6038, 6.96549));
-                    b.bezier_curve_to(p(9.59728, 6.97016), p(9.58336, 6.97822), p(9.56001, 6.9848));
-                    b.bezier_curve_to(p(9.50899, 6.99916), p(9.44234, 6.99805), p(9.38281, 6.97599));
-                    b.bezier_curve_to(p(8.41173, 6.61599), p(6.74483, 6.22052), p(5.01389, 6.87251));
-                    b.bezier_curve_to(p(4.08132, 7.22378), p(3.61596, 8.03222), p(3.56525, 8.85243));
-                    b.bezier_curve_to(p(3.51687, 9.63502), p(3.83293, 10.4395), p(4.41425, 11.0208));
-                    b.line_to(p(7.94975, 14.5563));
-                    b.line_to(p(1.26973, 21.2363));
-                    b.bezier_curve_to(p(0.879206, 21.6269), p(0.879206, 22.26), p(1.26973, 22.6506));
-                    b.bezier_curve_to(p(1.66025, 23.0411), p(2.29342, 23.0411), p(2.68394, 22.6506));
-                    b.line_to(p(9.36397, 15.9705));
-                    b.line_to(p(12.8995, 19.5061));
-                    b.bezier_curve_to(p(13.4808, 20.0874), p(14.2853, 20.4035), p(15.0679, 20.3551));
-                    b.bezier_curve_to(p(15.8881, 20.3044), p(16.6966, 19.839), p(17.0478, 18.9065));
-                    b.bezier_curve_to(p(17.6998, 17.1755), p(17.3043, 15.5086), p(16.9444, 14.5375));
-                    b.bezier_curve_to(p(16.9223, 14.478), p(16.9212, 14.4114), p(16.9355, 14.3603));
-                    b.bezier_curve_to(p(16.9421, 14.337), p(16.9502, 14.3231), p(16.9549, 14.3165));
-                    b.bezier_curve_to(p(16.9587, 14.3112), p(16.9606, 14.31), p(16.9611, 14.3098));
-                    b.line_to(p(21.5177, 11.4645));
-                    b.bezier_curve_to(p(23.1546, 10.4424), p(23.4147, 8.16307), p(22.0501, 6.79853));
-                    b.close();
-                    // Only the released glyph keeps the cap cut-out. Pinned
-                    // fills the outer contour alone, so at 16 px the turned
-                    // pin reads as a solid block instead of a hollow outline.
-                    if matches!(self.icon, Icon::Pin) {
-                        b.move_to(p(14.1523, 3.46191));
-                        b.bezier_curve_to(p(14.493, 2.91629), p(15.2528, 2.8296), p(15.7076, 3.28445));
-                        b.line_to(p(20.6359, 8.21274));
-                        b.bezier_curve_to(p(21.0907, 8.66759), p(21.0041, 9.42737), p(20.4584, 9.76806));
-                        b.line_to(p(15.9019, 12.6133));
-                        b.bezier_curve_to(p(14.9572, 13.2032), p(14.7469, 14.3637), p(15.0691, 15.2327));
-                        b.bezier_curve_to(p(15.3549, 16.0037), p(15.5829, 17.1217), p(15.1762, 18.2015));
-                        b.bezier_curve_to(p(15.1484, 18.2752), p(15.1175, 18.3018), p(15.0985, 18.3149));
-                        b.bezier_curve_to(p(15.0743, 18.3316), p(15.0266, 18.3538), p(14.9445, 18.3589));
-                        b.bezier_curve_to(p(14.767, 18.3699), p(14.5135, 18.2916), p(14.3137, 18.0919));
-                        b.line_to(p(5.82846, 9.6066));
-                        b.bezier_curve_to(p(5.62872, 9.40686), p(5.55046, 9.15333), p(5.56144, 8.97583));
-                        b.bezier_curve_to(p(5.56651, 8.8937), p(5.58877, 8.84605), p(5.60548, 8.82181));
-                        b.bezier_curve_to(p(5.61855, 8.80285), p(5.64516, 8.7719), p(5.71886, 8.74414));
-                        b.bezier_curve_to(p(6.79869, 8.33741), p(7.91661, 8.56545), p(8.68762, 8.85128));
-                        b.bezier_curve_to(p(9.55668, 9.17345), p(10.7171, 8.96318), p(11.3071, 8.01845));
-                        b.line_to(p(14.1523, 3.46191));
-                        b.close();
-                    }
-                });
-                frame.fill(
-                    &pin,
-                    canvas::Fill {
-                        style: canvas::Style::Solid(self.color),
-                        rule: canvas::fill::Rule::EvenOdd,
-                    },
-                );
-            }
-        }
-        vec![frame.into_geometry()]
-    }
-}
 
 // ---------------------------------------------------------------- fields
 
@@ -4442,82 +4215,6 @@ fn event_message(
     None
 }
 
-fn human_bytes(size: usize) -> String {
-    if size < 1024 {
-        format!("{size} B")
-    } else if size < 1024 * 1024 {
-        format!("{:.1} KB", size as f64 / 1024.0)
-    } else {
-        format!("{:.2} MB", size as f64 / (1024.0 * 1024.0))
-    }
-}
-
-/// `t()` returns an owned `String`; `text_input` placeholders must borrow a
-/// `&'static str`, so the small helper keeps both strings in the binary.
-/// One inline preset button: a little over nine CJK glyphs including padding.
-const PRESET_BUTTON_GAP: f32 = 4.0;
-
-/// Estimated rendered width of a preset button for a caption: glyph budget
-/// plus horizontal padding. Overestimating CJK keeps the row from overflowing.
-fn caption_button_width(caption: &str) -> f32 {
-    let units = caption.chars().map(char_units).sum::<usize>();
-    fs(units as f32 * 6.5 + 20.0)
-}
-
-/// Header room for the “More / Hide presets” toggle, estimated from the
-/// localized label so the wider English text cannot push it off the row.
-fn fold_button_width() -> f32 {
-    let label = t("更多预设 ▸", "More presets ▸");
-    fs(20.0 + label.chars().map(char_units).sum::<usize>() as f32 * 6.5)
-}
-
-/// Greedily count how many natural-width buttons fit into `budget`, including
-/// the gaps between them.
-fn pack_button_count(widths: &[f32], budget: f32) -> usize {
-    let mut used = 0.0f32;
-    let mut count = 0usize;
-    for &width in widths {
-        let add = if count == 0 {
-            width
-        } else {
-            PRESET_BUTTON_GAP + width
-        };
-        if used + add > budget {
-            break;
-        }
-        used += add;
-        count += 1;
-    }
-    count
-}
-
-/// Rough width in half-em units, so CJK names truncate sooner than ASCII ones.
-fn char_units(ch: char) -> usize {
-    if ch.is_ascii() {
-        1
-    } else {
-        2
-    }
-}
-
-fn ellipsize(input: &str, max_units: usize) -> (String, bool) {
-    if input.chars().map(char_units).sum::<usize>() <= max_units {
-        return (input.to_string(), false);
-    }
-    let mut budget = max_units.saturating_sub(1); // reserve room for the ellipsis
-    let mut out = String::new();
-    for ch in input.chars() {
-        let units = char_units(ch);
-        if units > budget {
-            break;
-        }
-        out.push(ch);
-        budget -= units;
-    }
-    out.push('…');
-    (out, true)
-}
-
 /// Compact icon button for the four reorder controls at the head of a preset
 /// row. Disabled at the list boundary so nothing moves in vain.
 fn reorder_controls<'a>(
@@ -4581,6 +4278,8 @@ fn preset_caption(
     (shown, truncated.then_some(base))
 }
 
+/// `t()` returns an owned `String`; `text_input` placeholders must borrow a
+/// `&'static str`, so the small helper keeps both strings in the binary.
 fn l(zh: &'static str, en: &'static str) -> &'static str {
     if is_en() {
         en
@@ -4609,175 +4308,6 @@ pub fn ui_font() -> iced::Font {
     iced::Font {
         family: iced::font::Family::Name(FAMILY),
         ..iced::Font::DEFAULT
-    }
-}
-
-/// Window geometry helpers for the frameless shell.
-#[cfg(windows)]
-mod win32 {
-    use raw_window_handle::RawWindowHandle;
-    use std::ffi::c_void;
-
-    #[repr(C)]
-    #[derive(Clone, Copy, Default)]
-    struct Rect {
-        left: i32,
-        top: i32,
-        right: i32,
-        bottom: i32,
-    }
-
-    #[repr(C)]
-    struct MonitorInfo {
-        size: u32,
-        _monitor: Rect,
-        work: Rect,
-        _flags: u32,
-    }
-
-    #[link(name = "user32")]
-    extern "system" {
-        fn MonitorFromWindow(hwnd: *mut c_void, flags: u32) -> *mut c_void;
-        fn GetMonitorInfoW(monitor: *mut c_void, info: *mut MonitorInfo) -> i32;
-        fn GetWindowRect(hwnd: *mut c_void, rect: *mut Rect) -> i32;
-        fn SetWindowPos(
-            hwnd: *mut c_void,
-            after: *mut c_void,
-            x: i32,
-            y: i32,
-            cx: i32,
-            cy: i32,
-            flags: u32,
-        ) -> i32;
-    }
-
-    #[link(name = "dwmapi")]
-    extern "system" {
-        fn DwmSetWindowAttribute(
-            hwnd: *mut c_void,
-            attribute: u32,
-            value: *const c_void,
-            size: u32,
-        ) -> i32;
-    }
-
-    #[link(name = "shell32")]
-    extern "system" {
-        fn ShellExecuteW(
-            hwnd: *mut c_void,
-            operation: *const u16,
-            file: *const u16,
-            parameters: *const u16,
-            directory: *const u16,
-            show: i32,
-        ) -> *mut c_void;
-    }
-
-    const MONITOR_DEFAULTTONEAREST: u32 = 2;
-    const SWP_NOZORDER: u32 = 0x0004;
-    const SWP_NOACTIVATE: u32 = 0x0010;
-    /// `DWMWA_WINDOW_CORNER_PREFERENCE` (Windows 11 22000+).
-    const DWMWA_WINDOW_CORNER_PREFERENCE: u32 = 33;
-    const DWMWCP_ROUND: i32 = 2;
-
-    fn hwnd(window: &dyn iced::window::Window) -> Option<*mut c_void> {
-        match window.window_handle().ok()?.as_raw() {
-            RawWindowHandle::Win32(handle) => Some(handle.hwnd.get() as *mut c_void),
-            _ => None,
-        }
-    }
-
-    /// Opens an http(s) URL in the default browser. ShellExecute keeps the
-    /// launch silent, unlike spawning a console process.
-    pub fn open_url(url: &str) {
-        fn wide(text: &str) -> Vec<u16> {
-            text.encode_utf16().chain(std::iter::once(0)).collect()
-        }
-        let operation = wide("open");
-        let file = wide(url);
-        // SAFETY: both UTF-16 buffers are NUL-terminated for the call.
-        unsafe {
-            ShellExecuteW(
-                std::ptr::null_mut(),
-                operation.as_ptr(),
-                file.as_ptr(),
-                std::ptr::null(),
-                std::ptr::null(),
-                1,
-            );
-        }
-    }
-
-    /// Windows 11 rounds every top-level window; a frameless one is otherwise
-    /// square. Windows 10 rejects the attribute, which is fine.
-    pub fn round_corners(window: &dyn iced::window::Window) {
-        if let Some(hwnd) = hwnd(window) {
-            let preference = DWMWCP_ROUND;
-            // SAFETY: hwnd belongs to the live iced window.
-            unsafe {
-                DwmSetWindowAttribute(
-                    hwnd,
-                    DWMWA_WINDOW_CORNER_PREFERENCE,
-                    &preference as *const i32 as *const c_void,
-                    std::mem::size_of::<i32>() as u32,
-                );
-            }
-        }
-    }
-
-    /// Fits the window to the monitor work area and returns the old rect so it
-    /// can be restored. winit's own maximize doubles the size on high-DPI
-    /// frameless windows, so the title bar drives this instead.
-    pub fn maximize(window: &dyn iced::window::Window) -> Option<[i32; 4]> {
-        let hwnd = hwnd(window)?;
-        let mut current = Rect::default();
-        // SAFETY: hwnd belongs to the live iced window.
-        unsafe {
-            if GetWindowRect(hwnd, &mut current) == 0 {
-                return None;
-            }
-            let monitor = MonitorFromWindow(hwnd, MONITOR_DEFAULTTONEAREST);
-            if monitor.is_null() {
-                return None;
-            }
-            let mut info = MonitorInfo {
-                size: std::mem::size_of::<MonitorInfo>() as u32,
-                _monitor: Rect::default(),
-                work: Rect::default(),
-                _flags: 0,
-            };
-            if GetMonitorInfoW(monitor, &mut info) == 0 {
-                return None;
-            }
-            let work = info.work;
-            SetWindowPos(
-                hwnd,
-                std::ptr::null_mut(),
-                work.left,
-                work.top,
-                work.right - work.left,
-                work.bottom - work.top,
-                SWP_NOZORDER | SWP_NOACTIVATE,
-            );
-        }
-        Some([current.left, current.top, current.right, current.bottom])
-    }
-
-    pub fn restore(window: &dyn iced::window::Window, rect: [i32; 4]) {
-        if let Some(hwnd) = hwnd(window) {
-            // SAFETY: hwnd belongs to the live iced window.
-            unsafe {
-                SetWindowPos(
-                    hwnd,
-                    std::ptr::null_mut(),
-                    rect[0],
-                    rect[1],
-                    rect[2] - rect[0],
-                    rect[3] - rect[1],
-                    SWP_NOZORDER | SWP_NOACTIVATE,
-                );
-            }
-        }
     }
 }
 
