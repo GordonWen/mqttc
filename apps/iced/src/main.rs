@@ -29,17 +29,25 @@ pub fn icon_rgba() -> Option<(u32, u32, Vec<u8>)> {
     let mut buf = vec![0; reader.output_buffer_size()?];
     let info = reader.next_frame(&mut buf).ok()?;
     let raw = &buf[..info.buffer_size()];
+    // A decoded PNG row always holds whole pixels, so `as_chunks` leaves an
+    // empty remainder here; it is discarded exactly as `chunks_exact` did.
     let rgba = match info.color_type {
         png::ColorType::Rgba => raw.to_vec(),
-        png::ColorType::Rgb => raw
-            .chunks_exact(3)
-            .flat_map(|px| [px[0], px[1], px[2], 255])
-            .collect(),
+        png::ColorType::Rgb => {
+            let (pixels, _rest) = raw.as_chunks::<3>();
+            pixels
+                .iter()
+                .flat_map(|px| [px[0], px[1], px[2], 255])
+                .collect()
+        }
         png::ColorType::Grayscale => raw.iter().flat_map(|g| [*g, *g, *g, 255]).collect(),
-        png::ColorType::GrayscaleAlpha => raw
-            .chunks_exact(2)
-            .flat_map(|px| [px[0], px[0], px[0], px[1]])
-            .collect(),
+        png::ColorType::GrayscaleAlpha => {
+            let (pixels, _rest) = raw.as_chunks::<2>();
+            pixels
+                .iter()
+                .flat_map(|px| [px[0], px[0], px[0], px[1]])
+                .collect()
+        }
         png::ColorType::Indexed => return None,
     };
     Some((info.width, info.height, rgba))
