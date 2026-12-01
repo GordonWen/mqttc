@@ -53,10 +53,11 @@ fn config_for(port: u16, qos: u8, manual_acks: bool) -> AppConfig {
     conn.pub_qos = qos;
     conn.pub_format = "text".into();
 
-    let mut config = AppConfig::default();
-    config.active_id = conn.id.clone();
-    config.connections.push(conn);
-    config
+    AppConfig {
+        active_id: conn.id.clone(),
+        connections: vec![conn],
+        ..Default::default()
+    }
 }
 
 fn send_rows(rt: &AppRuntime) -> Vec<LogRecord> {

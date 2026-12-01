@@ -1147,7 +1147,7 @@ impl App {
                         let drop_count = older.len().saturating_sub(LOG_RENDER_ROWS);
                         older.drain(..drop_count);
                         if !older.is_empty() {
-                            older.extend(rows.drain(..));
+                            older.append(rows);
                             *rows = older;
                         }
                     }

@@ -41,7 +41,7 @@ fn parse_clamped_u16(text: &str, min: u16, max: u16) -> u16 {
 }
 
 /// One publish-preset row bound to the presets page.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct PresetRow {
     pub name: String,
     pub topic: String,
@@ -52,21 +52,6 @@ pub struct PresetRow {
     /// MQTT 5 user properties (`k=v;k2=v2`) and expiry seconds.
     pub props: String,
     pub expiry: String,
-}
-
-impl Default for PresetRow {
-    fn default() -> Self {
-        Self {
-            name: String::new(),
-            topic: String::new(),
-            payload: String::new(),
-            qos: 0,
-            retain: false,
-            format: 0,
-            props: String::new(),
-            expiry: String::new(),
-        }
-    }
 }
 
 impl PresetRow {
@@ -83,7 +68,7 @@ impl PresetRow {
 }
 
 /// One auto-reply rule row.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct RuleRow {
     pub enabled: bool,
     pub match_topic: String,
@@ -100,25 +85,6 @@ pub struct RuleRow {
     pub expiry: String,
     /// Send the reply to the request's Response Topic when it has one.
     pub reply_to_response_topic: bool,
-}
-
-impl Default for RuleRow {
-    fn default() -> Self {
-        Self {
-            enabled: false,
-            match_topic: String::new(),
-            payload_contains: String::new(),
-            reply_topic: String::new(),
-            reply_payload: String::new(),
-            qos: 0,
-            retain: false,
-            format: 0,
-            min_interval_secs: String::new(),
-            props: String::new(),
-            expiry: String::new(),
-            reply_to_response_topic: false,
-        }
-    }
 }
 
 impl RuleRow {

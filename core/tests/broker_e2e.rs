@@ -39,10 +39,11 @@ fn config_for(port: u16, protocol: &str) -> AppConfig {
         qos: 0,
         ..Default::default()
     });
-    let mut config = AppConfig::default();
-    config.active_id = conn.id.clone();
-    config.connections.push(conn);
-    config
+    AppConfig {
+        active_id: conn.id.clone(),
+        connections: vec![conn],
+        ..Default::default()
+    }
 }
 
 fn publish_once(port: u16, topic: &str, payload: &str, v5: bool) {

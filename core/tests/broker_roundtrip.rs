@@ -54,9 +54,11 @@ fn app(port: u16, protocol: &str) -> AppRuntime {
         ..Default::default()
     }];
 
-    let mut cfg = AppConfig::default();
-    cfg.active_id = conn.id.clone();
-    cfg.connections = vec![conn];
+    let cfg = AppConfig {
+        active_id: conn.id.clone(),
+        connections: vec![conn],
+        ..Default::default()
+    };
     AppRuntime::new(Some(cfg), None, None)
 }
 

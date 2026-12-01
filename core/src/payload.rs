@@ -146,7 +146,7 @@ pub fn decode_hex(text: &str) -> Result<Vec<u8>, String> {
         return Ok(Vec::new());
     }
     let chars: Vec<char> = cleaned.chars().collect();
-    if chars.len() % 2 != 0 {
+    if !chars.len().is_multiple_of(2) {
         return Err(i18n::t("Hex 长度必须为偶数", "Hex length must be even"));
     }
     let mut out = Vec::with_capacity(chars.len() / 2);
