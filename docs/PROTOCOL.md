@@ -127,3 +127,13 @@ cargo test -p mqttc-core --test fault_injection
 
 15 秒真实超时不放在集成测试里等待，由 `core/src/runtime.rs` 的单元测试直接拨快
 `ack_at` 验证；集成测试覆盖链路断开（`disconnect` → `Timeout`）的真实路径。
+
+## 7. 本地测试 Broker 的已知限制
+
+`tools/test-broker` 内嵌 rumqttd 0.20，基准脚本和集成测试都用它。它有一处与规范不符的
+行为，排查“订阅了却收不到消息”时要先想到：
+
+转发 retained 消息时，rumqttd 0.20 会把条数截断到 QoS>0 的 inflight 窗口（实测 100 条），
+超出部分直接丢弃。所以凡是订阅 200 条 retained 夹具的地方——`tools/test-broker/src/lib.rs`
+的自检、`tools/bench/run-all.ps1` 的 S2——都统一用 QoS 0 订阅。看到“只收到 100 条”时，
+是 Broker 侧截断，不是 mqttc 漏记；换真实 Broker（或减少 retained 条数）即可验证。

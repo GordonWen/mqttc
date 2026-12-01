@@ -19,7 +19,22 @@
   `build-macos.sh`；`build-windows.ps1` 只负责基准与体积构建，不再产出不是发布资产的
   portable zip；打包脚本的版本号改为从 `[workspace.package]` 段读取；根 `Cargo.toml`
   移除已无人使用的 `release-unwind`（归档的 gpui 自带该 profile）
-- 新增 `docs/TODO.md`，记录「界面语言跟随系统 locale」这一项待办
+- 新增 `docs/TODO.md`，记录「界面语言跟随系统 locale」等待办事项
+- 基准脚本整理：Slint 基线三件套收进 `tools/bench/baseline/`，三份重复的 Win32 P/Invoke
+  合并到新的 `tools/bench/win32.ps1`；端口统一为一套编号（1883 retained / 1884 空闲 /
+  1885 流式）；`run-all.ps1` 增加 `-Reset`，先把上一轮 `summary.csv` 归档再重跑
+- `external.ps1` 每轮生成的临时配置带明文密码，跑完立即删除（`-KeepConfig` 才保留），
+  脚本头部同步写明这一约定
+- `mqttc-test-broker` 增加 `--help`；未知参数、缺少参数值、值无法解析统一以退出码 2 报错，
+  不再静默回退默认值（静默回退会让基准数据失真）
+- 修掉 `run-all.ps1` 写场景夹具时带上的 UTF-8 BOM：Windows PowerShell 5.1 的
+  `Set-Content -Encoding UTF8` 会写 BOM，程序解析失败后回退到内置默认连接，S3 / S4 实测的
+  并不是目标 Broker；改为无 BOM 写入并实测确认（`status=Connected`、`recv=20`），
+  `docs/BENCHMARK.md` 的 S3 / S4 两列同时标注为待重跑
+- `run-all.ps1` / `external.ps1` 启动时同步 `[Environment]::CurrentDirectory`，
+  避免从其他目录启动时 .NET 写文件与输出重定向落到错误位置
+- 文档：`PROTOCOL.md` 补记 rumqttd 0.20 转发 retained 时按 QoS>0 inflight 窗口截断
+  （实测 100 条）的已知限制，以及夹具为何统一用 QoS 0 订阅
 
 ## v1.3.0 — 2026-11-25
 

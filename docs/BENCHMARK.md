@@ -67,19 +67,23 @@ cargo build --release -p mqttc-iced -p mqttc-test-broker
 Push-Location archive\egui; cargo build --release; Pop-Location
 Push-Location archive\gpui; cargo build --profile release-unwind; Pop-Location
 powershell -ExecutionPolicy Bypass -File tools\bench\run-all.ps1 -Runs 3 -Apps iced,egui,gpui `
-    -RetainedPort 1883 -IdlePort 1892 -StreamPort 1893
-powershell -ExecutionPolicy Bypass -File tools\bench\baseline.ps1 -Scenario s2 -Runs 3 -Port 1883
+    -RetainedPort 1883 -IdlePort 1884 -StreamPort 1885
+powershell -ExecutionPolicy Bypass -File tools\bench\baseline\baseline.ps1 -Scenario s2 -Runs 3 -Port 1883
 powershell -ExecutionPolicy Bypass -File tools\bench\report.ps1 -Out bench\out\tables.md
 ```
 
 被测程序以 `--bench --bench-scenario sN --bench-quit-after <secs> --config <fixture>` 启动，
 自动连接、订阅、定时发布并按秒退出；脚本在预热后调用 `tools/bench/sampler.ps1` 采样。
+三个端口是全局唯一的一套编号：1883（retained）、1884（空闲）、1885（流式），
+`run-all.ps1` 会自行启动这三个 Broker，其余脚本只连不启。
 
 早期 Slint 版没有命令行参数：把本地保留的 `mqttc.exe` 复制到 `dist/baseline-slint/`，
 在 exe 同目录放置同一份 `mqttc.json`（指向本地 Broker、订阅 `mqttc/mvp/#`），
-`baseline.ps1` 用 `SetWindowPos` 固定窗口到 0,0（1712×1109 物理像素），
-再通过 `tools/bench/uia-click.ps1` 以客户端坐标点击“连接”（S4 还会点击“定时”），随后采样。
-坐标用 `tools/bench/shot.ps1` 截图确认；更换 DPI 或窗口尺寸后需重新确认。
+`tools/bench/baseline/baseline.ps1` 用 `SetWindowPos` 固定窗口到 0,0（1712×1109 物理像素），
+再通过 `tools/bench/baseline/uia-click.ps1` 以客户端坐标点击“连接”（S4 还会点击“定时”），随后采样。
+坐标用 `tools/bench/baseline/shot.ps1` 截图确认；更换 DPI 或窗口尺寸后需重新确认。
+这三个脚本属于历史基线工具，只用于复现本节表格；它们不启动 Broker，
+需先按上面的端口映射手动拉起 `mqttc-test-broker`。
 S1/S2/S3/S4 均为 3 次独立进程；S1 在 2s/5s/30s 各取一个快照。
 
 ### 2.4 构建配置
@@ -96,6 +100,7 @@ S1/S2/S3/S4 均为 3 次独立进程；S1 在 2s/5s/30s 各取一个快照。
 
 > 数据由 `tools/bench/report.ps1` 从本地 `bench/out/summary.csv` 汇总，每格取 3 次独立进程的中位数，
 > 下表按维度重新排版；逐场景完整明细见本地 `bench/out/tables.md` 与原始 CSV（不随仓库分发）。
+> **S3 / S4 两列受采集期夹具编码缺陷影响，见 §6 最后一条。**
 
 ### 3.1 工作集（Working Set，MB）
 
@@ -206,6 +211,15 @@ dumpbin /dependents target\release\mqttc-egui.exe
 - §3.2 的 CPU 在 `--bench` 模式下采样（自动连接 / 订阅 / 定时发布，按秒退出），与人工交互时的
   界面渲染负载不完全等价。v1.1.0 发布说明中另有一次交互态实测（10 msg/s 单核约 34% → 1% 以下），
   两者口径不同，不能相互替换或相减。
+- **采集期缺陷，影响本报告 S3 / S4 两列（脚本已修）**：采集时 `run-all.ps1` 用
+  `Set-Content -Encoding UTF8` 生成场景夹具，Windows PowerShell 5.1 会写入 UTF-8 BOM，
+  程序解析配置失败后回退到内置默认连接（`127.0.0.1:1883`、订阅 `mqttc/mvp/#`）。
+  后果分场景不同：S1 不连接，不受影响；S2 恰好仍连上 1883 那台带 200 条 retained 的
+  Broker，数据可用；S3 连的是 1883 而不是 1885 的流式 Broker，实测到的是 retained 突发
+  而非 10 msg/s 持续流；S4 也在 1883 上定时发布，并顺带收下了那 200 条 retained。
+  脚本现已改写为无 BOM 的 UTF-8（`[IO.File]::WriteAllText` + `UTF8Encoding($false)`），
+  并实测确认程序读到夹具（`status=Connected`、`recv=20`）。S3 / S4 两列在用修好的脚本
+  重跑之前只作历史参考，不要与新数据混排或相减。
 
 ## 7. 外部服务器验证
 
@@ -228,4 +242,5 @@ egui / gpui 在两个服务器上均输出
 `status=Connected`，TLS 证书按系统根存储校验通过，用户名密码认证连接成功；
 发布使用每次运行唯一的 `mqttc/smoke/*` 主题，未做任何压力测试。
 自动回复为避免在公共 Broker 产生额外往返，只在本地 Broker 的集成测试中验证。
-临时配置与输出位于被忽略的 `bench/out/external/`，不进入分发包。
+临时配置里带明文密码，脚本现在会在每轮跑完后立即删除（加 `-KeepConfig` 才保留）；
+只有运行输出与汇总 CSV 留在被忽略的 `bench/out/external/`，不进入分发包。

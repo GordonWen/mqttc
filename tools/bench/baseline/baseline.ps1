@@ -1,16 +1,32 @@
 # Measure the reference Slint binary, which accepts no CLI flags.
 #
+# Historical baseline tooling: this only exists to reproduce the cross-framework
+# comparison recorded in docs/BENCHMARK.md. The shipped client is measured by
+# tools\bench\run-all.ps1 instead; keep this script unchanged unless the Slint
+# reference binary is rebuilt.
+#
 # The un-instrumented baseline is driven through its window: the script pins
 # the window to a fixed client area, clicks "Connect" (and, for S4, "Timed"),
 # then samples with the same sampler.ps1 used for the new apps.
 #
-#   .\baseline.ps1 -Scenario s1 -Runs 3
+# Prerequisite: a broker must already be listening on -Port. Start them the way
+# run-all.ps1 does, with the same port map:
+#
+#   cargo build --release -p mqttc-test-broker
+#   target\release\mqttc-test-broker.exe --port 1883 --prepare 200   # S2 retained
+#   target\release\mqttc-test-broker.exe --port 1884                 # S1 / S4 idle
+#   target\release\mqttc-test-broker.exe --port 1885 --stream 10     # S3 stream
+#
+#   .\baseline.ps1 -Scenario s1 -Runs 3 -Port 1884
 #   .\baseline.ps1 -Scenario s2 -Runs 3 -Port 1883
-#   .\baseline.ps1 -Scenario s3 -Runs 3 -Port 1893
-#   .\baseline.ps1 -Scenario s4 -Runs 3 -Port 1892 -TimedX 1228 -TimedY 756
+#   .\baseline.ps1 -Scenario s3 -Runs 3 -Port 1885
+#   .\baseline.ps1 -Scenario s4 -Runs 3 -Port 1884 -TimedX 1228 -TimedY 756
 #
 # -ClickX/-ClickY and -TimedX/-TimedY are **client-relative physical pixels**;
 # re-verify them with shot.ps1 after changing the window size or display DPI.
+#
+# Results append to the same bench\out\summary.csv as run-all.ps1, so a baseline
+# row set can be compared directly against an iced row set.
 param(
     [string]$Exe = "dist\baseline-slint\mqttc.exe",
     [ValidateSet("s1", "s2", "s3", "s4")][string]$Scenario = "s2",
@@ -27,29 +43,15 @@ param(
 )
 
 $ErrorActionPreference = "Stop"
-$root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
+. (Join-Path $PSScriptRoot "..\win32.ps1")
+Initialize-Win32
+$root = Resolve-Path (Join-Path $PSScriptRoot "..\..\..")
 Set-Location $root
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 if (-not (Test-Path $Exe)) { throw "missing $Exe" }
 $exeFull = (Resolve-Path $Exe).Path
 $exeDir = Split-Path -Parent $exeFull
-
-Add-Type @"
-using System;
-using System.Runtime.InteropServices;
-public static class BaseWin {
-    [DllImport("user32.dll", SetLastError=true, CharSet=CharSet.Unicode)]
-    public static extern IntPtr FindWindow(string cls, string title);
-    [DllImport("user32.dll")]
-    public static extern bool SetWindowPos(IntPtr h, IntPtr after, int x, int y, int cx, int cy, uint flags);
-    [DllImport("user32.dll")]
-    public static extern bool SetForegroundWindow(IntPtr h);
-    [DllImport("user32.dll")]
-    public static extern bool SetProcessDPIAware();
-}
-"@
-[BaseWin]::SetProcessDPIAware() | Out-Null
 
 # One config per run: the baseline always reads mqttc.json next to the exe.
 function Write-Fixture([int]$p) {
@@ -63,17 +65,17 @@ function Write-Fixture([int]$p) {
 function Wait-Window([int]$timeoutMs = 15000) {
     $deadline = (Get-Date).AddMilliseconds($timeoutMs)
     while ((Get-Date) -lt $deadline) {
-        $h = [BaseWin]::FindWindow([NullString]::Value, $Title)
-        if ($h -ne [IntPtr]::Zero) { return $h }
+        $handle = [MqttcWin32]::FindWindow([NullString]::Value, $Title)
+        if ($handle -ne [IntPtr]::Zero) { return $handle }
         Start-Sleep -Milliseconds 200
     }
     throw "window '$Title' not found"
 }
 
-function Pin-Window([IntPtr]$h) {
-    $s = $WinSize.Split(",")
-    [BaseWin]::SetWindowPos($h, [IntPtr]::Zero, 0, 0, [int]$s[0], [int]$s[1], 0x0040) | Out-Null
-    [BaseWin]::SetForegroundWindow($h) | Out-Null
+function Pin-Window([IntPtr]$handle) {
+    $size = $WinSize.Split(",")
+    [MqttcWin32]::SetWindowPos($handle, [IntPtr]::Zero, 0, 0, [int]$size[0], [int]$size[1], 0x0040) | Out-Null
+    [MqttcWin32]::SetForegroundWindow($handle) | Out-Null
     Start-Sleep -Milliseconds 400
 }
 
@@ -82,7 +84,7 @@ function Click-At([int]$x, [int]$y) {
     Start-Sleep -Milliseconds 500
 }
 
-$sampler = Join-Path $PSScriptRoot "sampler.ps1"
+$sampler = Join-Path $PSScriptRoot "..\sampler.ps1"
 $summary = Join-Path $OutDir "summary.csv"
 
 for ($run = 1; $run -le $Runs; $run++) {
@@ -91,8 +93,8 @@ for ($run = 1; $run -le $Runs; $run++) {
     $p = Start-Process -FilePath $exeFull -WorkingDirectory $exeDir -PassThru
     try {
         Start-Sleep -Seconds 2
-        $h = Wait-Window
-        Pin-Window $h
+        $window = Wait-Window
+        Pin-Window $window
 
         if ($Scenario -eq "s1") {
             Start-Sleep -Seconds 1

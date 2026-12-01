@@ -78,24 +78,28 @@ cargo build --release -p mqttc-iced -p mqttc-test-broker
 Push-Location archive\egui; cargo build --release; Pop-Location
 Push-Location archive\gpui; cargo build --profile release-unwind; Pop-Location
 powershell -ExecutionPolicy Bypass -File tools\bench\run-all.ps1 -Runs 3 -Apps iced,egui,gpui `
-    -RetainedPort 1883 -IdlePort 1892 -StreamPort 1893
-powershell -ExecutionPolicy Bypass -File tools\bench\baseline.ps1 -Scenario s2 -Runs 3 -Port 1883
+    -RetainedPort 1883 -IdlePort 1884 -StreamPort 1885
+powershell -ExecutionPolicy Bypass -File tools\bench\baseline\baseline.ps1 -Scenario s2 -Runs 3 -Port 1883
 powershell -ExecutionPolicy Bypass -File tools\bench\report.ps1 -Out bench\out\tables.md
 ```
 
 The programs under test are started with
 `--bench --bench-scenario sN --bench-quit-after <secs> --config <fixture>`; they connect,
 subscribe, publish on a timer, and exit on schedule. The scripts call
-`tools/bench/sampler.ps1` after warm-up.
+`tools/bench/sampler.ps1` after warm-up. The three ports are the single numbering used
+everywhere: 1883 (retained), 1884 (idle), 1885 (stream). `run-all.ps1` starts those three
+brokers itself; the other scripts only connect.
 
 The early Slint build has no command-line arguments: copy the locally retained `mqttc.exe`
 to `dist/baseline-slint/`, place the same `mqttc.json` next to the exe (pointing at the
-local broker and subscribing to `mqttc/mvp/#`), and `baseline.ps1` uses `SetWindowPos` to
-fix the window at 0,0 (1712×1109 physical pixels). It then clicks "Connect" (and "Timed"
-for S4) in client coordinates through `tools/bench/uia-click.ps1`, and samples afterwards.
-Coordinates are confirmed with `tools/bench/shot.ps1` screenshots; re-confirm after
-changing DPI or window size. S1/S2/S3/S4 all use 3 independent processes; S1 takes one
-snapshot at 2s / 5s / 30s.
+local broker and subscribing to `mqttc/mvp/#`), and `tools/bench/baseline/baseline.ps1` uses
+`SetWindowPos` to fix the window at 0,0 (1712×1109 physical pixels). It then clicks
+"Connect" (and "Timed" for S4) in client coordinates through
+`tools/bench/baseline/uia-click.ps1`, and samples afterwards. Coordinates are confirmed with
+`tools/bench/baseline/shot.ps1` screenshots; re-confirm after changing DPI or window size.
+These three scripts are historical baseline tooling kept only to reproduce the tables in
+this document. They do not start brokers: bring up `mqttc-test-broker` on the port map above
+first. S1/S2/S3/S4 all use 3 independent processes; S1 takes one snapshot at 2s / 5s / 30s.
 
 ### 2.4 Build profiles
 
@@ -114,6 +118,8 @@ present on Windows 10/11).
 > each cell is the median of 3 independent processes. The tables below are reorganized by
 > dimension; complete per-scenario details are in the local `bench/out/tables.md` and raw
 > CSV files (not distributed with the repository).
+> **The S3 / S4 columns are affected by a fixture-encoding defect present at collection
+> time; see the last item in §6.**
 
 ### 3.1 Working set (MB)
 
@@ -247,6 +253,19 @@ historical document.
   by hand. The v1.1.0 release notes contain a separate interactive measurement (10 msg/s
   from ~34% of one core to under 1%); the two use different setups and cannot be
   substituted for one another.
+- **Collection-time defect affecting the S3 / S4 columns (script since fixed):** when the
+  data was collected, `run-all.ps1` wrote the per-scenario fixture with
+  `Set-Content -Encoding UTF8`, which adds a UTF-8 BOM under Windows PowerShell 5.1. The
+  program then failed to parse the fixture and fell back to its built-in default connection
+  (`127.0.0.1:1883`, subscribing to `mqttc/mvp/#`). The impact differs per scenario: S1 does
+  not connect and is unaffected; S2 happened to reach the same broker on 1883 holding the
+  200 retained messages, so its data stands; S3 connected to 1883 instead of the streaming
+  broker on 1885, so it measured a retained burst rather than a sustained 10 msg/s stream;
+  S4 also timed-published against 1883 and absorbed those 200 retained messages on the way.
+  The script now writes BOM-free UTF-8 (`[IO.File]::WriteAllText` +
+  `UTF8Encoding($false)`), verified by an actual run in which the program read the fixture
+  (`status=Connected`, `recv=20`). Until S3 / S4 are re-measured with the fixed script,
+  treat those two columns as historical only: do not mix or compare them with new data.
 
 ## 7. External server verification
 
@@ -273,5 +292,7 @@ The released iced build and the archived egui / gpui builds all printed
 against the system root store, and username/password authentication succeeded. Publishing
 used a unique `mqttc/smoke/*` topic per run; no stress testing was performed. Auto-reply
 was verified only in local broker integration tests to avoid extra round-trips on public
-brokers. Temporary configs and outputs are under the ignored `bench/out/external/` and are
-not included in distributions.
+brokers. Each temporary config holds the broker password in plaintext, so the script now
+deletes it as soon as its run finishes (`-KeepConfig` keeps it); only the run outputs and
+the summary CSV remain under the ignored `bench/out/external/`, and none of it is included
+in distributions.

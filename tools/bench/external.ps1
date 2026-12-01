@@ -3,6 +3,10 @@
 # Reads credentials from tools/bench/servers.json (local only, gitignored) and
 # writes throw-away configs to bench/out/external/. Nothing secret is echoed.
 #
+# The generated config carries the broker password in plaintext, so it is
+# deleted as soon as its run finishes; keep it only with -KeepConfig, and never
+# add one to version control.
+#
 #   .\external.ps1                    # iced, both servers, subscribe + timed publish
 #   .\external.ps1 -Apps egui -QuitS4 20
 param(
@@ -12,7 +16,8 @@ param(
     [int]$QuitS2 = 20,
     [int]$QuitS4 = 25,
     [string]$Protocol = "",
-    [string]$Only = ""
+    [string]$Only = "",
+    [switch]$KeepConfig
 )
 
 $ErrorActionPreference = "Stop"
@@ -20,6 +25,9 @@ $ErrorActionPreference = "Stop"
 if ($Apps.Count -eq 1 -and $Apps[0] -like "*,*") { $Apps = $Apps[0].Split(",") | ForEach-Object { $_.Trim() } }
 $root = Resolve-Path (Join-Path $PSScriptRoot "..\..")
 Set-Location $root
+# .NET calls and Start-Process redirections resolve relative paths against the
+# process working directory, not PowerShell's location; keep the two in sync.
+[Environment]::CurrentDirectory = $root
 if (-not (Test-Path $Servers)) { throw "missing $Servers (local credentials file)" }
 New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
@@ -98,13 +106,19 @@ foreach ($srv in $serversFile.servers) {
             Write-Config $cfgPath $srv $topic $proto
             $stdout = Join-Path $OutDir "$slug.out.txt"
             $stderr = Join-Path $OutDir "$slug.err.txt"
-            $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized `
-                -ArgumentList @("--bench", "--bench-scenario", $scenario,
-                    "--bench-quit-after", "$quit", "--config", $cfgPath) `
-                -RedirectStandardOutput $stdout -RedirectStandardError $stderr
-            if (-not $p.WaitForExit(($quit + 45) * 1000)) {
-                Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
-                Write-Warning "$slug timed out"
+            try {
+                $p = Start-Process -FilePath $exe -PassThru -WindowStyle Minimized `
+                    -ArgumentList @("--bench", "--bench-scenario", $scenario,
+                        "--bench-quit-after", "$quit", "--config", $cfgPath) `
+                    -RedirectStandardOutput $stdout -RedirectStandardError $stderr
+                if (-not $p.WaitForExit(($quit + 45) * 1000)) {
+                    Stop-Process -Id $p.Id -Force -ErrorAction SilentlyContinue
+                    Write-Warning "$slug timed out"
+                }
+            } finally {
+                if (-not $KeepConfig) {
+                    Remove-Item -Force -ErrorAction SilentlyContinue $cfgPath
+                }
             }
             $out = if (Test-Path $stdout) { Get-Content $stdout -Raw } else { "" }
             $m = [regex]::Match($out, "BENCH_SUMMARY logs=(\d+) recv=(\d+) send=(\d+) status=(\w+)")

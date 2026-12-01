@@ -135,3 +135,16 @@ cargo test -p mqttc-core --test fault_injection
 The real 15 s timeout is not waited out in integration tests; a unit test in
 `core/src/runtime.rs` backdates `ack_at` instead. The integration tests cover the genuine
 link-loss path (`disconnect` → `Timeout`).
+
+## 7. Known limitation of the local test broker
+
+`tools/test-broker` embeds rumqttd 0.20, and both the benchmark scripts and the integration
+tests run against it. It has one non-compliant behaviour worth remembering before blaming a
+client that "subscribed but received nothing":
+
+When forwarding retained messages, rumqttd 0.20 truncates the count to the QoS>0 inflight
+window (100 in practice) and drops the rest. Every place that subscribes to the 200-message
+retained fixture — the self-test in `tools/test-broker/src/lib.rs` and S2 in
+`tools/bench/run-all.ps1` — therefore subscribes at QoS 0. If you see exactly 100 messages,
+the broker truncated them; mqttc did not lose rows. Verify by pointing at a real broker or
+by shrinking the fixture.
