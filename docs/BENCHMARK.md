@@ -2,15 +2,27 @@
 
 简体中文 | [English](BENCHMARK.en.md)
 
+> **测试版本**：本报告全部数据采集于 **2026-11-20**，被测构建对应仓库 **v0.2.0** 阶段，
+> 报告随 v0.2.0 首次收录，此后未整体重跑。被测对象与工具链版本：
+>
+> | 对象 | 版本 / 渲染 | 源码位置 |
+> |---|---|---|
+> | `mqttc-iced` | 仓库 v0.2.0 阶段 `release` 构建；Iced 0.14，tiny-skia 软件光栅 | `apps/iced` |
+> | `mqttc-egui` | 同期外壳；egui/eframe 0.37，glow（OpenGL） | `archive/egui`（已归档） |
+> | `mqttc-gpui` | 同期外壳；GPUI 0.2.2，原生 GPU（Direct3D 11，`release-unwind`） | `archive/gpui`（已归档） |
+> | `baseline-slint` | 同作者早期 Slint 版 v0.1.1，Slint 1.18.1，软件渲染 | 仅本地基线，不随仓库分发 |
+> | 工具链 | Rust 1.98.1 MSVC；Broker `tools/test-broker`（内嵌 rumqttd 0.20） | — |
+>
+> 此后 iced 已继续发布到 v1.3.0：v1.1.0 起日志列表改为窗口化渲染，其发布说明另记录了一次
+> “10 msg/s 流式接收单核 CPU 约 34% → 1% 以下”的实测（见
+> [v1.1.0 发布说明](release-notes/v1.1.0.md)）。该实测与本报告 §3.2 的 `--bench` 采样口径不同，
+> 两组数字不能直接互换。当前版本的 exe / zip 体积以 Release 资产为准。
+
 本报告比较四款程序在同一台机器、同一份配置、同一个本地 Broker 下的内存、CPU、可执行文件体积。
 四款程序中的 iced 是本仓库的发布版本，egui / gpui 是已归档到 `archive/` 的源码内对照，
 Slint 版是发布前的性能基线。
 原始 CSV 与完整明细在本地 `bench/out/`（已被 `.gitignore` 忽略），可用
 `tools/bench/run-all.ps1` 一键复现；发布的 Release 不含基准工具与基线程序。
-
-> **版本说明**：本报告的内存、CPU 与体积数据采集于 v0.2.x–v1.0.0 阶段的 iced 构建。
-> v1.1.0 起日志列表改为窗口化渲染，S3（10 msg/s 流式接收）单核 CPU 从约 34% 降至 1% 以下，
-> 见 [v1.1.0 发布说明](release-notes/v1.1.0.md)；当前版本的 exe / zip 体积以 Release 资产为准。
 
 ## 1. 测试环境
 
@@ -24,14 +36,7 @@ Slint 版是发布前的性能基线。
 | Broker | `tools/test-broker`（内嵌 rumqttd 0.20），`127.0.0.1` |
 | 采样 | PowerShell `Get-Process`，1s 间隔；CPU 按逻辑核数归一 |
 
-四个被测程序：
-
-| 程序 | 版本 / 渲染 |
-|---|---|
-| `mqttc-egui` | egui/eframe 0.37，glow（OpenGL） |
-| `mqttc-iced` | Iced 0.14，tiny-skia（软件光栅） |
-| `mqttc-gpui` | GPUI 0.2.2，原生 GPU（Direct3D 11，`release-unwind`） |
-| `baseline-slint` | 同作者早期 Slint 版 v0.1.1，Slint 1.18.1，软件渲染（仅本地基线，不随仓库分发） |
+四个被测程序的版本、渲染后端与源码位置见文首「测试版本」表。
 
 ## 2. 方法
 
@@ -82,7 +87,7 @@ S1/S2/S3/S4 均为 3 次独立进程；S1 在 2s/5s/30s 各取一个快照。
 | profile | 设置 |
 |---|---|
 | `release` | opt-level 3、thin LTO、codegen-units 1、strip symbols、panic=abort |
-| `release-unwind` | 同 `release`，仅保留 unwind（GPUI 使用） |
+| `release-unwind` | 同 `release`，仅保留 unwind（GPUI 使用；定义在 `archive/gpui/Cargo.toml`） |
 | `release-size` | opt-level "s"、fat LTO、其余同 release（仅 egui/iced 附加对照） |
 
 未启用 `+crt-static`；发布包依赖系统 VC 运行库（Windows 10/11 通常已带）。
@@ -132,7 +137,9 @@ iced 在全部场景都低于基线；egui 即便空闲也接近 100 MB。
 
 > 早期 Slint 版官方二进制用 MinGW 工具链构建（依赖 `msvcrt.dll`）；本地 `bench/ref-build`
 > 用本机 MSVC 与本仓库相同的 `release` 配置重建，体积仍为 14.78 MB，说明 Slint + 软件渲染
-> 的体积基线并不是工具链造成的。`bench/ref-build` 不在公开仓库内。三款新程序中 iced 最小。
+> 的体积基线并不是工具链造成的。`bench/ref-build` 不在公开仓库内。三款程序中 iced 最小。
+>
+> 本表是 v0.2.0 阶段构建的实测值；当前发布版的体积以 Release 资产为准（见文首「测试版本」）。
 
 ![exe 体积对比](assets/bench-size.svg)
 
@@ -141,7 +148,7 @@ iced 在全部场景都低于基线；egui 即便空闲也接近 100 MB。
 | 程序 | 渲染后端 | UI 刷新策略 | 每连接线程 |
 |---|---|---|---|
 | egui | OpenGL (glow) | 事件唤醒 `request_repaint` | 1 个 256KB 栈 MQTT 线程 |
-| iced | tiny-skia 软件 | 活动时 100ms tick | 同上 |
+| iced | tiny-skia 软件 | 忙时 100ms tick / 跟随系统皮肤空闲时 1s / 否则不 tick | 同上 |
 | gpui | GPU (Direct3D 11) | 活动时 100ms tick / 系统皮肤 1s | 同上 |
 | slint | 软件（早期 Slint 版） | 早期版本内置定时器 | 早期版本 |
 
@@ -172,17 +179,18 @@ dumpbin /dependents target\release\mqttc-egui.exe
    功能与早期 Slint 版完整对齐，CJK 走系统字体回退。
 2. **gpui 居中**：工作集 47–49 MB（约为 egui 的 45%），exe 9.38 MB 最大；
    私有提交内存约 85 MB、句柄约 1,200、线程 26–28，运行时代价明显高于另外两者。
-   适合愿意接受 GPU 运行时复杂度、并需要 GPU 动画/文本能力的场景。
+   当时的判断是：只有愿意接受 GPU 运行时复杂度、并确实需要 GPU 动画/文本能力时才划算。
 3. **egui 内存最差**：空闲即约 100 MB、连接 200 条日志后约 108 MB，约为基线的 2.8×；
-   优点是与 eframe 生态成熟、开发效率高。若坚持 egui，可考虑接受这一内存代价。
+   优点是与 eframe 生态成熟、开发效率高，但这一内存代价是它落选的主要原因。
 4. **Slint 基线（早期版本）**：内存 32–39 MB、exe 15.53 MB，介于 iced 与 gpui 之间；
    其软件渲染与紧凑运行时说明“小内存”并非必须依赖 GPU。
 
 空闲 CPU 四者都接近 0%（归一后 ≤0.05%）；活动场景（10 msg/s 接收或 1 Hz 发布）
 最高也只有 0.03–0.05%，没有出现需要优化的事件轮询热点。
 
-**结论**：以 iced 作为正式发布版本（Release 只提供它）；egui 作为开发体验/生态备选；
-gpui 作为探索性版本，其功能差异见 `docs/PARITY.md`。
+**结论（当时的决策）**：以 iced 作为正式发布版本，Release 只提供它。egui 与 gpui 此后
+不再维护，已归档到 `archive/egui` 与 `archive/gpui`，不参与仓库的任何构建命令；两者的
+功能差异见 [PARITY.md](PARITY.md)（同为历史对照记录）。
 
 ## 6. 局限
 
@@ -195,6 +203,9 @@ gpui 作为探索性版本，其功能差异见 `docs/PARITY.md`。
 - 早期 Slint 版的运行数据依赖 UI 自动化点击，窗口位置/DPI 变化会影响成功率；本次窗口固定为
   1712×1109 物理像素（125% 缩放），点击坐标经截图核对。
 - CPU% 按逻辑核数归一（本机 16 线程），单核满载 = 6.25%；表中数值乘 16 即为单核占用比例。
+- §3.2 的 CPU 在 `--bench` 模式下采样（自动连接 / 订阅 / 定时发布，按秒退出），与人工交互时的
+  界面渲染负载不完全等价。v1.1.0 发布说明中另有一次交互态实测（10 msg/s 单核约 34% → 1% 以下），
+  两者口径不同，不能相互替换或相减。
 
 ## 7. 外部服务器验证
 
@@ -209,9 +220,11 @@ gpui 作为探索性版本，其功能差异见 `docs/PARITY.md`。
 | 定时发布 / 自动回复各一次 | 定时已验证 | 定时已验证 | 定时已验证 | 未验证 |
 | MQTT 5.0 · 公网 TLS 连接 / 发布 / 回投 | 已验证 | 已验证 | 已验证 | 未验证 |
 
-验证方式：`tools/bench/external.ps1` 读取本机 `servers.json`，为每款程序生成临时配置并运行
+验证方式：`tools/bench/external.ps1` 读取本机 `servers.json`（可由仓库内的
+`tools/bench/fixtures/servers.example.json` 复制生成），为每款程序生成临时配置并运行
 `--bench`（S2 = 连接+订阅 15s；S4 = 连接+订阅+每 5s 定时发布，共 4 条，并收到 4 条自身回投）。
-MQTT 5.0 用 `-Protocol 5.0` 在 TLS 服务器上重复了同样流程。三款程序在两个服务器上均输出
+MQTT 5.0 用 `-Protocol 5.0` 在 TLS 服务器上重复了同样流程。发布版 iced 与归档的
+egui / gpui 在两个服务器上均输出
 `status=Connected`，TLS 证书按系统根存储校验通过，用户名密码认证连接成功；
 发布使用每次运行唯一的 `mqttc/smoke/*` 主题，未做任何压力测试。
 自动回复为避免在公共 Broker 产生额外往返，只在本地 Broker 的集成测试中验证。

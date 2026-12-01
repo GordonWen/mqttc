@@ -118,7 +118,8 @@ docs/                BENCHMARK / ARCHITECTURE / PARITY / PROTOCOL / RELEASING / 
 ## UI 选择缘由
 
 Release 使用 iced + tiny-skia 软件渲染，不依赖 GPU，也不打包 CJK 字体。
-Windows x64 release 实测（3 次独立进程中位数，详见 [基准报告](docs/BENCHMARK.md)）：
+Windows x64 release 实测（v0.2.0 阶段构建，3 次独立进程中位数，详见
+[基准报告](docs/BENCHMARK.md)）：
 
 | 场景 | 工作集 | 对比 |
 |---|---|---|
@@ -127,7 +128,7 @@ Windows x64 release 实测（3 次独立进程中位数，详见 [基准报告](
 | 10 msg/s 流式接收 | 30.8 MB | — |
 | 1 Hz 定时发布 | 31.2 MB | — |
 
-- exe 5.98 MB，portable zip 2.83 MB
+- exe 约 6 MB，portable zip 约 2.8 MB（当前值以 Release 资产为准）
 - 空闲 CPU 接近 0%；10 msg/s 接收时最高 0.03%（按 16 逻辑核归一）
 - 每连接日志默认 200 条，可在设置中调到 2000 条；单连接另设 16 MB 字节预算
 
@@ -136,9 +137,11 @@ Windows x64 release 实测（3 次独立进程中位数，详见 [基准报告](
 
 | 程序 | UI 框架 | 渲染 | 工作集 | exe | 状态 |
 |---|---|---|---|---|---|
-| `mqttc-iced` | Iced 0.14 | tiny-skia 软件 | 28.8–31.2 MB | 5.98 MB | **发布版** |
+| `mqttc-iced` | Iced 0.14 | tiny-skia 软件 | 28.8–31.2 MB | ≈6 MB | **发布版** |
 | `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | 已归档（`archive/egui`） |
 | `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | 已归档（`archive/gpui`） |
+
+表中内存与体积为 v0.2.0 阶段的横向实测值，仅作历史对照。
 
 GPUI 的差异见 [docs/PARITY.md](docs/PARITY.md)；各实现的架构、构建与测试说明见
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；协议校验、确认状态与手动 ACK 见

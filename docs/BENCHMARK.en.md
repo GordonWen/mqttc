@@ -2,6 +2,26 @@
 
 [简体中文](BENCHMARK.md) | English
 
+> **Tested versions**: every figure in this report was collected on **2026-11-20** from
+> builds of the repository at the **v0.2.0** stage. The report first shipped with v0.2.0
+> and has not been re-run as a whole since. Programs and toolchain under test:
+>
+> | Subject | Version / rendering | Source location |
+> |---|---|---|
+> | `mqttc-iced` | `release` build of the repository at v0.2.0; Iced 0.14, tiny-skia software raster | `apps/iced` |
+> | `mqttc-egui` | shell from the same stage; egui/eframe 0.37, glow (OpenGL) | `archive/egui` (archived) |
+> | `mqttc-gpui` | shell from the same stage; GPUI 0.2.2, native GPU (Direct3D 11, `release-unwind`) | `archive/gpui` (archived) |
+> | `baseline-slint` | the author's early Slint build v0.1.1, Slint 1.18.1, software rendering | local baseline only, not distributed |
+> | Toolchain | Rust 1.98.1 MSVC; broker `tools/test-broker` (embedded rumqttd 0.20) | — |
+>
+> iced has since been released up to v1.3.0: from v1.1.0 the log list uses windowed
+> rendering, and those release notes record a separate measurement of "10 msg/s streaming
+> receive dropping from ~34% of one core to under 1%" (see the
+> [v1.1.0 release notes](release-notes/v1.1.0.md)). That measurement does not use the same
+> setup as the `--bench` sampling in §3.2, so the two sets of numbers are not
+> interchangeable. For the current version, take the exe / zip sizes from the Release
+> assets.
+
 This report compares memory, CPU, and executable size for four programs on the same
 machine, with the same configuration and the same local broker. Among them, iced is this
 repository's released build, egui / gpui are in-source comparisons archived under
@@ -9,12 +29,6 @@ repository's released build, egui / gpui are in-source comparisons archived unde
 `bench/out/` directory (ignored by `.gitignore`) and can be reproduced with
 `tools/bench/run-all.ps1`; published Releases do not include benchmark tools or baseline
 programs.
-
-> **Version note**: the memory, CPU and size figures in this report were collected on iced
-> builds from the v0.2.x–v1.0.0 stage. Since v1.1.0 the log list uses windowed rendering,
-> cutting S3 (10 msg/s streaming receive) from ~34% of one core to under 1%; see the
-> [v1.1.0 release notes](release-notes/v1.1.0.md). For the current version, take the
-> exe / zip sizes from the Release assets.
 
 ## 1. Test environment
 
@@ -28,14 +42,8 @@ programs.
 | Broker | `tools/test-broker` (embedded rumqttd 0.20), `127.0.0.1` |
 | Sampling | PowerShell `Get-Process`, 1s interval; CPU normalized by logical core count |
 
-The four programs under test:
-
-| Program | Version / rendering |
-|---|---|
-| `mqttc-egui` | egui/eframe 0.37, glow (OpenGL) |
-| `mqttc-iced` | Iced 0.14, tiny-skia (software raster) |
-| `mqttc-gpui` | GPUI 0.2.2, native GPU (Direct3D 11, `release-unwind`) |
-| `baseline-slint` | the author's early Slint build v0.1.1, Slint 1.18.1, software rendering (local baseline only, not distributed) |
+The versions, rendering backends and source locations of the four programs under test are
+listed in the "Tested versions" table at the top of this page.
 
 ## 2. Method
 
@@ -94,7 +102,7 @@ snapshot at 2s / 5s / 30s.
 | profile | Settings |
 |---|---|
 | `release` | opt-level 3, thin LTO, codegen-units 1, strip symbols, panic=abort |
-| `release-unwind` | same as `release`, but with unwind enabled (used by GPUI) |
+| `release-unwind` | same as `release`, but with unwind enabled (used by GPUI; defined in `archive/gpui/Cargo.toml`) |
 | `release-size` | opt-level "s", fat LTO, otherwise the same as release (extra comparison for egui/iced only) |
 
 `+crt-static` is not enabled; release packages depend on the system VC runtime (usually
@@ -151,8 +159,11 @@ to 100 MB even when idle.
 > (depending on `msvcrt.dll`); the local `bench/ref-build` was rebuilt on this machine with
 > MSVC and the same `release` profile as this repository, and it is still 14.78 MB. This
 > shows that the size baseline of Slint + software rendering is not caused by the
-> toolchain. `bench/ref-build` is not in the public repository. Among the three new
-> programs, iced is the smallest.
+> toolchain. `bench/ref-build` is not in the public repository. Among the three programs,
+> iced is the smallest.
+>
+> These are measured sizes of the v0.2.0-stage builds; take the sizes of the current
+> release from the Release assets (see "Tested versions" above).
 
 ![exe size comparison](assets/bench-size.svg)
 
@@ -161,7 +172,7 @@ to 100 MB even when idle.
 | Program | Rendering backend | UI refresh strategy | Per-connection thread |
 |---|---|---|---|
 | egui | OpenGL (glow) | event wakeup via `request_repaint` | one 256KB-stack MQTT thread |
-| iced | tiny-skia software | 100ms tick while active | same as above |
+| iced | tiny-skia software | 100ms tick while busy / 1s when idle on the system skin / no tick otherwise | same as above |
 | gpui | GPU (Direct3D 11) | 100ms tick while active / 1s for system skin | same as above |
 | slint | software (early Slint build) | built-in timer in the early version | early version |
 
@@ -193,11 +204,13 @@ Ranked by "memory first, size second, idle CPU third":
    CJK text uses system font fallback.
 2. **gpui is in the middle**: working set 47–49 MB (about 45% of egui), but exe size
    9.38 MB is the largest; private committed memory is about 85 MB, handles about 1,200,
-   and threads 26–28, so runtime cost is clearly higher than the other two. It suits cases
-   that accept GPU runtime complexity and need GPU animation/text capabilities.
+   and threads 26–28, so runtime cost is clearly higher than the other two. The judgment at
+   the time: worth it only if you accept the GPU runtime complexity and genuinely need GPU
+   animation/text capabilities.
 3. **egui has the worst memory**: about 100 MB idle and about 108 MB after connecting with
    200 log entries, roughly 2.8× the baseline. Its strengths are the mature eframe
-   ecosystem and developer productivity. If egui is required, accept this memory cost.
+   ecosystem and developer productivity, but that memory cost is the main reason it was not
+   chosen.
 4. **Slint baseline (early version)**: memory 32–39 MB and exe 15.53 MB, between iced and
    gpui; its software rendering and compact runtime show that "small memory" does not
    require a GPU.
@@ -206,9 +219,11 @@ Idle CPU is close to 0% for all four (≤0.05% after normalization); even active
 (10 msg/s receive or 1 Hz publish) reach only 0.03–0.05%, with no event-polling hotspot
 that needs optimization.
 
-**Conclusion**: iced is the official release build (Releases only provide it); egui is the
-development-experience/ecosystem alternative; gpui is exploratory, and its feature
-differences are documented in `docs/PARITY.en.md`.
+**Conclusion (the decision at the time)**: iced became the official release build, and
+Releases provide only it. egui and gpui are no longer maintained; they are archived under
+`archive/egui` and `archive/gpui` and no build command in this repository touches them.
+Their feature differences are recorded in [PARITY.en.md](PARITY.en.md), which is likewise a
+historical document.
 
 ## 6. Limitations
 
@@ -227,6 +242,11 @@ differences are documented in `docs/PARITY.en.md`.
   pixels (125% scaling), and click coordinates were verified with screenshots.
 - CPU% is normalized by logical core count (16 threads on this machine), so one core
   saturated = 6.25%; multiply the table values by 16 to get single-core usage.
+- The CPU figures in §3.2 were sampled in `--bench` mode (automated connect / subscribe /
+  timed publish, exiting on a timer), which is not exactly the same load as driving the UI
+  by hand. The v1.1.0 release notes contain a separate interactive measurement (10 msg/s
+  from ~34% of one core to under 1%); the two use different setups and cannot be
+  substituted for one another.
 
 ## 7. External server verification
 
@@ -243,11 +263,13 @@ differences are documented in `docs/PARITY.en.md`.
 | Timed publish / auto-reply once each | Timed verified | Timed verified | Timed verified | Not verified |
 | MQTT 5.0 · public TLS connect / publish / echo | Verified | Verified | Verified | Not verified |
 
-Verification method: `tools/bench/external.ps1` reads the local `servers.json`, generates a
+Verification method: `tools/bench/external.ps1` reads the local `servers.json` (which can
+be created by copying the tracked `tools/bench/fixtures/servers.example.json`), generates a
 temporary config for each program, and runs `--bench` (S2 = connect + subscribe for 15s;
 S4 = connect + subscribe + timed publish every 5s, 4 messages total, with 4 self-echoes
 received). MQTT 5.0 repeated the same flow against the TLS server with `-Protocol 5.0`.
-All three programs printed `status=Connected` on both servers, TLS certificates verified
+The released iced build and the archived egui / gpui builds all printed
+`status=Connected` on both servers, TLS certificates verified
 against the system root store, and username/password authentication succeeded. Publishing
 used a unique `mqttc/smoke/*` topic per run; no stress testing was performed. Auto-reply
 was verified only in local broker integration tests to avoid extra round-trips on public

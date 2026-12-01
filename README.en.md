@@ -133,8 +133,8 @@ docs/                BENCHMARK / ARCHITECTURE / PARITY / PROTOCOL / RELEASING / 
 ## Why this UI
 
 The release build uses iced with tiny-skia software rendering: no GPU dependency, and no
-bundled CJK fonts. Measured on Windows x64 release builds (median of 3 independent
-processes; see the [benchmark report](docs/BENCHMARK.en.md)):
+bundled CJK fonts. Measured on Windows x64 release builds from the v0.2.0 stage (median of
+3 independent processes; see the [benchmark report](docs/BENCHMARK.en.md)):
 
 | Scenario | Working set | Comparison |
 |---|---|---|
@@ -143,7 +143,7 @@ processes; see the [benchmark report](docs/BENCHMARK.en.md)):
 | Streaming receive at 10 msg/s | 30.8 MB | — |
 | Timed publish at 1 Hz | 31.2 MB | — |
 
-- 5.98 MB exe, 2.83 MB portable zip
+- Roughly a 6 MB exe and a 2.8 MB portable zip (take current sizes from the Release assets)
 - Idle CPU near 0%; at most 0.03% while receiving 10 msg/s (normalized to 16 logical cores)
 - 200 log lines per connection by default, adjustable up to 2000 in settings; each
   connection also has a separate 16 MB byte budget
@@ -154,9 +154,12 @@ implementations used for the early comparison are archived under `archive/` and 
 
 | App | UI framework | Rendering | Working set | exe | Status |
 |---|---|---|---|---|---|
-| `mqttc-iced` | Iced 0.14 | tiny-skia software | 28.8–31.2 MB | 5.98 MB | **Released** |
+| `mqttc-iced` | Iced 0.14 | tiny-skia software | 28.8–31.2 MB | ≈6 MB | **Released** |
 | `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | Archived (`archive/egui`) |
 | `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | Archived (`archive/gpui`) |
+
+The memory and size figures above are the v0.2.0-stage side-by-side measurements, kept as a
+historical comparison.
 
 GPUI differences are documented in [docs/PARITY.en.md](docs/PARITY.en.md); architecture,
 build and test details for each implementation are in
