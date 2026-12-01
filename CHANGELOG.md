@@ -15,9 +15,10 @@
 其余改动都在仓库内部：egui / gpui 外壳归档到 `archive/` 并退出 workspace，iced 的
 `app.rs`（原 5261 行）拆出 `icons` / `metrics` / `win32` 与 `view/` 下四个只读页面，
 出站确认的四张表与两处超时扫描收拢成带 5 个 broker-free 单元测试的 `AckTracker`，删掉
-零调用点的 core API 并收紧可见性，全仓库跑通 `cargo fmt`、清零 12 条 clippy 告警，新增
-`check.yml` 用 windows + ubuntu 双 runner 把这两条变成每次推 `main` 的门禁（Windows 专属
-代码在 Linux runner 上不参与编译，单平台会静默漏检半棵树）；基准与打包脚本收敛，临时配置
+零调用点的 core API 并收紧可见性，全仓库跑通 `cargo fmt`、清零 14 条 clippy 告警，新增
+`check.yml` 用 windows + ubuntu 双 runner 把这两条变成每次推 `main` 的门禁——单平台会静默
+漏检半棵树，这条门禁首次实跑就抓出两条只存在于 `#[cfg(not(windows))]` 分支、本机 Windows
+clippy 永远编译不到的告警；基准与打包脚本收敛，临时配置
 里的明文密码改为用完即删，夹具 UTF-8 BOM 修掉；文档统一口径并补记 rumqttd 转发 retained
 的截断限制。
 

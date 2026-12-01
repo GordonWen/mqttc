@@ -36,6 +36,14 @@ at the end. Both were completed on 2026-11-20 and are not part of a normal relea
    this machine (Windows) to cover `apps/iced/src/win32.rs` and the `#[cfg(windows)]`
    branches — the Linux CI runners never see them.
 
+   The other half is the easier trap: a local clippy run covers **none** of the
+   `#[cfg(not(windows))]` branches — only the ubuntu CI runner compiles them. v1.4.0 carried
+   two such warnings (an unused closure parameter and a redundant closure in `app.rs`) until
+   the first `check.yml` run exposed them. Adding the `x86_64-unknown-linux-gnu` target does
+   not help either: `ring`'s build script needs `x86_64-linux-gnu-gcc` and fails outright on
+   Windows without a cross C toolchain. After touching a non-Windows branch, trust the
+   `check.yml` run triggered by pushing `main`; a clean local clippy does not mean CI passes.
+
    `cargo test --workspace` covers the `mqttc-core` unit tests, the three integration
    suites (`broker_e2e` / `broker_roundtrip` / `fault_injection`, which use the rumqttd
    broker embedded in `tools/test-broker` and never depend on public services) and the

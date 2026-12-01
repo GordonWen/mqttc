@@ -31,6 +31,13 @@ GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附�
    前两条与 `.github/workflows/check.yml` 的门禁完全一致，在本机（Windows）跑才能覆盖
    `apps/iced/src/win32.rs` 与 `#[cfg(windows)]` 分支——CI 的 Linux runner 看不到它们。
 
+   反过来是更容易踩的一半：本机 clippy **完全覆盖不到 `#[cfg(not(windows))]` 分支**，那部分
+   只有 CI 的 ubuntu runner 会编译。v1.4.0 就因此漏掉两条告警（`app.rs` 中未使用的闭包参数
+   与冗余闭包），直到 `check.yml` 首次实跑才暴露。补装 `x86_64-unknown-linux-gnu` target
+   也不够——`ring` 的 build script 需要 `x86_64-linux-gnu-gcc`，Windows 上没有交叉 C 工具链
+   时会直接失败。所以改动非 Windows 分支后，以推 `main` 触发的 `check.yml` 结果为准；本机
+   clippy 通过不代表 CI 会通过。
+
    `cargo test --workspace` 覆盖 `mqttc-core` 单元测试、三个集成套件
    （`broker_e2e` / `broker_roundtrip` / `fault_injection`，使用 `tools/test-broker`
    内嵌的 rumqttd，不依赖公网服务）与 `mqttc-iced` 的页面构建冒烟；TLS 用例需要证书，
