@@ -3,17 +3,17 @@
 [简体中文](ARCHITECTURE.md) | English
 
 This document describes the workspace layout, the responsibilities of the shared
-`mqttc-core`, the threading and event model, and how the three UIs plug into the same
-business logic with minimal differences.
+`mqttc-core`, the threading and event model, and how the UI implementations (the released
+iced client and the archived egui/gpui shells) plug into the same business logic.
 
 ## 1. Workspace layout
 
 ```text
-Cargo.toml            workspace: core, apps/*, tools/test-broker
+Cargo.toml            workspace: core, apps/iced, tools/test-broker
 core/                 mqttc-core — all UI-agnostic business logic
-apps/egui/            eframe 0.37 (glow/OpenGL)
 apps/iced/            Iced 0.14 (tiny-skia software rendering, released build)
-apps/gpui/            GPUI 0.2.2 (native GPU)
+archive/egui/         eframe 0.37 (glow/OpenGL; archived, not built)
+archive/gpui/         GPUI 0.2.2 (native GPU; archived, not built)
 tools/test-broker/    local broker with embedded rumqttd 0.20 + retained fixtures + streaming publish
 tools/bench/          PowerShell sampling / scenario orchestration / fixtures (external server config local only)
 scripts/              build, packaging and release scripts
@@ -22,7 +22,9 @@ scripts/              build, packaging and release scripts
 
 The early Slint version (v0.1.1) and `bench/ref-build` are kept only as local performance
 baselines. They are not distributed with the repository and are not part of the workspace;
-no build command in this repository touches them.
+no build command in this repository touches them. The egui and gpui shells are archived
+under `archive/` as standalone Cargo packages and are only compiled when built inside
+their own directories; the UI comparison in section 4 is kept as a historical record.
 
 Release builds only `mqttc-iced`, and the artifact is renamed to `mqttc`. Windows is
 packaged locally by `scripts/release-windows.ps1`; Linux and macOS are built by
@@ -31,8 +33,8 @@ Windows build. See [RELEASING.en.md](RELEASING.en.md) for details.
 
 ## 2. Shared core `mqttc-core`
 
-The three UIs only "paint pixels + route input". Every decision that could cause
-behavioral differences lives in the core, with a single implementation:
+Each UI only "paints pixels + routes input". Every decision that could cause behavioral
+differences lives in the core, with a single implementation:
 
 | Module | Responsibility |
 |---|---|

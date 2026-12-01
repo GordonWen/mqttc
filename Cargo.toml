@@ -2,12 +2,11 @@
 resolver = "2"
 members = [
     "core",
-    "apps/egui",
     "apps/iced",
-    "apps/gpui",
     "tools/test-broker",
 ]
-exclude = ["参考实现", "bench/ref-build"]
+# archive/: 已归档的 egui/gpui 外壳，各自独立构建，不参与 workspace
+exclude = ["参考实现", "bench/ref-build", "archive"]
 
 [workspace.package]
 version = "1.3.0"

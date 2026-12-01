@@ -3,13 +3,14 @@
 简体中文 | [English](BENCHMARK.en.md)
 
 本报告比较四款程序在同一台机器、同一份配置、同一个本地 Broker 下的内存、CPU、可执行文件体积。
-四款程序中的 iced 是本仓库的发布版本，egui / gpui 作为源码内对照，Slint 版是发布前的性能基线。
+四款程序中的 iced 是本仓库的发布版本，egui / gpui 是已归档到 `archive/` 的源码内对照，
+Slint 版是发布前的性能基线。
 原始 CSV 与完整明细在本地 `bench/out/`（已被 `.gitignore` 忽略），可用
 `tools/bench/run-all.ps1` 一键复现；发布的 Release 不含基准工具与基线程序。
 
 > **版本说明**：本报告的内存、CPU 与体积数据采集于 v0.2.x–v1.0.0 阶段的 iced 构建。
 > v1.1.0 起日志列表改为窗口化渲染，S3（10 msg/s 流式接收）单核 CPU 从约 34% 降至 1% 以下，
-> 见 [v1.1.0 发布说明](release-notes-v1.1.0.md)；当前版本的 exe / zip 体积以 Release 资产为准。
+> 见 [v1.1.0 发布说明](release-notes/v1.1.0.md)；当前版本的 exe / zip 体积以 Release 资产为准。
 
 ## 1. 测试环境
 
@@ -57,15 +58,16 @@
 ### 2.3 自动化
 
 ```powershell
-cargo build --release -p mqttc-egui -p mqttc-iced -p mqttc-test-broker
-cargo build --profile release-unwind -p mqttc-gpui
-powershell -ExecutionPolicy Bypass -File tools\bench\run-all.ps1 -Runs 3 `
+cargo build --release -p mqttc-iced -p mqttc-test-broker
+Push-Location archive\egui; cargo build --release; Pop-Location
+Push-Location archive\gpui; cargo build --profile release-unwind; Pop-Location
+powershell -ExecutionPolicy Bypass -File tools\bench\run-all.ps1 -Runs 3 -Apps iced,egui,gpui `
     -RetainedPort 1883 -IdlePort 1892 -StreamPort 1893
 powershell -ExecutionPolicy Bypass -File tools\bench\baseline.ps1 -Scenario s2 -Runs 3 -Port 1883
 powershell -ExecutionPolicy Bypass -File tools\bench\report.ps1 -Out bench\out\tables.md
 ```
 
-三款新程序以 `--bench --bench-scenario sN --bench-quit-after <secs> --config <fixture>` 启动，
+被测程序以 `--bench --bench-scenario sN --bench-quit-after <secs> --config <fixture>` 启动，
 自动连接、订阅、定时发布并按秒退出；脚本在预热后调用 `tools/bench/sampler.ps1` 采样。
 
 早期 Slint 版没有命令行参数：把本地保留的 `mqttc.exe` 复制到 `dist/baseline-slint/`，

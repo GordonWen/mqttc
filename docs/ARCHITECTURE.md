@@ -2,17 +2,17 @@
 
 简体中文 | [English](ARCHITECTURE.en.md)
 
-本文描述 workspace 结构、共享核心 `mqttc-core` 的职责划分、线程与事件模型，以及三套 UI
-如何以最小差异接入同一份业务逻辑。
+本文描述 workspace 结构、共享核心 `mqttc-core` 的职责划分、线程与事件模型，以及各 UI
+实现（发布版 iced，归档的 egui/gpui）如何接入同一份业务逻辑。
 
 ## 1. Workspace 结构
 
 ```text
-Cargo.toml            workspace: core, apps/*, tools/test-broker
+Cargo.toml            workspace: core, apps/iced, tools/test-broker
 core/                 mqttc-core —— 与 UI 无关的全部业务
-apps/egui/            eframe 0.37（glow/OpenGL）
 apps/iced/            Iced 0.14（tiny-skia 软件渲染，发布版）
-apps/gpui/            GPUI 0.2.2（原生 GPU）
+archive/egui/         eframe 0.37（glow/OpenGL；已归档，不参与构建）
+archive/gpui/         GPUI 0.2.2（原生 GPU；已归档，不参与构建）
 tools/test-broker/    内嵌 rumqttd 0.20 的本地 Broker + retained fixture + 流式发布
 tools/bench/          PowerShell 采样 / 场景编排 / fixture（外部服务器配置仅本机）
 scripts/              构建、打包与发布脚本
@@ -20,7 +20,9 @@ scripts/              构建、打包与发布脚本
 ```
 
 早期 Slint 版本（v0.1.1）与 `bench/ref-build` 仅作为本机性能基线保留，不随仓库分发，
-也不在 workspace 内；本仓库的任何构建命令都不会触碰它们。
+也不在 workspace 内；本仓库的任何构建命令都不会触碰它们。egui 与 gpui 外壳已归档到
+`archive/`，各自是独立的 Cargo 包，只有手动在其目录内构建时才会编译；第 4 节的 UI
+对照表作为历史记录保留。
 
 发布时只构建 `mqttc-iced`，产物重命名为 `mqttc`。Windows 由 `scripts/release-windows.ps1`
 本地打包；Linux 与 macOS 由 `.github/workflows/release.yml` 构建，产物与 Windows 一起
@@ -28,7 +30,7 @@ scripts/              构建、打包与发布脚本
 
 ## 2. 共享核心 `mqttc-core`
 
-三个 UI 只做“画像素 + 路由输入”，所有会产生行为差异的逻辑都在核心内，只有一份实现：
+各 UI 只做“画像素 + 路由输入”，所有会产生行为差异的逻辑都在核心内，只有一份实现：
 
 | 模块 | 职责 |
 |---|---|

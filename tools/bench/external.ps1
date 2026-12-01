@@ -3,12 +3,12 @@
 # Reads credentials from tools/bench/servers.json (local only, gitignored) and
 # writes throw-away configs to bench/out/external/. Nothing secret is echoed.
 #
-#   .\external.ps1                    # all apps, both servers, subscribe + timed publish
+#   .\external.ps1                    # iced, both servers, subscribe + timed publish
 #   .\external.ps1 -Apps egui -QuitS4 20
 param(
     [string]$Servers = "tools\bench\servers.json",
     [string]$OutDir = "bench\out\external",
-    [string[]]$Apps = @("egui", "iced", "gpui"),
+    [string[]]$Apps = @("iced"),
     [int]$QuitS2 = 20,
     [int]$QuitS4 = 25,
     [string]$Protocol = "",
@@ -25,9 +25,9 @@ New-Item -ItemType Directory -Force -Path $OutDir | Out-Null
 
 $serversFile = Get-Content $Servers -Raw | ConvertFrom-Json
 $exeMap = @{
-    egui = "target\release\mqttc-egui.exe"
+    egui = "archive\egui\target\release\mqttc-egui.exe"
     iced = "target\release\mqttc-iced.exe"
-    gpui = "target\release-unwind\mqttc-gpui.exe"
+    gpui = "archive\gpui\target\release-unwind\mqttc-gpui.exe"
 }
 
 function Write-Config([string]$path, $srv, [string]$topic, [string]$proto) {

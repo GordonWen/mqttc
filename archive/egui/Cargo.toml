@@ -1,16 +1,19 @@
 [package]
 name = "mqttc-egui"
-version.workspace = true
-edition.workspace = true
-rust-version.workspace = true
-license.workspace = true
+version = "1.3.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+
+# 已归档，不参与根 workspace 构建；在本目录内单独 cargo build。
+[workspace]
 
 [[bin]]
 name = "mqttc-egui"
 path = "src/main.rs"
 
 [dependencies]
-mqttc-core = { workspace = true }
+mqttc-core = { path = "../../core" }
 eframe = { version = "0.37", default-features = false, features = [
     "glow",
     "system_fonts",

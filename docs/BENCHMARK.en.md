@@ -4,8 +4,8 @@
 
 This report compares memory, CPU, and executable size for four programs on the same
 machine, with the same configuration and the same local broker. Among them, iced is this
-repository's released build, egui / gpui are in-source comparisons, and the Slint build is
-the pre-release performance baseline. Raw CSV files and full details live in the local
+repository's released build, egui / gpui are in-source comparisons archived under
+`archive/`, and the Slint build is the pre-release performance baseline. Raw CSV files and full details live in the local
 `bench/out/` directory (ignored by `.gitignore`) and can be reproduced with
 `tools/bench/run-all.ps1`; published Releases do not include benchmark tools or baseline
 programs.
@@ -13,7 +13,7 @@ programs.
 > **Version note**: the memory, CPU and size figures in this report were collected on iced
 > builds from the v0.2.x–v1.0.0 stage. Since v1.1.0 the log list uses windowed rendering,
 > cutting S3 (10 msg/s streaming receive) from ~34% of one core to under 1%; see the
-> [v1.1.0 release notes](release-notes-v1.1.0.md). For the current version, take the
+> [v1.1.0 release notes](release-notes/v1.1.0.md). For the current version, take the
 > exe / zip sizes from the Release assets.
 
 ## 1. Test environment
@@ -66,15 +66,16 @@ The four programs under test:
 ### 2.3 Automation
 
 ```powershell
-cargo build --release -p mqttc-egui -p mqttc-iced -p mqttc-test-broker
-cargo build --profile release-unwind -p mqttc-gpui
-powershell -ExecutionPolicy Bypass -File tools\bench\run-all.ps1 -Runs 3 `
+cargo build --release -p mqttc-iced -p mqttc-test-broker
+Push-Location archive\egui; cargo build --release; Pop-Location
+Push-Location archive\gpui; cargo build --profile release-unwind; Pop-Location
+powershell -ExecutionPolicy Bypass -File tools\bench\run-all.ps1 -Runs 3 -Apps iced,egui,gpui `
     -RetainedPort 1883 -IdlePort 1892 -StreamPort 1893
 powershell -ExecutionPolicy Bypass -File tools\bench\baseline.ps1 -Scenario s2 -Runs 3 -Port 1883
 powershell -ExecutionPolicy Bypass -File tools\bench\report.ps1 -Out bench\out\tables.md
 ```
 
-The three new programs are started with
+The programs under test are started with
 `--bench --bench-scenario sN --bench-quit-after <secs> --config <fixture>`; they connect,
 subscribe, publish on a timer, and exit on schedule. The scripts call
 `tools/bench/sampler.ps1` after warm-up.

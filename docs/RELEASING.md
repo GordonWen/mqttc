@@ -105,12 +105,12 @@ gh release list -R GordonWen/mqttc --json tagName -q '.[].tagName' |
 
 6. 编辑 Release 说明（必须中英文）：
 
-   `docs/release-notes-v<version>.md` 同时包含中文和英文：先写中文部分，再用 `---`
+   `docs/release-notes/v<version>.md` 同时包含中文和英文：先写中文部分，再用 `---`
    分隔并写英文部分；文件顶部可放 `[中文](#中文) | [English](#english)` 导航。
 
    ```powershell
    gh release edit v<version> --title "mqttc v<version>" `
-     --notes-file docs\release-notes-v<version>.md
+     --notes-file docs\release-notes\v<version>.md
    ```
 
    Release 标题固定为 `mqttc v<version>`，不添加“ — 简单轻便的 MQTT 调试客户端”等副标题。

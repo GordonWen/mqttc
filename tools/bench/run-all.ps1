@@ -1,11 +1,13 @@
 # Reproduce the benchmark matrix on Windows.
 #
-#   .\run-all.ps1                     # all apps, scenarios s1..s4, 3 runs each
-#   .\run-all.ps1 -Apps egui -Runs 1  # quick smoke
+#   .\run-all.ps1                     # iced, scenarios s1..s4, 3 runs each
+#   .\run-all.ps1 -Apps iced -Runs 1  # quick smoke
+#   .\run-all.ps1 -Apps egui          # requires a build inside archive\egui
 #
 # Prerequisites:
-#   * cargo build --release -p mqttc-egui -p mqttc-iced -p mqttc-gpui
+#   * cargo build --release -p mqttc-iced
 #   * cargo build --release -p mqttc-test-broker
+#   * archived shells only: (cd archive\egui; cargo build --release)
 #   * Windows PowerShell 5.1+
 #
 # The script starts three local brokers so every app sees identical data:
@@ -14,7 +16,7 @@
 #   1885: stream @ 10 msg/s (S3)
 # It writes one CSV per run under bench\out and prints a median summary.
 param(
-    [string[]]$Apps = @("egui", "iced", "gpui"),
+    [string[]]$Apps = @("iced"),
     [string[]]$Scenarios = @("s1", "s2", "s3", "s4"),
     [int]$Runs = 3,
     [string]$OutDir = "bench\out",
@@ -74,8 +76,12 @@ try {
     foreach ($app in $Apps) {
         $exe = Join-Path $root "target\release\mqttc-$app.exe"
         if (-not (Test-Path $exe)) {
+            # Archived shells build in their own directory.
+            $exe = Join-Path $root "archive\$app\target\release\mqttc-$app.exe"
+        }
+        if (-not (Test-Path $exe)) {
             # GPUI is delivered from the unwind-preserving profile.
-            $exe = Join-Path $root "target\release-unwind\mqttc-$app.exe"
+            $exe = Join-Path $root "archive\$app\target\release-unwind\mqttc-$app.exe"
         }
         if (-not (Test-Path $exe)) { Write-Warning "skip $app (missing $exe)"; continue }
         foreach ($scenario in $Scenarios) {

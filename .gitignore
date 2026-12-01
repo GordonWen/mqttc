@@ -1,8 +1,6 @@
 /target
 /target-*
-/target-probe*
-/bench/out
-bench/out
+bench/out/
 tools/bench/servers.json
 /dist/
 *.pdb
@@ -10,3 +8,5 @@ tools/bench/servers.json
 /bench/ref-build
 /参考实现/
 /.qoder/
+archive/*/target/
+archive/*/Cargo.lock

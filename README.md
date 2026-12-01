@@ -97,16 +97,16 @@ macOS（Xcode Command Line Tools）：
 cargo build --release -p mqttc-iced
 ```
 
-## 仓库中的三套 UI
+## 仓库中的 UI 实现
 
 同一份与 UI 无关的核心 `mqttc-core`（配置、MQTT、日志、筛选、i18n、运行时）之上，
-保留了三套完整实现，便于横向比较：
+发布版只维护 iced；egui / gpui 作为早期横向比较的实现已归档到 `archive/`，不参与构建：
 
 | 程序 | UI 框架 | 渲染 | 工作集 | exe | 状态 |
 |---|---|---|---|---|---|
 | `mqttc-iced` | Iced 0.14 | tiny-skia 软件 | 28.8–31.2 MB | 5.98 MB | **发布版** |
-| `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | 开发备选 |
-| `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | 探索性，少量编辑页只读 |
+| `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | 已归档（`archive/egui`） |
+| `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | 已归档（`archive/gpui`） |
 
 GPUI 的差异见 [docs/PARITY.md](docs/PARITY.md)；三者的架构、构建与测试说明见
 [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；协议校验、确认状态与手动 ACK 见
@@ -137,13 +137,13 @@ cargo test -p mqttc-core --test fault_injection    # 延迟/丢失/乱序 PUBACK
 ```text
 core/                mqttc-core：配置、MQTT、日志、筛选、i18n、表单与运行时（UI 无关）
 apps/iced/           发布版 UI（Iced）
-apps/egui/           egui/eframe 实现
-apps/gpui/           GPUI 实现
+archive/egui/        已归档的 egui/eframe 实现（不参与构建）
+archive/gpui/        已归档的 GPUI 实现（不参与构建）
 tools/test-broker/   内嵌 rumqttd 的本地测试 Broker + 故障注入服务端
 tools/bench/         基准场景、采样脚本与 fixture
 scripts/             构建、打包与发布脚本
 assets/              图标与来源说明
-docs/                BENCHMARK / ARCHITECTURE / PARITY / PROTOCOL / RELEASING
+docs/                BENCHMARK / ARCHITECTURE / PARITY / PROTOCOL / RELEASING / release-notes
 ```
 
 ## 配置

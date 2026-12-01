@@ -112,13 +112,13 @@ If orphan tags remain, list them with `git ls-remote --tags origin` and run
 
 6. Edit the release notes (Chinese + English required):
 
-   `docs/release-notes-v<version>.md` must contain both Chinese and English: Chinese
+   `docs/release-notes/v<version>.md` must contain both Chinese and English: Chinese
    first, then `---`, then English. You can put `[中文](#中文) | [English](#english)`
    navigation at the top.
 
    ```powershell
    gh release edit v<version> --title "mqttc v<version>" `
-     --notes-file docs\release-notes-v<version>.md
+     --notes-file docs\release-notes\v<version>.md
    ```
 
    The release title is always `mqttc v<version>`; do not add a subtitle such as

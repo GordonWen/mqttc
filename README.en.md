@@ -112,16 +112,17 @@ macOS (Xcode Command Line Tools):
 cargo build --release -p mqttc-iced
 ```
 
-## Three UIs in this repository
+## UI implementations in this repository
 
-All three full implementations share the same UI-agnostic `mqttc-core` (configuration,
-MQTT, logs, filtering, i18n, runtime), so they can be compared side by side:
+All implementations share the same UI-agnostic `mqttc-core` (configuration, MQTT, logs,
+filtering, i18n, runtime). Only iced is maintained for release; the egui / gpui
+implementations used for the early comparison are archived under `archive/` and are not built:
 
 | App | UI framework | Rendering | Working set | exe | Status |
 |---|---|---|---|---|---|
 | `mqttc-iced` | Iced 0.14 | tiny-skia software | 28.8–31.2 MB | 5.98 MB | **Released** |
-| `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | Development alternative |
-| `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | Exploratory; some edit pages are read-only |
+| `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | Archived (`archive/egui`) |
+| `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | Archived (`archive/gpui`) |
 
 GPUI differences are documented in [docs/PARITY.en.md](docs/PARITY.en.md); architecture,
 build and test details for all three are in
@@ -153,13 +154,13 @@ Maintainer steps are in [docs/RELEASING.en.md](docs/RELEASING.en.md).
 ```text
 core/                mqttc-core: config, MQTT, logs, filtering, i18n, forms and runtime (UI-agnostic)
 apps/iced/           Released UI (Iced)
-apps/egui/           egui/eframe implementation
-apps/gpui/           GPUI implementation
+archive/egui/        Archived egui/eframe implementation (not built)
+archive/gpui/        Archived GPUI implementation (not built)
 tools/test-broker/   Local test broker with embedded rumqttd
 tools/bench/         Benchmark scenarios, sampling scripts and fixtures
 scripts/             Build, packaging and release scripts
 assets/              Icons and attribution
-docs/                BENCHMARK / ARCHITECTURE / PARITY / RELEASING
+docs/                BENCHMARK / ARCHITECTURE / PARITY / PROTOCOL / RELEASING / release-notes
 ```
 
 ## Configuration

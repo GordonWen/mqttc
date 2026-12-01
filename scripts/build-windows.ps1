@@ -1,12 +1,10 @@
-﻿# Build the three portable Windows clients and package them.
+﻿# Build the portable Windows client (iced) and package it.
 #
-#   .\build-windows.ps1              # release builds for egui + iced + gpui
-#   .\build-windows.ps1 -SkipGpui    # faster: egui + iced only
+#   .\build-windows.ps1              # release build for iced
 #   .\build-windows.ps1 -Size        # extra release-size profile for size numbers
 #
-# Output: dist\mqttc-<ui>.exe plus dist\portable\mqttc-<ui>.zip
+# Output: dist\mqttc-iced.exe plus dist\portable\mqttc-iced.zip
 param(
-    [switch]$SkipGpui,
     [switch]$Size
 )
 
@@ -16,43 +14,31 @@ Set-Location $root
 $dist = Join-Path $root "dist"
 New-Item -ItemType Directory -Force -Path $dist | Out-Null
 
-$apps = @("mqttc-egui", "mqttc-iced")
-if (-not $SkipGpui) { $apps += "mqttc-gpui" }
+$app = "mqttc-iced"
+Write-Host "== release $app"
+cargo build --release -p $app
+$profile = "release"
+$exe = Join-Path $root "target\$profile\$app.exe"
+if (-not (Test-Path $exe)) { throw "missing $exe" }
+Copy-Item $exe (Join-Path $dist "$app.exe") -Force
 
-foreach ($app in $apps) {
-    Write-Host "== release $app"
-    if ($app -eq "mqttc-gpui") {
-        # GPUI relies on unwinding internally, so it uses release-unwind.
-        cargo build --profile release-unwind -p $app
-        $profile = "release-unwind"
-    } else {
-        cargo build --release -p $app
-        $profile = "release"
-    }
-    $exe = Join-Path $root "target\$profile\$app.exe"
-    if (-not (Test-Path $exe)) { throw "missing $exe" }
-    Copy-Item $exe (Join-Path $dist "$app.exe") -Force
-
-    $stage = Join-Path $dist "portable\$app"
-    New-Item -ItemType Directory -Force -Path $stage | Out-Null
-    Copy-Item $exe (Join-Path $stage "mqttc.exe") -Force
-    Copy-Item (Join-Path $root "tools\bench\fixtures\mqttc.json") (Join-Path $stage "mqttc.json") -Force
-    "(portable) unzip anywhere and run mqttc.exe; config lives next to the exe." |
-        Set-Content -Encoding UTF8 (Join-Path $stage "READ-ME.txt")
-    $zip = Join-Path $dist "portable\$app.zip"
-    if (Test-Path $zip) { Remove-Item $zip -Force }
-    Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -Force
-    "{0}  {1:N1} MB" -f $app, ((Get-Item $exe).Length / 1MB) | Write-Host
-}
+$stage = Join-Path $dist "portable\$app"
+New-Item -ItemType Directory -Force -Path $stage | Out-Null
+Copy-Item $exe (Join-Path $stage "mqttc.exe") -Force
+Copy-Item (Join-Path $root "tools\bench\fixtures\mqttc.json") (Join-Path $stage "mqttc.json") -Force
+"(portable) unzip anywhere and run mqttc.exe; config lives next to the exe." |
+    Set-Content -Encoding UTF8 (Join-Path $stage "READ-ME.txt")
+$zip = Join-Path $dist "portable\$app.zip"
+if (Test-Path $zip) { Remove-Item $zip -Force }
+Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -Force
+"{0}  {1:N1} MB" -f $app, ((Get-Item $exe).Length / 1MB) | Write-Host
 
 if ($Size) {
-    foreach ($app in @("mqttc-egui", "mqttc-iced")) {
-        Write-Host "== release-size $app"
-        cargo build --profile release-size -p $app
-        $exe = Join-Path $root "target\release-size\$app.exe"
-        Copy-Item $exe (Join-Path $dist "$app-size.exe") -Force
-        "{0} (size profile)  {1:N1} MB" -f $app, ((Get-Item $exe).Length / 1MB) | Write-Host
-    }
+    Write-Host "== release-size $app"
+    cargo build --profile release-size -p $app
+    $exe = Join-Path $root "target\release-size\$app.exe"
+    Copy-Item $exe (Join-Path $dist "$app-size.exe") -Force
+    "{0} (size profile)  {1:N1} MB" -f $app, ((Get-Item $exe).Length / 1MB) | Write-Host
 }
 
 # Baseline: copy the untouched reference binary (never modify the source tree).

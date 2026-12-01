@@ -52,10 +52,9 @@ Emit "" | Out-Null
 Emit "| 可执行文件 | 大小 (MB) |" | Out-Null
 Emit "|---|---|" | Out-Null
 $exes = @(
-    "target\release\mqttc-egui.exe",
+    "archive\egui\target\release\mqttc-egui.exe",
     "target\release\mqttc-iced.exe",
-    "target\release-unwind\mqttc-gpui.exe",
-    "target\release-size\mqttc-egui.exe",
+    "archive\gpui\target\release-unwind\mqttc-gpui.exe",
     "target\release-size\mqttc-iced.exe",
     "dist\baseline-slint\mqttc.exe"
 )

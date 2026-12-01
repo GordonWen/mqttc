@@ -1,0 +1,23 @@
+[package]
+name = "mqttc-gpui"
+version = "1.3.0"
+edition = "2021"
+rust-version = "1.85"
+license = "MIT"
+
+# 已归档，不参与根 workspace 构建；在本目录内单独 cargo build。
+[workspace]
+
+[[bin]]
+name = "mqttc-gpui"
+path = "src/main.rs"
+
+[dependencies]
+mqttc-core = { path = "../../core" }
+gpui = "0.2.2"
+unicode-segmentation = "1"
+
+# GPUI 内部依赖 catch_unwind，归档构建保留 unwind。
+[profile.release-unwind]
+inherits = "release"
+panic = "unwind"
