@@ -3,68 +3,25 @@
 本文件只保留每个版本的一句话摘要；完整明细见 `docs/release-notes/` 下对应的双语发版说明，
 同一份内容也发布在 GitHub Release 上。
 
-## 未发布
+## v1.4.0 — 2026-12-01
 
-自 v1.3.0 起的改动：
+仓库整理与工程质量版本。用户可见的三项：修掉发送确认可能永久停在「排队中」的问题
+（rumqttc 收下发布只代表入队，超过 15 秒仍拿不到 packet id 的行现在标记超时，断链时
+同样归入结果未知，行仍留在匹配队列里等迟到的 id 绑回）；会话进行中锁定该连接的设置页并
+同步淡化禁用态标签，避免运行中误改；Windows 可执行文件补上此前完全缺失的 VERSIONINFO，
+资源管理器属性页、任务管理器与 SmartScreen 现在能看到产品名、版本与版权，版本号在构建时
+由 `Cargo.toml` 生成、版权行读自 `LICENSE`，不会再与实际版本脱节。
 
-- 会话进行中锁定该连接的连接设置，禁用态复选框标签同步变淡，避免运行中误改配置
-- 仓库整理：egui / gpui 外壳移到 `archive/` 并退出 workspace（各自改为独立 Cargo 包），
-  发版说明归入 `docs/release-notes/`，构建脚本与基准脚本改用归档路径
-- `core` 死代码与可见性清理：删掉全仓库零调用点的 `startup_error()` / `sink()` /
-  `manual_acks_enabled()` / `last_sent()`（配置加载失败改为在 `new()` 里直接落一条 ERR 日志，
-  不再存只写字段），`apply_prefs()` / `push_log_meta()` 收回私有，`EventSink` 的方法改为
-  crate 内可见（sink 只能由创建它的 `AppRuntime` 拿到）；顺带清掉 `runtime.rs` 的 3 条
-  clippy 告警，iced 的最小窗口尺寸不再在 `main.rs` 里写死第二份
-- iced 客户端拆分：`app.rs`（原 5261 行）里三块无状态代码外迁为独立模块——canvas 描边图标
-  `icons.rs`、尺寸与文本度量 `metrics.rs`、Windows 窗口几何 `win32.rs`（仍带
-  `#[cfg(windows)]`）；代码搬移与随后的 rustfmt 规范化分成两次提交，行为与测试不变
-- iced 视图层拆分：四个只读页面（订阅、自动回复、发布预设、关于）连同只被它们使用的
-  `reorder_controls` / `reorder_text_button` 迁进新的 `apps/iced/src/view/`，一页一个文件，
-  `app.rs` 再减 601 行；状态、消息处理与运行时仍留在 `app.rs`，只把跨模块要用的 `rt` 字段
-  和 `El` / `pick` / `l` / `section` / `hint` 等助手放开到 crate 内可见。搬移内容与原文逐块
-  比对一致，行为与测试不变
-- `core` 出站确认逻辑收拢：`pending_pub` / `queued_at` / `pub_by_pkid` / `ack_at` 四张表与两处
-  超时扫描从 `runtime.rs` 移进新的 `core/src/acks.rs`，封装成 `AckTracker`——表保持私有，
-  `runtime.rs` 只负责把结果写成日志行，不必为了搬代码把它们放开成 crate 可见。位置匹配、
-  迟到的 packet id、超时不误伤后续行这些约束，现在由 5 个不依赖 broker 的单元测试直接覆盖
-- 发送确认不再卡在「排队中」：rumqttc 收下发布请求只代表入队，报文可能因 inflight 窗口占满或
-  链路停滞而始终没写出，此前这种行永远停在 `Queued`（`ack_at` 只在收到 packet id 时才写，
-  `mark_acks_lost` 又只处理已拿到 id 的行）。现在 `ack_tick` 对超过 15 秒仍无 packet id 的行
-  标记 `Timeout`，断链时同样把 `Queued` 归入结果未知；行仍留在匹配队列里，迟到的 id 还能绑回
-  自己那一行。同时把 `docs/PROTOCOL.md` 里「FIFO 匹配可避免挂错行」的说法改成准确表述
-  （`Outgoing::Publish` 只带 packet id，没有关联键，只能按位置匹配），并补 4 个回归测试
-- 文档口径统一：README / ARCHITECTURE / PARITY / BENCHMARK 标明归档状态与数据采集版本，
-  去掉写死的测试数量与体积数字；发布流程改成可执行清单，历史性的仓库重建操作移入附录
-- 构建与发布流水线整理：工具链统一跟随 stable（去掉 CI 里会被 `rust-toolchain.toml`
-  覆盖的 1.98.1 假 pin，以及从未校验过的 `rust-version`），`release.yml` 增加
-  `cargo test --workspace` 兜底 job，`release` 等它通过后才发布
-- 代码风格门禁：全仓库跑通 `cargo fmt`（纯排版，逐文件核对标识符序列与字符串字面量一致），
-  并清掉剩余的 12 条 clippy 告警——`enumerate` / `derive(Default)` / `is_multiple_of` /
-  `Vec::append` / `as_chunks` 换成惯用写法，两个配置归一化函数改收 `&mut [T]`；
-  新增 `check.yml`，每次推 `main` 都跑 `fmt --check` 与
-  `clippy --workspace --all-targets -- -D warnings`，用 windows + ubuntu 双 runner
-  （`win32.rs` 与 `#[cfg(windows)]` 分支在 Linux 上根本不参与编译），`release.yml` 的
-  兜底 job 也加上这两条；行为与测试不变
-- 脚本收敛：删掉与 `package-unix.sh` 重复且从未运行过的 `build-linux.sh` /
-  `build-macos.sh`；`build-windows.ps1` 只负责基准与体积构建，不再产出不是发布资产的
-  portable zip；打包脚本的版本号改为从 `[workspace.package]` 段读取；根 `Cargo.toml`
-  移除已无人使用的 `release-unwind`（归档的 gpui 自带该 profile）
-- 新增 `docs/TODO.md`，记录「界面语言跟随系统 locale」等待办事项
-- 基准脚本整理：Slint 基线三件套收进 `tools/bench/baseline/`，三份重复的 Win32 P/Invoke
-  合并到新的 `tools/bench/win32.ps1`；端口统一为一套编号（1883 retained / 1884 空闲 /
-  1885 流式）；`run-all.ps1` 增加 `-Reset`，先把上一轮 `summary.csv` 归档再重跑
-- `external.ps1` 每轮生成的临时配置带明文密码，跑完立即删除（`-KeepConfig` 才保留），
-  脚本头部同步写明这一约定
-- `mqttc-test-broker` 增加 `--help`；未知参数、缺少参数值、值无法解析统一以退出码 2 报错，
-  不再静默回退默认值（静默回退会让基准数据失真）
-- 修掉 `run-all.ps1` 写场景夹具时带上的 UTF-8 BOM：Windows PowerShell 5.1 的
-  `Set-Content -Encoding UTF8` 会写 BOM，程序解析失败后回退到内置默认连接，S3 / S4 实测的
-  并不是目标 Broker；改为无 BOM 写入并实测确认（`status=Connected`、`recv=20`），
-  `docs/BENCHMARK.md` 的 S3 / S4 两列同时标注为待重跑
-- `run-all.ps1` / `external.ps1` 启动时同步 `[Environment]::CurrentDirectory`，
-  避免从其他目录启动时 .NET 写文件与输出重定向落到错误位置
-- 文档：`PROTOCOL.md` 补记 rumqttd 0.20 转发 retained 时按 QoS>0 inflight 窗口截断
-  （实测 100 条）的已知限制，以及夹具为何统一用 QoS 0 订阅
+其余改动都在仓库内部：egui / gpui 外壳归档到 `archive/` 并退出 workspace，iced 的
+`app.rs`（原 5261 行）拆出 `icons` / `metrics` / `win32` 与 `view/` 下四个只读页面，
+出站确认的四张表与两处超时扫描收拢成带 5 个 broker-free 单元测试的 `AckTracker`，删掉
+零调用点的 core API 并收紧可见性，全仓库跑通 `cargo fmt`、清零 12 条 clippy 告警，新增
+`check.yml` 用 windows + ubuntu 双 runner 把这两条变成每次推 `main` 的门禁（Windows 专属
+代码在 Linux runner 上不参与编译，单平台会静默漏检半棵树）；基准与打包脚本收敛，临时配置
+里的明文密码改为用完即删，夹具 UTF-8 BOM 修掉；文档统一口径并补记 rumqttd 转发 retained
+的截断限制。
+
+详见 [发版说明](docs/release-notes/v1.4.0.md)。
 
 ## v1.3.0 — 2026-11-25
 
