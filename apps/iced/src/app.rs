@@ -21,9 +21,7 @@ use mqttc_core::cli::BenchOptions;
 use mqttc_core::config::{FONT_SCALE_MAX, FONT_SCALE_MIN};
 use mqttc_core::form::{FormState, PresetRow};
 use mqttc_core::i18n::{is_en, t};
-use mqttc_core::model::{
-    default_client_id, AckState, ConnStatus, LogRecord, PayloadFormat, Skin,
-};
+use mqttc_core::model::{default_client_id, AckState, ConnStatus, LogRecord, PayloadFormat, Skin};
 use mqttc_core::payload;
 use mqttc_core::runtime::AppRuntime;
 use mqttc_core::theme::{to_hex, PaletteField, Rgb};
@@ -31,8 +29,8 @@ use mqttc_core::theme::{to_hex, PaletteField, Rgb};
 use crate::icons::{Icon, IconCanvas};
 use crate::max_width;
 use crate::metrics::{
-    caption_button_width, ellipsize, fold_button_width, human_bytes,
-    pack_button_count, PRESET_BUTTON_GAP,
+    caption_button_width, ellipsize, fold_button_width, human_bytes, pack_button_count,
+    PRESET_BUTTON_GAP,
 };
 use crate::style::{rgb, ButtonKind, Colors};
 #[cfg(windows)]
@@ -90,9 +88,7 @@ fn set_font_scale(scale: f32) {
 }
 
 /// Runs a window action against the latest window (the shell only opens one).
-fn window_task(
-    action: impl Fn(iced::window::Id) -> Task<Msg> + Send + 'static,
-) -> Task<Msg> {
+fn window_task(action: impl Fn(iced::window::Id) -> Task<Msg> + Send + 'static) -> Task<Msg> {
     iced::window::latest().and_then(action)
 }
 
@@ -569,17 +565,19 @@ fn echo_opts() -> Vec<Opt> {
 }
 
 fn log_limit_opts() -> Vec<Opt> {
-    vec![opt(200, "200"), opt(500, "500"), opt(1000, "1000"), opt(2000, "2000")]
+    vec![
+        opt(200, "200"),
+        opt(500, "500"),
+        opt(1000, "1000"),
+        opt(2000, "2000"),
+    ]
 }
 
 fn pick<'a, F>(c: &Colors, options: &[Opt], current: i32, on: F) -> El<'a>
 where
     F: Fn(i32) -> Msg + 'a,
 {
-    let selected = options
-        .iter()
-        .find(|o| o.value == current)
-        .cloned();
+    let selected = options.iter().find(|o| o.value == current).cloned();
     pick_list(options.to_vec(), selected, move |o: Opt| on(o.value))
         .text_size(fs(13.0))
         .padding([6, 8])
@@ -854,12 +852,9 @@ impl App {
     /// Rows shown in the frozen window are no longer guaranteed to be in the
     /// store, so detail and copy look them up here as a fallback.
     fn row_by_seq(&self, seq: u64) -> Option<&LogRecord> {
-        self.rt.active_log(seq).or_else(|| {
-            self.log_freeze
-                .as_ref()?
-                .iter()
-                .find(|log| log.seq == seq)
-        })
+        self.rt
+            .active_log(seq)
+            .or_else(|| self.log_freeze.as_ref()?.iter().find(|log| log.seq == seq))
     }
 
     /// One row in the same shape as the exported log, for the clipboard.
@@ -875,9 +870,7 @@ impl App {
     fn current_row_text(&self) -> Option<String> {
         if let Some(seq) = self.detail_seq {
             if let Some(log) = self.row_by_seq(seq) {
-                return Some(
-                    self.row_text_fmt(log, PayloadFormat::from_index(self.detail_format)),
-                );
+                return Some(self.row_text_fmt(log, PayloadFormat::from_index(self.detail_format)));
             }
         }
         self.rt
@@ -1067,8 +1060,7 @@ impl App {
                     if let Some(undo) = self.editor_enter.take() {
                         if undo.at.elapsed() < Duration::from_millis(200) {
                             if undo.replaced_selection {
-                                self.editor =
-                                    text_editor::Content::with_text(&undo.text);
+                                self.editor = text_editor::Content::with_text(&undo.text);
                                 self.rt.form.pub_payload = undo.text;
                             } else {
                                 self.editor.perform(text_editor::Action::Edit(
@@ -1240,9 +1232,7 @@ impl App {
                     }
                     self.maximized = true;
                     return window_task(|id| {
-                        iced::window::run(id, |window| {
-                            Msg::Maximized(win32::maximize(window))
-                        })
+                        iced::window::run(id, |window| Msg::Maximized(win32::maximize(window)))
                     });
                 }
                 #[cfg(not(windows))]
@@ -1281,10 +1271,7 @@ impl App {
                                 // new minimum are then applied back to back,
                                 // which keeps dragging continuous afterwards.
                                 Task::batch([
-                                    iced::window::resize::<Msg>(
-                                        id,
-                                        Size::new(width, size.height),
-                                    ),
+                                    iced::window::resize::<Msg>(id, Size::new(width, size.height)),
                                     iced::window::set_min_size::<Msg>(
                                         id,
                                         Some(Size::new(min, MIN_WINDOW_HEIGHT)),
@@ -1443,8 +1430,7 @@ impl App {
                 // The list is anchored to its end, so offset 0 is the newest
                 // row and a growing offset means the user moved up by wheel or
                 // scrollbar. Freeze the page they are reading and stop following.
-                if self.rt.prefs.auto_scroll
-                    && previous.is_some_and(|previous| y > previous + 4.0)
+                if self.rt.prefs.auto_scroll && previous.is_some_and(|previous| y > previous + 4.0)
                 {
                     if self.log_freeze.is_none() {
                         self.freeze_logs(true);
@@ -1482,10 +1468,7 @@ impl App {
                         },
                     );
                 }
-                if matches!(
-                    &action,
-                    text_editor::Action::Edit(text_editor::Edit::Enter)
-                ) {
+                if matches!(&action, text_editor::Action::Edit(text_editor::Edit::Enter)) {
                     self.editor_enter = Some(EnterUndo {
                         at: Instant::now(),
                         text: self.editor.text(),
@@ -1594,10 +1577,7 @@ impl App {
                         send,
                         self.rt.status()
                     );
-                    println!(
-                        "BENCH_QUIT {:.2}",
-                        self.started.elapsed().as_secs_f64()
-                    );
+                    println!("BENCH_QUIT {:.2}", self.started.elapsed().as_secs_f64());
                     return iced::exit();
                 }
             }
@@ -1708,12 +1688,7 @@ impl App {
         /// One caption cell: identical box for every glyph, so the three
         /// controls read as a set (VSCode/Qoder style) instead of tracking the
         /// glyph's own width.
-        fn control<'a, S>(
-            icon: Icon,
-            color: iced::Color,
-            style: S,
-            msg: Msg,
-        ) -> El<'a>
+        fn control<'a, S>(icon: Icon, color: iced::Color, style: S, msg: Msg) -> El<'a>
         where
             S: Fn(&iced::Theme, button::Status) -> button::Style + 'static,
         {
@@ -1742,9 +1717,7 @@ impl App {
         let brand = mouse_area(
             row![
                 mark,
-                text("Mqtt Debug Client")
-                    .size(fs(13.0))
-                    .color(c.text_title),
+                text("Mqtt Debug Client").size(fs(13.0)).color(c.text_title),
                 Space::new().width(Length::Fill),
             ]
             .spacing(8)
@@ -1795,7 +1768,11 @@ impl App {
             ),
             container(
                 text(t(
-                    if pinned { "取消置顶" } else { "窗口置顶" },
+                    if pinned {
+                        "取消置顶"
+                    } else {
+                        "窗口置顶"
+                    },
                     if pinned {
                         "Stop staying on top"
                     } else {
@@ -1863,9 +1840,8 @@ impl App {
                 .on_press(Msg::ResizeWindow(direction))
                 .into()
         }
-        let corner = |direction, cursor| {
-            grip(direction, Length::Fixed(5.0), Length::Fixed(5.0), cursor)
-        };
+        let corner =
+            |direction, cursor| grip(direction, Length::Fixed(5.0), Length::Fixed(5.0), cursor);
         let edge_h = Length::Fixed(5.0);
         let edge_v = Length::Fixed(5.0);
         let top = row![
@@ -1919,9 +1895,11 @@ impl App {
             let status = self.rt.status_of(&conn.id);
             let is_active = active.as_deref() == Some(conn.id.as_str());
             let dot = text("●").size(fs(9.0)).color(rgb(status.rgb()));
-            let name = text(conn.name.as_str())
-                .size(fs(13.0))
-                .color(if is_active { c.text_primary } else { c.text_body });
+            let name = text(conn.name.as_str()).size(fs(13.0)).color(if is_active {
+                c.text_primary
+            } else {
+                c.text_body
+            });
             let label = row![dot, name]
                 .spacing(6)
                 .align_y(Alignment::Center)
@@ -1976,9 +1954,11 @@ impl App {
                 button(
                     row![
                         IconCanvas::new(icon, tint).widget(fs(15.0)),
-                        text(label)
-                            .size(fs(13.0))
-                            .color(if selected { c.text_primary } else { c.text_body }),
+                        text(label).size(fs(13.0)).color(if selected {
+                            c.text_primary
+                        } else {
+                            c.text_body
+                        }),
                     ]
                     .spacing(8)
                     .align_y(Alignment::Center),
@@ -2023,7 +2003,10 @@ impl App {
     }
 
     fn section(&self, c: &Colors, title: &str) -> El<'static> {
-        text(title.to_string()).size(fs(12.0)).color(c.text_muted).into()
+        text(title.to_string())
+            .size(fs(12.0))
+            .color(c.text_muted)
+            .into()
     }
 
     fn hint(&self, c: &Colors, text_value: String) -> El<'static> {
@@ -2087,9 +2070,12 @@ impl App {
     }
 
     fn labelled<'a>(&'a self, c: &Colors, label: &str, input: El<'a>) -> El<'a> {
-        column![text(label.to_string()).size(fs(11.0)).color(c.text_faint), input]
-            .spacing(3)
-            .into()
+        column![
+            text(label.to_string()).size(fs(11.0)).color(c.text_faint),
+            input
+        ]
+        .spacing(3)
+        .into()
     }
 
     fn page_editor(&self, c: &Colors) -> El<'_> {
@@ -2099,12 +2085,27 @@ impl App {
 
         let general = column![
             row![
-                self.labelled(c, &t("名称", "Name"), self.input(c, Field::Name, "Local bench")),
-                self.labelled(c, &t("协议", "Protocol"), self.pick_setting(c, &proto_opts(), f.protocol, locked, |v| Msg::Num(Num::Protocol, v))),
+                self.labelled(
+                    c,
+                    &t("名称", "Name"),
+                    self.input(c, Field::Name, "Local bench")
+                ),
+                self.labelled(
+                    c,
+                    &t("协议", "Protocol"),
+                    self.pick_setting(c, &proto_opts(), f.protocol, locked, |v| Msg::Num(
+                        Num::Protocol,
+                        v
+                    ))
+                ),
             ]
             .spacing(10),
             row![
-                self.labelled(c, &t("主机", "Host"), self.input(c, Field::Host, "127.0.0.1")),
+                self.labelled(
+                    c,
+                    &t("主机", "Host"),
+                    self.input(c, Field::Host, "127.0.0.1")
+                ),
                 column![
                     text(t("端口", "Port")).size(fs(11.0)).color(c.text_faint),
                     {
@@ -2124,7 +2125,11 @@ impl App {
             ]
             .spacing(10),
             row![
-                self.labelled(c, &t("客户端 ID", "Client ID"), self.input(c, Field::ClientId, "auto")),
+                self.labelled(
+                    c,
+                    &t("客户端 ID", "Client ID"),
+                    self.input(c, Field::ClientId, "auto")
+                ),
                 {
                     let generate = button(text(t("生成", "Generate")).size(fs(12.0)))
                         .padding([7, 10])
@@ -2139,7 +2144,11 @@ impl App {
             .spacing(8)
             .align_y(Alignment::End),
             row![
-                self.labelled(c, &t("用户名", "Username"), self.input(c, Field::Username, "")),
+                self.labelled(
+                    c,
+                    &t("用户名", "Username"),
+                    self.input(c, Field::Username, "")
+                ),
                 self.labelled(c, &t("密码", "Password"), {
                     let mut password = text_input("", &f.password)
                         .secure(true)
@@ -2179,8 +2188,16 @@ impl App {
         let mut advanced = column![
             self.section(c, &t("高级", "Advanced")),
             row![
-                self.labelled(c, &t("Keep Alive (s)", "Keep alive (s)"), self.input(c, Field::KeepAlive, "60")),
-                self.labelled(c, &t("连接超时 (s)", "Connect timeout (s)"), self.input(c, Field::Timeout, "10")),
+                self.labelled(
+                    c,
+                    &t("Keep Alive (s)", "Keep alive (s)"),
+                    self.input(c, Field::KeepAlive, "60")
+                ),
+                self.labelled(
+                    c,
+                    &t("连接超时 (s)", "Connect timeout (s)"),
+                    self.input(c, Field::Timeout, "10")
+                ),
                 column![
                     text(clean_label).size(fs(11.0)).color(c.text_faint),
                     checkbox(f.clean_session)
@@ -2192,7 +2209,9 @@ impl App {
                 ]
                 .spacing(3),
                 column![
-                    text(t("自动重连", "Auto reconnect")).size(fs(11.0)).color(c.text_faint),
+                    text(t("自动重连", "Auto reconnect"))
+                        .size(fs(11.0))
+                        .color(c.text_faint),
                     checkbox(f.auto_reconnect)
                         .size(fs(15.0))
                         .style(c.checkbox_style())
@@ -2347,11 +2366,24 @@ impl App {
         let will = column![
             self.section(c, &t("遗嘱消息", "Last will")),
             row![
-                self.labelled(c, &t("Will Topic", "Will topic"), self.input(c, Field::WillTopic, "mqttc/status")),
-                self.labelled(c, &t("Will Payload", "Will payload"), self.input(c, Field::WillPayload, "offline")),
+                self.labelled(
+                    c,
+                    &t("Will Topic", "Will topic"),
+                    self.input(c, Field::WillTopic, "mqttc/status")
+                ),
+                self.labelled(
+                    c,
+                    &t("Will Payload", "Will payload"),
+                    self.input(c, Field::WillPayload, "offline")
+                ),
                 column![
-                    text(t("Will QoS", "Will QoS")).size(fs(11.0)).color(c.text_faint),
-                    self.pick_setting(c, &qos_opts(), f.will_qos, locked, |v| Msg::Num(Num::WillQos, v)),
+                    text(t("Will QoS", "Will QoS"))
+                        .size(fs(11.0))
+                        .color(c.text_faint),
+                    self.pick_setting(c, &qos_opts(), f.will_qos, locked, |v| Msg::Num(
+                        Num::WillQos,
+                        v
+                    )),
                 ]
                 .spacing(3)
                 .width(100),
@@ -2411,8 +2443,7 @@ impl App {
         container(
             column![
                 header,
-                scrollable(column![general, advanced, ssl, will].spacing(12))
-                    .height(Length::Fill),
+                scrollable(column![general, advanced, ssl, will].spacing(12)).height(Length::Fill),
             ]
             .spacing(8),
         )
@@ -2426,7 +2457,10 @@ impl App {
         let Some(conn) = self.rt.active() else {
             return container(self.hint(
                 c,
-                t("还没有连接，请先新建", "No connection yet — create one first"),
+                t(
+                    "还没有连接，请先新建",
+                    "No connection yet — create one first",
+                ),
             ))
             .padding(8)
             .width(Length::Fill)
@@ -2487,7 +2521,7 @@ impl App {
         let recv_chip = container(
             text(t(
                 &format!("收 · {recv_count}"),
-                &format!("In · {recv_count}")
+                &format!("In · {recv_count}"),
             ))
             .size(fs(12.0))
             .color(c.recv_topic),
@@ -2497,7 +2531,7 @@ impl App {
         let send_chip = container(
             text(t(
                 &format!("发 · {send_count}"),
-                &format!("Out · {send_count}")
+                &format!("Out · {send_count}"),
             ))
             .size(fs(12.0))
             .color(c.send_topic),
@@ -2589,9 +2623,11 @@ impl App {
         let mut list = column![].spacing(3);
         for (index, sub) in subs.iter().enumerate() {
             let selected = !active.is_empty() && active == sub.topic;
-            let label = text(sub.topic.as_str())
-                .size(fs(13.0))
-                .color(if selected { c.text_primary } else { c.text_body });
+            let label = text(sub.topic.as_str()).size(fs(13.0)).color(if selected {
+                c.text_primary
+            } else {
+                c.text_body
+            });
             let pick = button(label)
                 .width(Length::Fill)
                 .padding([7, 8])
@@ -2640,7 +2676,10 @@ impl App {
             .on_press_maybe(connected.then_some(Msg::Subscribe));
 
         let status_hint = if connected {
-            t("点击订阅条目按 Topic 筛选日志", "Click a subscription to filter logs by topic")
+            t(
+                "点击订阅条目按 Topic 筛选日志",
+                "Click a subscription to filter logs by topic",
+            )
         } else {
             t("未连接，连接后即可订阅", "Connect first to subscribe")
         };
@@ -2649,7 +2688,9 @@ impl App {
             column![
                 row![
                     self.section(c, &t("订阅", "Subscriptions")),
-                    text(subs.len().to_string()).size(fs(11.0)).color(c.text_faint),
+                    text(subs.len().to_string())
+                        .size(fs(11.0))
+                        .color(c.text_faint),
                     Space::new().width(Length::Fill),
                     self.hint(c, status_hint),
                 ]
@@ -2662,7 +2703,10 @@ impl App {
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(|v| Msg::Field(Field::SubTopic, v)),
-                    pick(c, &qos_opts(), self.rt.form.sub_qos, |v| Msg::Num(Num::SubQos, v)),
+                    pick(c, &qos_opts(), self.rt.form.sub_qos, |v| Msg::Num(
+                        Num::SubQos,
+                        v
+                    )),
                     subscribe,
                 ]
                 .spacing(6)
@@ -2744,7 +2788,10 @@ impl App {
         let toolbar = column![
             row![
                 text_input(
-                    l("搜索 Topic / Payload  (Ctrl+F)", "Search topic / payload  (Ctrl+F)"),
+                    l(
+                        "搜索 Topic / Payload  (Ctrl+F)",
+                        "Search topic / payload  (Ctrl+F)"
+                    ),
                     &prefs.log_filter
                 )
                 .id(iced::widget::Id::new("log-search"))
@@ -2773,12 +2820,14 @@ impl App {
                     .padding([4, 9])
                     .style(c.ghost_button())
                     .on_press(Msg::CopyRow),
-                button(text(if paused {
-                    t("继续", "Resume")
-                } else {
-                    t("暂停", "Pause")
-                })
-                .size(fs(12.0)))
+                button(
+                    text(if paused {
+                        t("继续", "Resume")
+                    } else {
+                        t("暂停", "Pause")
+                    })
+                    .size(fs(12.0))
+                )
                 .padding([5, 10])
                 .style(c.button_kind(if paused {
                     ButtonKind::Selected
@@ -2887,18 +2936,14 @@ impl App {
         // list are inset instead, so the bar keeps clear of SEND bubbles,
         // which sit on their row's right edge. The list needs a little more
         // than the bar is wide (10 px) so there is a visible gap.
-        let toolbar = container(toolbar)
-            .width(Length::Fill)
-            .padding(Padding {
-                right: 8.0,
-                ..Padding::default()
-            });
-        let list = container(list)
-            .width(Length::Fill)
-            .padding(Padding {
-                right: 14.0,
-                ..Padding::default()
-            });
+        let toolbar = container(toolbar).width(Length::Fill).padding(Padding {
+            right: 8.0,
+            ..Padding::default()
+        });
+        let list = container(list).width(Length::Fill).padding(Padding {
+            right: 14.0,
+            ..Padding::default()
+        });
         container(
             column![
                 toolbar,
@@ -2929,8 +2974,8 @@ impl App {
         let fmt_index = fmt.to_index();
         if let Some((cached_fmt, body)) = self.preview_cache.borrow().get(&log.seq) {
             if *cached_fmt == fmt_index {
-                let truncated = log.is_payload_kind()
-                    && log.payload.len() > payload::preview_limit(fmt);
+                let truncated =
+                    log.is_payload_kind() && log.payload.len() > payload::preview_limit(fmt);
                 return (body.clone(), truncated);
             }
         }
@@ -3002,8 +3047,8 @@ impl App {
             }
             meta.push_str(&t("预览已截断", "preview truncated"));
         }
-        let meta_line = (!meta.is_empty())
-            .then(|| payload::sanitize_display_text(&meta).into_owned());
+        let meta_line =
+            (!meta.is_empty()).then(|| payload::sanitize_display_text(&meta).into_owned());
 
         // The bubble follows its content: `max_width` reads the width the row
         // offers during layout and caps the line at `LOG_BUBBLE_MAX` of it.
@@ -3032,7 +3077,11 @@ impl App {
                     .style(c.ghost_button())
                     .on_press(Msg::OpenLog(seq)),
             );
-        if log.ack.as_ref().is_some_and(|ack| ack.state == AckState::PendingAck) {
+        if log
+            .ack
+            .as_ref()
+            .is_some_and(|ack| ack.state == AckState::PendingAck)
+        {
             header = header.push(
                 button(text(t("确认", "Ack")).size(fs(10.0)))
                     .padding([1, 6])
@@ -3137,9 +3186,7 @@ impl App {
             text(human_bytes(log.payload.len()))
                 .size(fs(11.0))
                 .color(c.text_faint),
-            text(t("格式", "Format"))
-                .size(fs(11.0))
-                .color(c.text_faint),
+            text(t("格式", "Format")).size(fs(11.0)).color(c.text_faint),
             pick(c, &format_opts(), self.detail_format, Msg::DetailFormat),
             button(text(t("复制Topic", "Copy topic")).size(fs(11.0)))
                 .padding([3, 8])
@@ -3156,7 +3203,11 @@ impl App {
         ]
         .spacing(8)
         .align_y(Alignment::Center);
-        if log.ack.as_ref().is_some_and(|ack| ack.state == AckState::PendingAck) {
+        if log
+            .ack
+            .as_ref()
+            .is_some_and(|ack| ack.state == AckState::PendingAck)
+        {
             header = header.push(
                 button(text(t("确认", "Ack")).size(fs(11.0)))
                     .padding([3, 8])
@@ -3208,14 +3259,16 @@ impl App {
         .spacing(8)
         .height(Length::Fill);
         if cut {
-            panel = panel.push(self.hint(
-                c,
-                t(
-                    "内容较大，仅显示前 16 KB；完整内容可用“保存”导出",
-                    "Large payload: showing the first 16 KB; use Save to export the full log",
-                )
-                .to_string(),
-            ));
+            panel = panel.push(
+                self.hint(
+                    c,
+                    t(
+                        "内容较大，仅显示前 16 KB；完整内容可用“保存”导出",
+                        "Large payload: showing the first 16 KB; use Save to export the full log",
+                    )
+                    .to_string(),
+                ),
+            );
         }
         container(panel)
             .padding(12)
@@ -3260,8 +3313,8 @@ impl App {
                 caption_button_width(&caption)
             })
             .collect();
-        let all_width = widths.iter().sum::<f32>()
-            + widths.len().saturating_sub(1) as f32 * PRESET_BUTTON_GAP;
+        let all_width =
+            widths.iter().sum::<f32>() + widths.len().saturating_sub(1) as f32 * PRESET_BUTTON_GAP;
         let shown = if !self.presets_open && all_width <= available {
             widths.len()
         } else {
@@ -3362,7 +3415,10 @@ impl App {
                 .text_size(fs(12.0))
                 .style(c.checkbox_style())
                 .on_toggle(|v| Msg::Flag(Flag::PubRetain, v)),
-            pick(c, &format_opts(), f.pub_format, |v| Msg::Num(Num::PubFormat, v)),
+            pick(c, &format_opts(), f.pub_format, |v| Msg::Num(
+                Num::PubFormat,
+                v
+            )),
             button(text(t("美化", "Pretty")).size(fs(12.0)))
                 .padding([4, 8])
                 .style(c.ghost_button())
@@ -3372,24 +3428,25 @@ impl App {
         .align_y(Alignment::Center);
 
         let props_row = row![
-            text(t("用户属性", "User props")).size(fs(11.0)).color(c.text_faint),
+            text(t("用户属性", "User props"))
+                .size(fs(11.0))
+                .color(c.text_faint),
             text_input("k=v;k2=v2", &f.pub_props)
                 .size(fs(12.0))
                 .padding([4, 7])
                 .width(Length::Fill)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::PubProps, v)),
-            text(t("过期 (s)", "Expiry (s)")).size(fs(11.0)).color(c.text_faint),
+            text(t("过期 (s)", "Expiry (s)"))
+                .size(fs(11.0))
+                .color(c.text_faint),
             text_input("0", &f.pub_expiry)
                 .size(fs(12.0))
                 .padding([4, 7])
                 .width(70)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::PubExpiry, v)),
-            self.hint(
-                c,
-                t("JSON 自动带 content-type", "JSON adds content-type"),
-            ),
+            self.hint(c, t("JSON 自动带 content-type", "JSON adds content-type"),),
         ]
         .spacing(6)
         .align_y(Alignment::Center);
@@ -3401,7 +3458,9 @@ impl App {
                 .width(70)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::TimedInterval, v)),
-            text(t("秒一次", "sec interval")).size(fs(11.0)).color(c.text_faint),
+            text(t("秒一次", "sec interval"))
+                .size(fs(11.0))
+                .color(c.text_faint),
             button(
                 text(if timed {
                     t("停止定时", "Stop timed")
@@ -3420,10 +3479,7 @@ impl App {
             Space::new().width(Length::Fill),
             // The shortcut hint sits beside Publish instead of on its own
             // row, leaving the log area that much taller.
-            self.hint(
-                c,
-                t("Ctrl+Enter 发布", "Ctrl+Enter publishes").to_string(),
-            ),
+            self.hint(c, t("Ctrl+Enter 发布", "Ctrl+Enter publishes").to_string(),),
             button(text(t("发布", "Publish")).size(fs(12.0)))
                 .padding([5, 14])
                 .style(c.primary_button())
@@ -3447,12 +3503,10 @@ impl App {
             if f.protocol == 1 {
                 stack = stack.push(props_row);
             }
-            let rows = container(stack)
-                .width(Length::Fill)
-                .padding(Padding {
-                    right: 8.0,
-                    ..Padding::default()
-                });
+            let rows = container(stack).width(Length::Fill).padding(Padding {
+                right: 8.0,
+                ..Padding::default()
+            });
             // The viewport keeps four text lines (81 = 2 * 8 padding + 4 *
             // 16.25 line height at 12.5 pt). A `Stack` holds that height as a
             // backdrop instead of passing it to the scrollable as a minimum:
@@ -3501,11 +3555,7 @@ impl App {
         .height(Length::Shrink);
 
         let header = container(
-            row![
-                self.section(c, &t("发布", "Publish")),
-                quick,
-            ]
-            .align_y(Alignment::Center),
+            row![self.section(c, &t("发布", "Publish")), quick,].align_y(Alignment::Center),
         )
         .width(Length::Fill)
         .padding(Padding {
@@ -3784,88 +3834,100 @@ impl App {
         for (index, rule) in self.rt.form.rules.iter().enumerate() {
             let hit_count = hits.get(index).copied().unwrap_or(0);
             let mut card_body = column![
-                    row![
-                        checkbox(rule.enabled)
-                            .label(t("启用", "Enabled"))
-                            .size(fs(15.0))
-                            .text_size(fs(12.0))
-                            .style(c.checkbox_style())
-                            .on_toggle(move |v| Msg::RuleEnabled(index, v)),
-                        text(t("匹配 Topic", "Match topic")).size(fs(11.0)).color(c.text_faint),
-                        text_input("mqttc/in/#", &rule.match_topic)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::RuleText(index, RuleTextField::MatchTopic, v)),
-                        text(t("间隔 s", "Every s")).size(fs(10.0)).color(c.text_faint),
-                        text_input("0", &rule.min_interval_secs)
-                            .size(fs(12.0))
-                            .padding([4, 6])
-                            .width(56)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::RuleInterval(index, v)),
-                        text(t(
-                            &format!("命中 {hit_count}"),
-                            &format!("{hit_count} hits"),
-                        ))
+                row![
+                    checkbox(rule.enabled)
+                        .label(t("启用", "Enabled"))
+                        .size(fs(15.0))
+                        .text_size(fs(12.0))
+                        .style(c.checkbox_style())
+                        .on_toggle(move |v| Msg::RuleEnabled(index, v)),
+                    text(t("匹配 Topic", "Match topic"))
+                        .size(fs(11.0))
+                        .color(c.text_faint),
+                    text_input("mqttc/in/#", &rule.match_topic)
+                        .size(fs(13.0))
+                        .padding([5, 7])
+                        .width(Length::Fill)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::RuleText(index, RuleTextField::MatchTopic, v)),
+                    text(t("间隔 s", "Every s"))
                         .size(fs(10.0))
                         .color(c.text_faint),
-                        reorder_controls(
-                            c,
-                            index,
-                            total,
-                            Msg::MoveRuleTo(index, 0),
-                            Msg::MoveRule(index, -1),
-                            Msg::MoveRule(index, 1),
-                            Msg::MoveRuleTo(index, total.saturating_sub(1)),
-                        ),
-                        button(text("×").size(fs(13.0)))
-                            .padding([3, 7])
-                            .style(c.danger_button())
-                            .on_press(Msg::DelRule(index)),
-                    ]
-                    .spacing(6)
-                    .align_y(Alignment::Center),
-                    row![
-                        text(t("包含文本", "Contains")).size(fs(11.0)).color(c.text_faint),
-                        text_input("", &rule.payload_contains)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::RuleText(index, RuleTextField::Contains, v)),
-                        text(t("回复 Topic", "Reply topic")).size(fs(11.0)).color(c.text_faint),
-                        text_input("", &rule.reply_topic)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyTopic, v)),
-                    ]
-                    .spacing(6)
-                    .align_y(Alignment::Center),
-                    row![
-                        text(t("回复内容", "Reply payload")).size(fs(11.0)).color(c.text_faint),
-                        text_input("", &rule.reply_payload)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyPayload, v)),
-                        pick(c, &qos_opts(), rule.qos, move |v| Msg::RuleNum(index, v)),
-                        checkbox(rule.retain)
-                            .label("Retain")
-                            .size(fs(15.0))
-                            .text_size(fs(12.0))
-                            .style(c.checkbox_style())
-                            .on_toggle(move |v| Msg::RuleRetain(index, v)),
-                        pick(c, &format_opts(), rule.format, move |v| Msg::RuleFormat(index, v)),
-                    ]
-                    .spacing(6)
-                    .align_y(Alignment::Center),
+                    text_input("0", &rule.min_interval_secs)
+                        .size(fs(12.0))
+                        .padding([4, 6])
+                        .width(56)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::RuleInterval(index, v)),
+                    text(t(
+                        &format!("命中 {hit_count}"),
+                        &format!("{hit_count} hits"),
+                    ))
+                    .size(fs(10.0))
+                    .color(c.text_faint),
+                    reorder_controls(
+                        c,
+                        index,
+                        total,
+                        Msg::MoveRuleTo(index, 0),
+                        Msg::MoveRule(index, -1),
+                        Msg::MoveRule(index, 1),
+                        Msg::MoveRuleTo(index, total.saturating_sub(1)),
+                    ),
+                    button(text("×").size(fs(13.0)))
+                        .padding([3, 7])
+                        .style(c.danger_button())
+                        .on_press(Msg::DelRule(index)),
                 ]
-                .spacing(6);
+                .spacing(6)
+                .align_y(Alignment::Center),
+                row![
+                    text(t("包含文本", "Contains"))
+                        .size(fs(11.0))
+                        .color(c.text_faint),
+                    text_input("", &rule.payload_contains)
+                        .size(fs(13.0))
+                        .padding([5, 7])
+                        .width(Length::Fill)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::RuleText(index, RuleTextField::Contains, v)),
+                    text(t("回复 Topic", "Reply topic"))
+                        .size(fs(11.0))
+                        .color(c.text_faint),
+                    text_input("", &rule.reply_topic)
+                        .size(fs(13.0))
+                        .padding([5, 7])
+                        .width(Length::Fill)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyTopic, v)),
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center),
+                row![
+                    text(t("回复内容", "Reply payload"))
+                        .size(fs(11.0))
+                        .color(c.text_faint),
+                    text_input("", &rule.reply_payload)
+                        .size(fs(13.0))
+                        .padding([5, 7])
+                        .width(Length::Fill)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyPayload, v)),
+                    pick(c, &qos_opts(), rule.qos, move |v| Msg::RuleNum(index, v)),
+                    checkbox(rule.retain)
+                        .label("Retain")
+                        .size(fs(15.0))
+                        .text_size(fs(12.0))
+                        .style(c.checkbox_style())
+                        .on_toggle(move |v| Msg::RuleRetain(index, v)),
+                    pick(c, &format_opts(), rule.format, move |v| Msg::RuleFormat(
+                        index, v
+                    )),
+                ]
+                .spacing(6)
+                .align_y(Alignment::Center),
+            ]
+            .spacing(6);
             if v5 {
                 card_body = card_body.push(
                     row![
@@ -3913,9 +3975,7 @@ impl App {
                     .align_y(Alignment::Center),
                 );
             }
-            let card = container(card_body)
-                .padding(10)
-                .style(c.inset());
+            let card = container(card_body).padding(10).style(c.inset());
             list = list.push(card);
         }
         if self.rt.form.rules.is_empty() {
@@ -3968,73 +4028,80 @@ impl App {
         let v5 = self.rt.form.protocol == 1;
         for (index, preset) in self.rt.form.presets.iter().enumerate() {
             let mut card_body = column![
-                    row![
-                        text_input(l("名称", "Name"), &preset.name)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(140)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::PresetText(index, PresetTextField::Name, v)),
-                        text_input("mqttc/mvp/hello", &preset.topic)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::PresetText(index, PresetTextField::Topic, v)),
-                        pick(c, &qos_opts(), preset.qos, move |v| Msg::PresetNum(index, v)),
-                        checkbox(preset.retain)
-                            .label("Retain")
-                            .size(fs(15.0))
-                            .text_size(fs(12.0))
-                            .style(c.checkbox_style())
-                            .on_toggle(move |v| Msg::PresetRetain(index, v)),
-                        pick(c, &format_opts(), preset.format, move |v| Msg::PresetFormat(index, v)),
-                        reorder_controls(
-                            c,
-                            index,
-                            count,
-                            Msg::PresetMoveTop(index),
-                            Msg::PresetMoveUp(index),
-                            Msg::PresetMoveDown(index),
-                            Msg::PresetMoveBottom(index),
-                        ),
-                        button(text("×").size(fs(13.0)))
-                            .padding([3, 7])
-                            .style(c.danger_button())
-                            .on_press(Msg::DelPreset(index)),
-                    ]
-                    .spacing(5)
-                    .align_y(Alignment::Center),
-                    row![
-                        text_input(l("内容", "Payload"), &preset.payload)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::PresetText(index, PresetTextField::Payload, v)),
-                        tooltip(
-                            button(text(t("发送", "Send")).size(fs(12.0)))
-                                .padding([4, 8])
-                                .style(c.primary_button())
-                                .on_press(Msg::PublishPreset(index)),
-                            container(
-                                text(t(
-                                    "立即发布该条的 Topic / 内容 / QoS / Retain",
-                                    "Publish this row's topic, payload, QoS and retain now"
-                                ))
-                                .size(fs(11.0))
-                                .color(c.text_primary),
-                            )
-                            .padding([4, 7])
-                            .style(c.inset()),
-                            tooltip::Position::Top,
-                        )
-                        .delay(Duration::from_millis(300)),
-                    ]
-                    .spacing(5)
-                    .align_y(Alignment::Center),
+                row![
+                    text_input(l("名称", "Name"), &preset.name)
+                        .size(fs(13.0))
+                        .padding([5, 7])
+                        .width(140)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::PresetText(index, PresetTextField::Name, v)),
+                    text_input("mqttc/mvp/hello", &preset.topic)
+                        .size(fs(13.0))
+                        .padding([5, 7])
+                        .width(Length::Fill)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::PresetText(index, PresetTextField::Topic, v)),
+                    pick(c, &qos_opts(), preset.qos, move |v| Msg::PresetNum(
+                        index, v
+                    )),
+                    checkbox(preset.retain)
+                        .label("Retain")
+                        .size(fs(15.0))
+                        .text_size(fs(12.0))
+                        .style(c.checkbox_style())
+                        .on_toggle(move |v| Msg::PresetRetain(index, v)),
+                    pick(
+                        c,
+                        &format_opts(),
+                        preset.format,
+                        move |v| Msg::PresetFormat(index, v)
+                    ),
+                    reorder_controls(
+                        c,
+                        index,
+                        count,
+                        Msg::PresetMoveTop(index),
+                        Msg::PresetMoveUp(index),
+                        Msg::PresetMoveDown(index),
+                        Msg::PresetMoveBottom(index),
+                    ),
+                    button(text("×").size(fs(13.0)))
+                        .padding([3, 7])
+                        .style(c.danger_button())
+                        .on_press(Msg::DelPreset(index)),
                 ]
-                .spacing(5);
+                .spacing(5)
+                .align_y(Alignment::Center),
+                row![
+                    text_input(l("内容", "Payload"), &preset.payload)
+                        .size(fs(13.0))
+                        .padding([5, 7])
+                        .width(Length::Fill)
+                        .style(c.input_style())
+                        .on_input(move |v| Msg::PresetText(index, PresetTextField::Payload, v)),
+                    tooltip(
+                        button(text(t("发送", "Send")).size(fs(12.0)))
+                            .padding([4, 8])
+                            .style(c.primary_button())
+                            .on_press(Msg::PublishPreset(index)),
+                        container(
+                            text(t(
+                                "立即发布该条的 Topic / 内容 / QoS / Retain",
+                                "Publish this row's topic, payload, QoS and retain now"
+                            ))
+                            .size(fs(11.0))
+                            .color(c.text_primary),
+                        )
+                        .padding([4, 7])
+                        .style(c.inset()),
+                        tooltip::Position::Top,
+                    )
+                    .delay(Duration::from_millis(300)),
+                ]
+                .spacing(5)
+                .align_y(Alignment::Center),
+            ]
+            .spacing(5);
             if v5 {
                 card_body = card_body.push(
                     row![
@@ -4062,15 +4129,16 @@ impl App {
                     .align_y(Alignment::Center),
                 );
             }
-            let card = container(card_body)
-                .padding(10)
-                .style(c.inset());
+            let card = container(card_body).padding(10).style(c.inset());
             list = list.push(card);
         }
         if self.rt.form.presets.is_empty() {
             list = list.push(self.hint(
                 c,
-                t("尚无预设，点击右上角新增", "No presets yet — use Add preset"),
+                t(
+                    "尚无预设，点击右上角新增",
+                    "No presets yet — use Add preset",
+                ),
             ));
         }
 
@@ -4197,9 +4265,7 @@ fn event_message(
         return Some(Msg::CancelDelete);
     }
     if modifiers.command() {
-        if modifiers.shift()
-            && matches!(&key, Key::Character(c) if c.eq_ignore_ascii_case("c"))
-        {
+        if modifiers.shift() && matches!(&key, Key::Character(c) if c.eq_ignore_ascii_case("c")) {
             return Some(Msg::CopyRow);
         }
         if matches!(&key, Key::Character(c) if c.eq_ignore_ascii_case("f")) {
@@ -4247,11 +4313,19 @@ fn reorder_text_button<'a>(
     tip: (&'static str, &'static str),
     msg: Msg,
 ) -> El<'a> {
-    let color = if enabled { c.text_primary } else { c.text_faint };
+    let color = if enabled {
+        c.text_primary
+    } else {
+        c.text_faint
+    };
     let button = button(text(glyph).size(fs(12.0)).color(color))
         .padding([2, 5])
         .style(c.button_kind(ButtonKind::Ghost));
-    let button = if enabled { button.on_press(msg) } else { button };
+    let button = if enabled {
+        button.on_press(msg)
+    } else {
+        button
+    };
     tooltip(
         button,
         container(text(t(tip.0, tip.1)).size(fs(11.0)).color(c.text_primary))
@@ -4264,11 +4338,7 @@ fn reorder_text_button<'a>(
 }
 
 /// Display caption plus the full text when the caption had to be shortened.
-fn preset_caption(
-    preset: &PresetRow,
-    index: usize,
-    max_units: usize,
-) -> (String, Option<String>) {
+fn preset_caption(preset: &PresetRow, index: usize, max_units: usize) -> (String, Option<String>) {
     let base = if preset.name.trim().is_empty() {
         format!("{} {}", t("预设", "Preset"), index + 1)
     } else {
@@ -4522,7 +4592,10 @@ mod tests {
         let _ = app.update(Msg::RuleText(0, RuleTextField::Props, "role=echo".into()));
         let _ = app.update(Msg::RuleText(0, RuleTextField::Expiry, "15".into()));
 
-        let idx = app.rt.active_index().expect("test runtime has a connection");
+        let idx = app
+            .rt
+            .active_index()
+            .expect("test runtime has a connection");
         let cfg = &app.rt.config.connections[idx];
         assert_eq!(cfg.publish_presets[0].props, "k=v");
         assert_eq!(cfg.publish_presets[0].expiry, 30);
@@ -4624,8 +4697,7 @@ mod tests {
     fn big_payload_detail_and_pause_build() {
         let mut app = App::for_test();
         let id = app.rt.active_id().unwrap();
-        app.rt
-            .push_log(&id, "RECV", "demo/large", vec![b'x'; 4096]);
+        app.rt.push_log(&id, "RECV", "demo/large", vec![b'x'; 4096]);
         app.rt.push_log(&id, "SYS", "", b"system".to_vec());
         app.page = 1;
         app.session_tab = SessionTab::Logs;

@@ -69,10 +69,10 @@ where
         limits: &layout::Limits,
     ) -> layout::Node {
         let cap = (limits.max().width * self.fraction).max(self.min);
-        let node = self
-            .content
-            .as_widget_mut()
-            .layout(tree, renderer, &limits.max_width(cap).loose());
+        let node =
+            self.content
+                .as_widget_mut()
+                .layout(tree, renderer, &limits.max_width(cap).loose());
         let size = limits.resolve(Length::Shrink, Length::Shrink, node.size());
         layout::Node::with_children(size, vec![node])
     }

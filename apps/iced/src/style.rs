@@ -90,7 +90,9 @@ impl Colors {
         }
     }
 
-    pub fn input_style(&self) -> impl Fn(&Theme, text_input::Status) -> text_input::Style + 'static {
+    pub fn input_style(
+        &self,
+    ) -> impl Fn(&Theme, text_input::Status) -> text_input::Style + 'static {
         let c = *self;
         move |_, status| {
             let focused = matches!(status, text_input::Status::Focused { .. });
@@ -184,15 +186,16 @@ impl Colors {
         let c = *self;
         let fill = rgb(fill);
         move |_, status| {
-            let hovered = matches!(
-                status,
-                button::Status::Hovered | button::Status::Pressed
-            );
+            let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
             button::Style {
                 background: Some(Background::Color(fill)),
                 text_color: c.text_primary,
                 border: Border {
-                    color: if ring || hovered { c.text_primary } else { c.hover_bg },
+                    color: if ring || hovered {
+                        c.text_primary
+                    } else {
+                        c.hover_bg
+                    },
                     width: if ring || hovered { 2.0 } else { 1.0 },
                     radius: 4.0.into(),
                 },
@@ -211,10 +214,7 @@ impl Colors {
     ) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
         let c = *self;
         move |_, status| {
-            let hovered = matches!(
-                status,
-                button::Status::Hovered | button::Status::Pressed
-            );
+            let hovered = matches!(status, button::Status::Hovered | button::Status::Pressed);
             let (bg, line) = if hovered {
                 (c.hover_bg, blend(c.hover_bg, c.accent, 0.45))
             } else if open {
@@ -278,7 +278,9 @@ impl Colors {
         }
     }
 
-    pub fn pick_list_style(&self) -> impl Fn(&Theme, pick_list::Status) -> pick_list::Style + 'static {
+    pub fn pick_list_style(
+        &self,
+    ) -> impl Fn(&Theme, pick_list::Status) -> pick_list::Style + 'static {
         let c = *self;
         move |_, status| {
             let hovered = matches!(
@@ -426,9 +428,7 @@ fn ghost_style(c: Colors, status: button::Status) -> button::Style {
 fn link_style(c: Colors, status: button::Status) -> button::Style {
     let (bg, text_color) = match status {
         button::Status::Active => (None, c.accent),
-        button::Status::Hovered | button::Status::Pressed => {
-            (Some(c.selected_bg), c.accent)
-        }
+        button::Status::Hovered | button::Status::Pressed => (Some(c.selected_bg), c.accent),
         button::Status::Disabled => (None, c.text_faint),
     };
     button::Style {
@@ -486,9 +486,7 @@ fn danger_style(c: Colors, status: button::Status) -> button::Style {
 fn caption_style(c: Colors, status: button::Status) -> button::Style {
     let (bg, text_color) = match status {
         button::Status::Active => (None, c.text_muted),
-        button::Status::Hovered | button::Status::Pressed => {
-            (Some(c.selected_bg), c.text_primary)
-        }
+        button::Status::Hovered | button::Status::Pressed => (Some(c.selected_bg), c.text_primary),
         button::Status::Disabled => (None, c.text_faint),
     };
     button::Style {
