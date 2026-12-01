@@ -19,12 +19,17 @@ GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附�
    - 新建 `docs/release-notes/v<version>.md`，格式参照最近一版：中文在前，`---` 分隔，
      英文在后，文件顶部放 `[中文](#中文) | [English](#english)` 导航。
 
-2. 本地测试并打包 Windows：
+2. 本地跑门禁并打包 Windows：
 
    ```powershell
+   cargo fmt --all --check
+   cargo clippy --workspace --all-targets -- -D warnings
    cargo test --workspace
    powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
    ```
+
+   前两条与 `.github/workflows/check.yml` 的门禁完全一致，在本机（Windows）跑才能覆盖
+   `apps/iced/src/win32.rs` 与 `#[cfg(windows)]` 分支——CI 的 Linux runner 看不到它们。
 
    `cargo test --workspace` 覆盖 `mqttc-core` 单元测试、三个集成套件
    （`broker_e2e` / `broker_roundtrip` / `fault_injection`，使用 `tools/test-broker`
@@ -48,8 +53,11 @@ GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附�
 
 4. `.github/workflows/release.yml` 自动构建：
 
-   - `test`：在 `ubuntu-22.04` 上跑 `cargo test --workspace`，与构建 job 并行；这是第 2 步
-     本地测试的兜底，`release` job 要等它通过。
+   - `test`：在 `ubuntu-22.04` 上依次跑 `cargo fmt --all --check`、
+     `cargo clippy --workspace --all-targets -- -D warnings` 和 `cargo test --workspace`，
+     与构建 job 并行；这是第 2 步本地门禁的兜底，`release` job 要等它通过。
+     （`check.yml` 在每次推 `main` 时跑同样的门禁，这里是发布路径的独立副本，
+     直接推 tag 绕过 `main` 也拦得住。）
    - Linux x64：`ubuntu-22.04` → `mqttc-v<version>-linux-x64.tar.gz`
    - macOS universal（arm64 + x64）：`macos-15` / `macos-15-intel` 分别构建后 `lipo` 合并
      → `mqttc-v<version>-macos-universal.zip`（内含 `mqttc.app`）

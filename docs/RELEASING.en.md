@@ -23,12 +23,18 @@ at the end. Both were completed on 2026-11-20 and are not part of a normal relea
      first, then `---`, then English, with `[中文](#中文) | [English](#english)` navigation
      at the top.
 
-2. Test and package Windows locally:
+2. Run the gates and package Windows locally:
 
    ```powershell
+   cargo fmt --all --check
+   cargo clippy --workspace --all-targets -- -D warnings
    cargo test --workspace
    powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
    ```
+
+   The first two are exactly the `.github/workflows/check.yml` gates. They have to run on
+   this machine (Windows) to cover `apps/iced/src/win32.rs` and the `#[cfg(windows)]`
+   branches — the Linux CI runners never see them.
 
    `cargo test --workspace` covers the `mqttc-core` unit tests, the three integration
    suites (`broker_e2e` / `broker_roundtrip` / `fault_injection`, which use the rumqttd
@@ -54,9 +60,12 @@ at the end. Both were completed on 2026-11-20 and are not part of a normal relea
 
 4. `.github/workflows/release.yml` builds automatically:
 
-   - `test`: runs `cargo test --workspace` on `ubuntu-22.04`, in parallel with the build
-     jobs. It is the safety net for the local run in step 2, and the `release` job waits
-     for it.
+   - `test`: runs `cargo fmt --all --check`, then
+     `cargo clippy --workspace --all-targets -- -D warnings`, then
+     `cargo test --workspace` on `ubuntu-22.04`, in parallel with the build jobs. It is the
+     safety net for the local gates in step 2, and the `release` job waits for it.
+     (`check.yml` runs the same gates on every push to `main`; this copy is independent of
+     that path, so it still catches a tag pushed without going through `main`.)
    - Linux x64: `ubuntu-22.04` → `mqttc-v<version>-linux-x64.tar.gz`
    - macOS universal (arm64 + x64): `macos-15` / `macos-15-intel` build separately, then
      `lipo` merges them → `mqttc-v<version>-macos-universal.zip` (contains `mqttc.app`)

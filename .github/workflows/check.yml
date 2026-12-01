@@ -1,0 +1,63 @@
+name: check
+
+# Continuous lint gate. release.yml only runs on tags, so without this workflow
+# rustfmt drift and new clippy warnings accumulate between releases unnoticed.
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  CARGO_TERM_COLOR: always
+  # iced needs the xkb/wayland/x11/font stacks to compile on Linux.
+  APT_PACKAGES: >-
+    pkg-config build-essential
+    libxkbcommon-dev libxkbcommon-x11-dev
+    libwayland-dev libx11-dev libxcb1-dev
+    libxrandr-dev libxi-dev libxcursor-dev
+    libfontconfig1-dev libfreetype6-dev
+
+jobs:
+  # Formatting is platform independent, so one runner is enough.
+  fmt:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+  # Clippy is not: apps/iced/src/win32.rs and the #[cfg(windows)] branches in
+  # core/src/platform.rs and app.rs only exist on Windows, while the unix
+  # branches only exist here. Both runners are needed to lint the whole tree.
+  clippy:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-22.04]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        if: matrix.os == 'ubuntu-22.04'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $APT_PACKAGES
+
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: clippy
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Clippy (all targets, warnings are errors)
+        run: cargo clippy --workspace --all-targets -- -D warnings

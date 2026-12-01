@@ -38,6 +38,13 @@
 - 构建与发布流水线整理：工具链统一跟随 stable（去掉 CI 里会被 `rust-toolchain.toml`
   覆盖的 1.98.1 假 pin，以及从未校验过的 `rust-version`），`release.yml` 增加
   `cargo test --workspace` 兜底 job，`release` 等它通过后才发布
+- 代码风格门禁：全仓库跑通 `cargo fmt`（纯排版，逐文件核对标识符序列与字符串字面量一致），
+  并清掉剩余的 12 条 clippy 告警——`enumerate` / `derive(Default)` / `is_multiple_of` /
+  `Vec::append` / `as_chunks` 换成惯用写法，两个配置归一化函数改收 `&mut [T]`；
+  新增 `check.yml`，每次推 `main` 都跑 `fmt --check` 与
+  `clippy --workspace --all-targets -- -D warnings`，用 windows + ubuntu 双 runner
+  （`win32.rs` 与 `#[cfg(windows)]` 分支在 Linux 上根本不参与编译），`release.yml` 的
+  兜底 job 也加上这两条；行为与测试不变
 - 脚本收敛：删掉与 `package-unix.sh` 重复且从未运行过的 `build-linux.sh` /
   `build-macos.sh`；`build-windows.ps1` 只负责基准与体积构建，不再产出不是发布资产的
   portable zip；打包脚本的版本号改为从 `[workspace.package]` 段读取；根 `Cargo.toml`

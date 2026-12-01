@@ -25,8 +25,10 @@ env:
     libfontconfig1-dev libfreetype6-dev
 
 jobs:
-  # Safety net for the local `cargo test --workspace` in docs/RELEASING.md step 2: the
-  # release job waits for this, so a tag pushed without local tests cannot publish.
+  # Safety net for the local checks in docs/RELEASING.md step 2 (fmt, clippy,
+  # cargo test --workspace): the release job waits for this, so a tag pushed
+  # without running them locally cannot publish. check.yml runs the same lint
+  # gates on every push to main; this copy keeps the release gate self-sufficient.
   test:
     runs-on: ubuntu-22.04
     steps:
@@ -38,8 +40,16 @@ jobs:
           sudo apt-get install -y --no-install-recommends $APT_PACKAGES
 
       - uses: dtolnay/rust-toolchain@stable
+        with:
+          components: rustfmt, clippy
 
       - uses: Swatinem/rust-cache@v2
+
+      - name: Check formatting
+        run: cargo fmt --all --check
+
+      - name: Clippy (all targets, warnings are errors)
+        run: cargo clippy --workspace --all-targets -- -D warnings
 
       - name: Test workspace
         run: cargo test --workspace
