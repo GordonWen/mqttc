@@ -14,7 +14,9 @@ at the end. Both were completed on 2026-11-20 and are not part of a normal relea
 1. Bump the version and update the related documents:
 
    - `version` in `Cargo.toml` (workspace level);
-   - a new entry in `CHANGELOG.md`;
+   - `CHANGELOG.md`: rename the leading "未发布" (unreleased) section to this version and
+     date, keep its summary consistent with the release notes, and add the link to
+     `docs/release-notes/v<version>.md`;
    - the three asset file names in the download tables of `README.md` / `README.en.md`
      (`mqttc-v<version>-...`);
    - create `docs/release-notes/v<version>.md`, following the most recent one: Chinese

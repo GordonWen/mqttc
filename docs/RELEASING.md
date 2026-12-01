@@ -13,7 +13,8 @@ GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附�
 1. 更新版本号与相关文档：
 
    - `Cargo.toml` 的 `version`（工作区级）；
-   - `CHANGELOG.md` 新增本次条目；
+   - `CHANGELOG.md`：把顶部「未发布」小节改名为本次版本号与日期，摘要与发版说明保持一致，
+     并补上指向 `docs/release-notes/v<version>.md` 的链接；
    - `README.md` / `README.en.md` 下载表中的三个资产文件名（`mqttc-v<version>-...`）；
    - 新建 `docs/release-notes/v<version>.md`，格式参照最近一版：中文在前，`---` 分隔，
      英文在后，文件顶部放 `[中文](#中文) | [English](#english)` 导航。
