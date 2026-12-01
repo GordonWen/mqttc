@@ -1,9 +1,14 @@
-﻿# Build the portable Windows client (iced) and package it.
+﻿# Build mqttc-iced for local benchmark and size runs. This is NOT a release asset:
+# release packages come from scripts\release-windows.ps1 (Windows) and
+# scripts\package-unix.sh (Linux / macOS, used by CI).
 #
-#   .\build-windows.ps1              # release build for iced
-#   .\build-windows.ps1 -Size        # extra release-size profile for size numbers
+#   powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
+#   powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1 -Size
 #
-# Output: dist\mqttc-iced.exe plus dist\portable\mqttc-iced.zip
+# Output (dist\ is ignored by .gitignore):
+#   dist\mqttc-iced.exe        release build, the binary tools\bench samples
+#   dist\mqttc-iced-size.exe   extra release-size build, for size comparisons
+#   dist\baseline-slint\       reference binary, copied from 参考实现\ when present
 param(
     [switch]$Size
 )
@@ -17,21 +22,9 @@ New-Item -ItemType Directory -Force -Path $dist | Out-Null
 $app = "mqttc-iced"
 Write-Host "== release $app"
 cargo build --release -p $app
-$profile = "release"
-$exe = Join-Path $root "target\$profile\$app.exe"
+$exe = Join-Path $root "target\release\$app.exe"
 if (-not (Test-Path $exe)) { throw "missing $exe" }
 Copy-Item $exe (Join-Path $dist "$app.exe") -Force
-
-$stage = Join-Path $dist "portable\$app"
-New-Item -ItemType Directory -Force -Path $stage | Out-Null
-Copy-Item $exe (Join-Path $stage "mqttc.exe") -Force
-Copy-Item (Join-Path $root "tools\bench\fixtures\mqttc.json") (Join-Path $stage "mqttc.json") -Force
-"(portable) unzip anywhere and run mqttc.exe; config lives next to the exe." |
-    Set-Content -Encoding UTF8 (Join-Path $stage "READ-ME.txt")
-$zip = Join-Path $dist "portable\$app.zip"
-if (Test-Path $zip) { Remove-Item $zip -Force }
-Compress-Archive -Path (Join-Path $stage "*") -DestinationPath $zip -Force
-"{0}  {1:N1} MB" -f $app, ((Get-Item $exe).Length / 1MB) | Write-Host
 
 if ($Size) {
     Write-Host "== release-size $app"

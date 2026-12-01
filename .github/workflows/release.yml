@@ -16,8 +16,34 @@ permissions:
 env:
   TAG: ${{ github.event.inputs.tag || github.ref_name }}
   CARGO_TERM_COLOR: always
+  # Shared by the test and linux-x64 jobs: iced needs the xkb/wayland/x11/font stacks.
+  APT_PACKAGES: >-
+    pkg-config build-essential
+    libxkbcommon-dev libxkbcommon-x11-dev
+    libwayland-dev libx11-dev libxcb1-dev
+    libxrandr-dev libxi-dev libxcursor-dev
+    libfontconfig1-dev libfreetype6-dev
 
 jobs:
+  # Safety net for the local `cargo test --workspace` in docs/RELEASING.md step 2: the
+  # release job waits for this, so a tag pushed without local tests cannot publish.
+  test:
+    runs-on: ubuntu-22.04
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Linux build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends $APT_PACKAGES
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+
+      - name: Test workspace
+        run: cargo test --workspace
+
   linux-x64:
     runs-on: ubuntu-22.04
     steps:
@@ -26,16 +52,9 @@ jobs:
       - name: Install Linux build dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y --no-install-recommends \
-            pkg-config build-essential \
-            libxkbcommon-dev libxkbcommon-x11-dev \
-            libwayland-dev libx11-dev libxcb1-dev \
-            libxrandr-dev libxi-dev libxcursor-dev \
-            libfontconfig1-dev libfreetype6-dev
+          sudo apt-get install -y --no-install-recommends $APT_PACKAGES
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.98.1
 
       - uses: Swatinem/rust-cache@v2
 
@@ -61,8 +80,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.98.1
 
       - uses: Swatinem/rust-cache@v2
 
@@ -83,8 +100,6 @@ jobs:
       - uses: actions/checkout@v4
 
       - uses: dtolnay/rust-toolchain@stable
-        with:
-          toolchain: 1.98.1
 
       - uses: Swatinem/rust-cache@v2
 
@@ -133,7 +148,7 @@ jobs:
           if-no-files-found: error
 
   release:
-    needs: [linux-x64, macos-universal]
+    needs: [test, linux-x64, macos-universal]
     runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v4

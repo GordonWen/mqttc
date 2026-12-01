@@ -3,7 +3,6 @@ name = "mqttc-core"
 description = "UI-agnostic MQTT debug client core: config, payload codecs, MQTT worker, runtime state"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 license.workspace = true
 
 [dependencies]

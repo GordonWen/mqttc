@@ -48,10 +48,16 @@ GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附�
 
 4. `.github/workflows/release.yml` 自动构建：
 
+   - `test`：在 `ubuntu-22.04` 上跑 `cargo test --workspace`，与构建 job 并行；这是第 2 步
+     本地测试的兜底，`release` job 要等它通过。
    - Linux x64：`ubuntu-22.04` → `mqttc-v<version>-linux-x64.tar.gz`
    - macOS universal（arm64 + x64）：`macos-15` / `macos-15-intel` 分别构建后 `lipo` 合并
      → `mqttc-v<version>-macos-universal.zip`（内含 `mqttc.app`）
-   - `release` job 创建 GitHub Release 并上传两个产物与 `SHA256SUMS.txt`。
+   - `release` job 在 `test`、`linux-x64`、`macos-universal` 都通过后创建 GitHub Release，
+     并上传两个产物与 `SHA256SUMS.txt`。
+
+   工具链跟随 stable：`rust-toolchain.toml` 只写 `channel = "stable"`，workflow 不再固定
+   具体版本（目录级 toolchain 文件会覆盖 CI 里的 `rustup default`，pin 只会看起来生效）。
 
    用 `gh run watch` 或 Actions 页面确认通过。
 

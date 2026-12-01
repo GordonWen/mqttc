@@ -3,7 +3,6 @@ name = "mqttc-test-broker"
 description = "Reproducible local MQTT broker and fixture generator for benchmarks"
 version.workspace = true
 edition.workspace = true
-rust-version.workspace = true
 license.workspace = true
 
 [[bin]]

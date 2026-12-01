@@ -1,7 +1,7 @@
 # Build the Windows release asset for mqttc (iced) and write a SHA256 file.
 #
 #   powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
-#   powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1 -Version 0.2.0
+#   powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1 -Version <version>
 #
 # Output (not committed, ignored by .gitignore):
 #   dist\release\mqttc-v<version>-windows-x64.zip
@@ -15,10 +15,15 @@ $root = Resolve-Path (Join-Path $PSScriptRoot "..")
 Set-Location $root
 
 if (-not $Version) {
-    $line = Select-String -Path (Join-Path $root "Cargo.toml") -Pattern '^version = "(.+)"$' |
-        Select-Object -First 1
-    if (-not $line) { throw "cannot read workspace version from Cargo.toml" }
-    $Version = $line.Matches[0].Groups[1].Value
+    # Take the version from the [workspace.package] section; "the first version line in
+    # the file" only happens to be the right one today.
+    $inSection = $false
+    foreach ($line in (Get-Content (Join-Path $root "Cargo.toml"))) {
+        if ($line -match '^\[workspace\.package\]') { $inSection = $true; continue }
+        if ($inSection -and $line -match '^\[') { break }
+        if ($inSection -and $line -match '^version = "(.+)"') { $Version = $Matches[1]; break }
+    }
+    if (-not $Version) { throw "cannot read [workspace.package] version from Cargo.toml" }
 }
 
 Write-Host "== build mqttc-iced $Version (release)"

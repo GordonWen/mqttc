@@ -12,6 +12,14 @@
   发版说明归入 `docs/release-notes/`，构建脚本与基准脚本改用归档路径
 - 文档口径统一：README / ARCHITECTURE / PARITY / BENCHMARK 标明归档状态与数据采集版本，
   去掉写死的测试数量与体积数字；发布流程改成可执行清单，历史性的仓库重建操作移入附录
+- 构建与发布流水线整理：工具链统一跟随 stable（去掉 CI 里会被 `rust-toolchain.toml`
+  覆盖的 1.98.1 假 pin，以及从未校验过的 `rust-version`），`release.yml` 增加
+  `cargo test --workspace` 兜底 job，`release` 等它通过后才发布
+- 脚本收敛：删掉与 `package-unix.sh` 重复且从未运行过的 `build-linux.sh` /
+  `build-macos.sh`；`build-windows.ps1` 只负责基准与体积构建，不再产出不是发布资产的
+  portable zip；打包脚本的版本号改为从 `[workspace.package]` 段读取；根 `Cargo.toml`
+  移除已无人使用的 `release-unwind`（归档的 gpui 自带该 profile）
+- 新增 `docs/TODO.md`，记录「界面语言跟随系统 locale」这一项待办
 
 ## v1.3.0 — 2026-11-25
 

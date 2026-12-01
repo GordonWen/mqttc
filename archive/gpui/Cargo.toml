@@ -2,10 +2,11 @@
 name = "mqttc-gpui"
 version = "1.3.0"
 edition = "2021"
-rust-version = "1.85"
 license = "MIT"
 
-# 已归档，不参与根 workspace 构建；在本目录内单独 cargo build。
+# 已归档：不参与根 workspace 构建，在本目录内单独 cargo build。
+# 这里是历史代码快照：版本号停在归档时的 1.3.0，不随发版更新；mqttc-core 走 path
+# 依赖，core 接口变化后本包不保证仍能编译。
 [workspace]
 
 [[bin]]
@@ -17,7 +18,7 @@ mqttc-core = { path = "../../core" }
 gpui = "0.2.2"
 unicode-segmentation = "1"
 
-# GPUI 内部依赖 catch_unwind，归档构建保留 unwind。
+# GPUI 内部依赖 catch_unwind，归档构建保留 unwind（根 workspace 已不带此 profile）。
 [profile.release-unwind]
 inherits = "release"
 panic = "unwind"

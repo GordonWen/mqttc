@@ -13,7 +13,13 @@ PLATFORM="${2:?usage: package-unix.sh <binary> <platform> [--app]}"
 MAKE_APP=0
 [[ "${3:-}" == "--app" ]] && MAKE_APP=1
 
-VERSION="${VERSION:-$(sed -n 's/^version = "\(.*\)"/\1/p' Cargo.toml | head -1)}"
+# Take the version from the [workspace.package] section; "the first version line in the
+# file" only happens to be the right one today.
+VERSION="${VERSION:-$(awk '
+    /^\[workspace\.package\]/ { in_section = 1; next }
+    /^\[/ { in_section = 0 }
+    in_section && /^version[[:space:]]*=/ { sub(/^[^"]*"/, ""); sub(/".*$/, ""); print; exit }
+' Cargo.toml)}"
 [[ -n "$VERSION" ]] || { echo "cannot determine version" >&2; exit 1; }
 [[ -f "$BIN" ]] || { echo "missing binary: $BIN" >&2; exit 1; }
 

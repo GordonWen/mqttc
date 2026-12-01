@@ -54,11 +54,18 @@ at the end. Both were completed on 2026-11-20 and are not part of a normal relea
 
 4. `.github/workflows/release.yml` builds automatically:
 
+   - `test`: runs `cargo test --workspace` on `ubuntu-22.04`, in parallel with the build
+     jobs. It is the safety net for the local run in step 2, and the `release` job waits
+     for it.
    - Linux x64: `ubuntu-22.04` → `mqttc-v<version>-linux-x64.tar.gz`
    - macOS universal (arm64 + x64): `macos-15` / `macos-15-intel` build separately, then
      `lipo` merges them → `mqttc-v<version>-macos-universal.zip` (contains `mqttc.app`)
-   - The `release` job creates the GitHub Release and uploads both artifacts plus
-     `SHA256SUMS.txt`.
+   - The `release` job runs once `test`, `linux-x64` and `macos-universal` all pass: it
+     creates the GitHub Release and uploads both artifacts plus `SHA256SUMS.txt`.
+
+   The toolchain tracks stable: `rust-toolchain.toml` only sets `channel = "stable"` and the
+   workflow pins no version. A directory-level toolchain file overrides whatever
+   `rustup default` CI sets, so a pin there would only look effective.
 
    Confirm success with `gh run watch` or the Actions page.
 

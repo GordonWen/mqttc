@@ -16,7 +16,7 @@ archive/gpui/         GPUI 0.2.2（原生 GPU；已归档，不参与构建）
 tools/test-broker/    内嵌 rumqttd 0.20 的本地 Broker + retained fixture + 流式发布
 tools/bench/          PowerShell 采样 / 场景编排 / fixture（外部服务器配置仅本机）
 scripts/              构建、打包与发布脚本
-.github/workflows/    release.yml：tag 触发 Linux x64 与 macOS universal 构建
+.github/workflows/    release.yml：tag 触发测试兜底 + Linux x64 与 macOS universal 构建
 ```
 
 早期 Slint 版本（v0.1.1）与 `bench/ref-build` 仅作为本机性能基线保留，不随仓库分发，
@@ -104,6 +104,10 @@ UI 线程                                  工作线程（每连接 1 个 + 定�
 
 GPUI 的取舍（规则/预设编辑页只读等）在 [PARITY.md](PARITY.md) 中逐条记录。
 
+归档口径：`archive/egui` 与 `archive/gpui` 是历史代码快照，版本号停在归档当时的版本、
+不随发版更新；它们的 `mqttc-core` 走 path 依赖，core 接口变化后不保证仍能编译，CI 与
+发布流程也都不构建它们。
+
 ## 5. 体积与内存策略
 
 - 只启用必要 feature：Iced 关闭 wgpu/image/svg/web，启用 tiny-skia；网络栈仅 rumqttc + rustls。
@@ -128,6 +132,10 @@ cargo test -p mqttc-iced          # 页面构建、预设折叠、大字号、�
 
 本地集成测试使用 `tools/test-broker` 的 `start_broker`（rumqttd 0.20 内嵌），不使用公网服务；
 TLS 用例需要证书，默认 `#[ignore]`。具体用例数量以 `cargo test` 输出为准，本文不再重复计数。
+
+CI 侧有兜底：推送 `v*` tag 时 `release.yml` 的 `test` job 会跑一遍 `cargo test --workspace`，
+`release` job 等它通过后才创建 Release。发布前的第一道检查仍是本地那次
+`cargo test --workspace`（见 [RELEASING.md](RELEASING.md) 第 2 步）。
 
 ## 7. 便携性
 

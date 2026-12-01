@@ -65,7 +65,8 @@ xattr -dr com.apple.quarantine mqttc.app
 
 ## Building from source
 
-Rust 1.98+ and the platform toolchain are required. Release builds only target iced:
+A stable Rust toolchain and the platform toolchain are required (the repository tracks
+stable; `rust-toolchain.toml` pins no specific version). Release builds only target iced:
 
 ```bash
 cargo build --release -p mqttc-iced
@@ -75,9 +76,13 @@ cargo build --release -p mqttc-iced
 Rename the output to `mqttc` (`mqttc.exe` on Windows), place it next to an optional
 `mqttc.json`, and run it.
 
-Windows: build the iced client and produce the portable zip in one step:
+Windows scripts (everything lands in the untracked `dist\`):
 
 ```powershell
+# Release assets: dist\release\mqttc-v<version>-windows-x64.zip and .sha256
+powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
+
+# dist\mqttc-iced.exe for benchmark and size runs; add -Size for a release-size build
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
 ```
 
@@ -94,6 +99,14 @@ macOS (Xcode Command Line Tools):
 
 ```bash
 cargo build --release -p mqttc-iced
+```
+
+Reproduce the CI packaging for Linux / macOS (the version comes from `Cargo.toml` unless
+`VERSION=` is set):
+
+```bash
+bash scripts/package-unix.sh target/release/mqttc-iced linux-x64           # tar.gz
+bash scripts/package-unix.sh target/release/mqttc-iced macos-universal --app  # mqttc.app
 ```
 
 ## Tests

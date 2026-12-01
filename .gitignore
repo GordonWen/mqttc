@@ -1,12 +1,18 @@
+# 构建产物（dist/ 内含发布包、基准基线与本地备份）
 /target
 /target-*
-bench/out/
-tools/bench/servers.json
 /dist/
 *.pdb
 
+# 本地基准输出；私密 broker 配置不入库，模板见 tools/bench/fixtures/servers.example.json
+bench/out/
+tools/bench/servers.json
 /bench/ref-build
+
+# 仅本机使用的参考实现与工具目录
 /参考实现/
 /.qoder/
+
+# 已归档外壳（archive/egui、archive/gpui）的独立构建产物
 archive/*/target/
 archive/*/Cargo.lock

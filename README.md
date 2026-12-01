@@ -52,7 +52,8 @@ xattr -dr com.apple.quarantine mqttc.app
 
 ## 从源码构建
 
-需要 Rust 1.98+ 与平台工具链。发布版只构建 iced：
+需要 Rust stable 与平台工具链（仓库跟随 stable，`rust-toolchain.toml` 不固定具体版本）。
+发布版只构建 iced：
 
 ```bash
 cargo build --release -p mqttc-iced
@@ -61,9 +62,13 @@ cargo build --release -p mqttc-iced
 
 把产物重命名为 `mqttc`（Windows 为 `mqttc.exe`），与可选的 `mqttc.json` 放在同一目录即可运行。
 
-Windows 一键构建（iced）并生成 portable zip：
+Windows 脚本（产物都落在不入库的 `dist\`）：
 
 ```powershell
+# 发布资产：dist\release\mqttc-v<version>-windows-x64.zip 与 .sha256
+powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
+
+# 基准与体积对照用的 dist\mqttc-iced.exe；加 -Size 另出 release-size 版本
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
 ```
 
@@ -80,6 +85,13 @@ macOS（Xcode Command Line Tools）：
 
 ```bash
 cargo build --release -p mqttc-iced
+```
+
+复现 CI 的 Linux / macOS 打包（版本号默认读 `Cargo.toml`，可用 `VERSION=` 覆盖）：
+
+```bash
+bash scripts/package-unix.sh target/release/mqttc-iced linux-x64          # tar.gz
+bash scripts/package-unix.sh target/release/mqttc-iced macos-universal --app  # mqttc.app
 ```
 
 ## 测试

@@ -17,7 +17,7 @@ archive/gpui/         GPUI 0.2.2 (native GPU; archived, not built)
 tools/test-broker/    local broker with embedded rumqttd 0.20 + retained fixtures + streaming publish
 tools/bench/          PowerShell sampling / scenario orchestration / fixtures (external server config local only)
 scripts/              build, packaging and release scripts
-.github/workflows/    release.yml: tag-triggered Linux x64 and macOS universal builds
+.github/workflows/    release.yml: tag-triggered test gate + Linux x64 and macOS universal builds
 ```
 
 The early Slint version (v0.1.1) and `bench/ref-build` are kept only as local performance
@@ -119,6 +119,11 @@ UI thread                                  worker threads (1 per connection + ti
 GPUI trade-offs (read-only rule/preset edit pages, etc.) are documented item by item in
 [PARITY.en.md](PARITY.en.md).
 
+Archive status: `archive/egui` and `archive/gpui` are historical snapshots. Their version
+numbers stay at the release they were archived with and are not bumped afterwards; they
+depend on `mqttc-core` by path, so they are not guaranteed to still compile as the core
+API evolves, and neither CI nor the release process builds them.
+
 ## 5. Size and memory strategy
 
 - Enable only the necessary features: Iced disables wgpu/image/svg/web and enables
@@ -151,6 +156,11 @@ Local integration tests use `start_broker` from `tools/test-broker` (embedded ru
 0.20) and never depend on public services; TLS tests require certificates and are
 `#[ignore]` by default. Exact case counts are whatever `cargo test` reports; this document
 no longer repeats them.
+
+CI has a safety net: pushing a `v*` tag runs `cargo test --workspace` in the `test` job of
+`release.yml`, and the `release` job only creates the Release once that job passes. The
+first check before a release is still the local `cargo test --workspace` (step 2 of
+[RELEASING.en.md](RELEASING.en.md)).
 
 ## 7. Portability
 

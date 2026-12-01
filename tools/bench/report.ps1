@@ -64,7 +64,8 @@ foreach ($exe in $exes) {
         Emit ("| {0} | {1:N2} |" -f $name, ((Get-Item $exe).Length / 1MB)) | Out-Null
     }
 }
-$zips = Get-ChildItem "dist\portable\*.zip" -ErrorAction SilentlyContinue
+# Portable package sizes: whatever release assets are kept locally under dist\release.
+$zips = Get-ChildItem "dist\release\*.zip" -ErrorAction SilentlyContinue
 foreach ($zip in $zips) {
     Emit ("| portable: {0} | {1:N2} |" -f $zip.Name, ($zip.Length / 1MB)) | Out-Null
 }

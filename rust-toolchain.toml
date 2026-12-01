@@ -1,4 +1,6 @@
 [toolchain]
-# CI pins 1.98.1 explicitly; local stable is expected to be >= 1.98.
+# Local builds and CI both track stable: nothing is pinned here on purpose. A pinned
+# channel in this file would override any toolchain CI installs via rustup, so the pin
+# would only look effective while builds silently followed this file instead.
 channel = "stable"
 profile = "minimal"
