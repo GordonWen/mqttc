@@ -2,79 +2,43 @@
 
 简体中文 | [English](RELEASING.en.md)
 
-本文记录如何把仓库内容发布到 GitHub，以及 GitHub 端需要做的一次性设置。
-正式发布版本为 **iced 版**（打包后命名为 `mqttc`）；egui / gpui 仅保留源码。
+本文记录如何发布新版本到 GitHub。正式发布版本为 **iced 版**（打包后命名为 `mqttc`）；
+egui / gpui 已归档到 `archive/`，不参与构建与发布。
 
-## 1. 一次性设置
+GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附录 B，两者均已于 2026-11-20
+完成，正常发版不需要再执行。
 
-本机：
+## 1. 发布新版本
 
-```powershell
-winget install GitHub.cli        # 如尚未安装
-gh auth login                    # 浏览器授权，不要把 token 写进任何文件
-gh auth status
-```
+1. 更新版本号与相关文档：
 
-GitHub 仓库 `GordonWen/mqttc`：
+   - `Cargo.toml` 的 `version`（工作区级）；
+   - `CHANGELOG.md` 新增本次条目；
+   - `README.md` / `README.en.md` 下载表中的三个资产文件名（`mqttc-v<version>-...`）；
+   - 新建 `docs/release-notes/v<version>.md`，格式参照最近一版：中文在前，`---` 分隔，
+     英文在后，文件顶部放 `[中文](#中文) | [English](#english)` 导航。
 
-1. Settings → Actions → General：启用 Actions；Workflow permissions 选择
-   **Read and write permissions**（工作流内也声明了 `permissions: contents: write`）。
-2. Settings → General → Default branch 设为 `main`。
-3. 如 `main` 有分支保护，清空历史前临时允许 force-push，完成后恢复。
-4. 删除旧 Release、tag、旧分支（见第 2 节）。
-5. 仓库描述：`A lightweight, cross-platform MQTT debugging client for Windows, Linux and macOS`。
-   Topics：`mqtt`、`mqtt-client`、`rust`、`iced`、`portable`、`desktop`。
-6. 未签名构建不需要任何 secret；后续做 macOS 签名/公证时再加 Apple 相关 secrets。
-
-## 2. 清空远端并推送新历史（仅首次）
-
-先尝试备份旧仓库（不改动远端）：
-
-```powershell
-git clone --mirror https://github.com/GordonWen/mqttc.git D:\QoderProj\mqttc-old-backup.git
-```
-
-> 2026-11-20 的实际备份因旧仓库约 172 MB、GitHub 下载持续超时未完成。
-> v0.1.1 的源码与二进制仍完整保留在本地 `参考实现/` 目录；旧分支/tag 已在远端删除。
-
-在工作区创建全新历史：
-
-```powershell
-cd D:\QoderProj\mqttc
-git init -b main
-git add .
-git commit -m "mqttc 0.2.0: lightweight portable MQTT debug client (iced)"
-git remote add origin https://github.com/GordonWen/mqttc.git
-git push --force origin main
-```
-
-删除旧 Release / tag：
-
-```powershell
-gh release list -R GordonWen/mqttc --json tagName -q '.[].tagName' |
-  ForEach-Object { gh release delete $_ -R GordonWen/mqttc -y --cleanup-tag }
-```
-
-若还有孤立 tag：`git ls-remote --tags origin` 查看后执行
-`git push origin :refs/tags/<tag>`。
-
-## 3. 发布新版本
-
-1. 更新 `Cargo.toml` 的 `version`（工作区级）与 `CHANGELOG.md`。
 2. 本地测试并打包 Windows：
 
    ```powershell
-   cargo test -p mqttc-core
-   cargo test -p mqttc-iced
+   cargo test --workspace
    powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
    ```
 
+   `cargo test --workspace` 覆盖 `mqttc-core` 单元测试、三个集成套件
+   （`broker_e2e` / `broker_roundtrip` / `fault_injection`，使用 `tools/test-broker`
+   内嵌的 rumqttd，不依赖公网服务）与 `mqttc-iced` 的页面构建冒烟；TLS 用例需要证书，
+   默认 `#[ignore]`。
+
    产物：`dist\release\mqttc-v<version>-windows-x64.zip` 与 `.sha256`。
 
-3. 提交、打 tag、推送：
+3. 提交、打 tag、推送。发版说明必须包含在这一提交里，否则会漏到下一个版本；
+   按文件添加而不是 `git add -A`，先确认没有夹带无关改动：
 
    ```powershell
-   git add -A
+   git status
+   git add Cargo.toml Cargo.lock CHANGELOG.md README.md README.en.md `
+     docs\release-notes\v<version>.md
    git commit -m "release: v<version>"
    git tag v<version>
    git push origin main
@@ -103,10 +67,7 @@ gh release list -R GordonWen/mqttc --json tagName -q '.[].tagName' |
    gh release upload v<version> $tmp --clobber
    ```
 
-6. 编辑 Release 说明（必须中英文）：
-
-   `docs/release-notes/v<version>.md` 同时包含中文和英文：先写中文部分，再用 `---`
-   分隔并写英文部分；文件顶部可放 `[中文](#中文) | [English](#english)` 导航。
+6. 用第 1 步写好的双语说明替换 CI 生成的占位正文：
 
    ```powershell
    gh release edit v<version> --title "mqttc v<version>" `
@@ -114,9 +75,12 @@ gh release list -R GordonWen/mqttc --json tagName -q '.[].tagName' |
    ```
 
    Release 标题固定为 `mqttc v<version>`，不添加“ — 简单轻便的 MQTT 调试客户端”等副标题。
-   CI 通过 `--generate-notes` 创建的正文只是临时占位，发布前必须替换成双语说明。
+   CI 通过 `--generate-notes` 创建的正文只是临时占位，发布前必须替换。
 
-## 4. 产物与兼容性
+7. 发布后核对 Release 页面：三个平台的产物、各自的 `.sha256`，以及合并后的
+   `SHA256SUMS.txt`（应包含 Windows 那一行）。
+
+## 2. 产物与兼容性
 
 | 平台 | 产物 | 运行要求 |
 |---|---|---|
@@ -129,9 +93,47 @@ gh release list -R GordonWen/mqttc --json tagName -q '.[].tagName' |
   `xattr -dr com.apple.quarantine mqttc.app`。
 - 每个资产都有独立的 `.sha256`，Release 另有合并的 `SHA256SUMS.txt`。
 
-## 5. 回滚
+## 3. 回滚
 
 - 发布错误时可 `gh release delete v<version> -y --cleanup-tag` 后重新打 tag。
 - 工作流失败不会影响已推送的代码；修复后可用
   `gh workflow run release.yml -f tag=v<version>` 重跑。
-- 旧仓库的完整 mirror 备份未完成；如需旧版本，可从本地 `参考实现/` 或 GitHub 支持恢复。
+- 旧仓库（v0.1.1 及更早）的完整 mirror 备份未完成，如需那些版本，见附录 B 的说明。
+
+## 附录 A：GitHub 端一次性设置
+
+**状态：2026-11-20 已完成。仅在更换仓库或更换机器时需要重做。**
+
+本机：
+
+```powershell
+winget install GitHub.cli        # 如尚未安装
+gh auth login                    # 浏览器授权，不要把 token 写进任何文件
+gh auth status
+```
+
+GitHub 仓库 `GordonWen/mqttc`：
+
+1. Settings → Actions → General：启用 Actions；Workflow permissions 选择
+   **Read and write permissions**（工作流内也声明了 `permissions: contents: write`）。
+2. Settings → General → Default branch 设为 `main`。
+3. 仓库描述：`A lightweight, cross-platform MQTT debugging client for Windows, Linux and macOS`。
+   Topics：`mqtt`、`mqtt-client`、`rust`、`iced`、`portable`、`desktop`。
+4. 未签名构建不需要任何 secret；后续做 macOS 签名/公证时再加 Apple 相关 secrets。
+
+## 附录 B：首次仓库重建（历史操作，切勿重跑）
+
+**状态：2026-11-20 已完成。以下操作不可逆——会丢弃现有 git 历史，并删除远端全部
+Release 与 tag。正常发版绝对不要执行；此处仅作历史记录保留。**
+
+当时的做法，按顺序是：
+
+1. 尝试镜像备份旧仓库（`git clone --mirror` 到仓库外的目录）。因旧仓库约 172 MB、
+   GitHub 下载持续超时，该备份**未完成**；v0.1.1 的源码与二进制完整保留在本地
+   `参考实现/` 目录（已被 `.gitignore` 忽略）。
+2. 如 `main` 有分支保护，临时允许 force-push。
+3. 在工作区丢弃旧历史、重建首个提交，并 force-push 到 `origin/main`
+   （首个提交为 `mqttc 0.2.0: lightweight portable MQTT debug client (iced)`）。
+4. 删除远端旧分支、旧 tag 与旧 Release（`gh release delete ... --cleanup-tag`，
+   孤立 tag 用 `git push origin :refs/tags/<tag>` 清理）。
+5. 恢复分支保护。

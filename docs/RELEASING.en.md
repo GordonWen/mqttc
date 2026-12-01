@@ -2,85 +2,48 @@
 
 [简体中文](RELEASING.md) | English
 
-This document describes how to publish the repository to GitHub and the one-time setup
-required on the GitHub side. The official release is the **Iced build** (packaged as
-`mqttc`); egui / gpui are source-only.
+This document describes how to publish a new version to GitHub. The official release is
+the **iced build** (packaged as `mqttc`); egui and gpui are archived under `archive/` and
+take no part in building or releasing.
 
-## 1. One-time setup
+The one-time GitHub setup and the first repository rebuild are in Appendix A and Appendix B
+at the end. Both were completed on 2026-11-20 and are not part of a normal release.
 
-Local machine:
+## 1. Releasing a new version
 
-```powershell
-winget install GitHub.cli        # if not installed
-gh auth login                    # browser authorization; never write the token to any file
-gh auth status
-```
+1. Bump the version and update the related documents:
 
-GitHub repository `GordonWen/mqttc`:
+   - `version` in `Cargo.toml` (workspace level);
+   - a new entry in `CHANGELOG.md`;
+   - the three asset file names in the download tables of `README.md` / `README.en.md`
+     (`mqttc-v<version>-...`);
+   - create `docs/release-notes/v<version>.md`, following the most recent one: Chinese
+     first, then `---`, then English, with `[中文](#中文) | [English](#english)` navigation
+     at the top.
 
-1. Settings → Actions → General: enable Actions; set Workflow permissions to
-   **Read and write permissions** (the workflow also declares `permissions: contents: write`).
-2. Settings → General → Default branch: set to `main`.
-3. If `main` is protected, temporarily allow force-push before wiping history, then
-   restore the protection afterwards.
-4. Delete old releases, tags and old branches (see section 2).
-5. Repository description:
-   `A lightweight, cross-platform MQTT debugging client for Windows, Linux and macOS`.
-   Topics: `mqtt`, `mqtt-client`, `rust`, `iced`, `portable`, `desktop`.
-6. Unsigned builds need no secrets; add Apple-related secrets later if macOS
-   signing/notarization is introduced.
-
-## 2. Wipe the remote and push new history (first time only)
-
-First try to back up the old repository (without changing the remote):
-
-```powershell
-git clone --mirror https://github.com/GordonWen/mqttc.git D:\QoderProj\mqttc-old-backup.git
-```
-
-> The actual backup attempt on 2026-11-20 did not complete because the old repository was
-> about 172 MB and GitHub downloads kept timing out. The v0.1.1 source and binaries are
-> still fully preserved in the local `参考实现/` directory; old branches/tags have been
-> deleted from the remote.
-
-Create a fresh history in the workspace:
-
-```powershell
-cd D:\QoderProj\mqttc
-git init -b main
-git add .
-git commit -m "mqttc 0.2.0: lightweight portable MQTT debug client (iced)"
-git remote add origin https://github.com/GordonWen/mqttc.git
-git push --force origin main
-```
-
-Delete old releases / tags:
-
-```powershell
-gh release list -R GordonWen/mqttc --json tagName -q '.[].tagName' |
-  ForEach-Object { gh release delete $_ -R GordonWen/mqttc -y --cleanup-tag }
-```
-
-If orphan tags remain, list them with `git ls-remote --tags origin` and run
-`git push origin :refs/tags/<tag>`.
-
-## 3. Releasing a new version
-
-1. Update `version` in `Cargo.toml` (workspace level) and update `CHANGELOG.md`.
 2. Test and package Windows locally:
 
    ```powershell
-   cargo test -p mqttc-core
-   cargo test -p mqttc-iced
+   cargo test --workspace
    powershell -ExecutionPolicy Bypass -File scripts\release-windows.ps1
    ```
 
+   `cargo test --workspace` covers the `mqttc-core` unit tests, the three integration
+   suites (`broker_e2e` / `broker_roundtrip` / `fault_injection`, which use the rumqttd
+   broker embedded in `tools/test-broker` and never depend on public services) and the
+   `mqttc-iced` page-build smoke tests. The TLS case needs certificates and is `#[ignore]`
+   by default.
+
    Artifacts: `dist\release\mqttc-v<version>-windows-x64.zip` and `.sha256`.
 
-3. Commit, tag and push:
+3. Commit, tag and push. The release notes must be part of this commit, or they slip into
+   the next release; add files explicitly instead of `git add -A` and check first that
+   nothing unrelated is included:
 
    ```powershell
-   git add -A
+   git status
+   git add Cargo.toml Cargo.lock CHANGELOG.md README.md README.en.md `
+     docs\release-notes\v<version>.md
    git commit -m "release: v<version>"
    git tag v<version>
    git push origin main
@@ -110,11 +73,7 @@ If orphan tags remain, list them with `git ls-remote --tags origin` and run
    gh release upload v<version> $tmp --clobber
    ```
 
-6. Edit the release notes (Chinese + English required):
-
-   `docs/release-notes/v<version>.md` must contain both Chinese and English: Chinese
-   first, then `---`, then English. You can put `[中文](#中文) | [English](#english)`
-   navigation at the top.
+6. Replace the placeholder body generated by CI with the bilingual notes written in step 1:
 
    ```powershell
    gh release edit v<version> --title "mqttc v<version>" `
@@ -123,9 +82,13 @@ If orphan tags remain, list them with `git ls-remote --tags origin` and run
 
    The release title is always `mqttc v<version>`; do not add a subtitle such as
    “ — 简单轻便的 MQTT 调试客户端”. The `--generate-notes` body created by CI is only a
-   temporary placeholder; replace it with bilingual notes before publishing the release.
+   temporary placeholder and must be replaced before publishing.
 
-## 4. Artifacts and compatibility
+7. After publishing, check the Release page: the artifacts for all three platforms, their
+   individual `.sha256` files, and the merged `SHA256SUMS.txt` (which must contain the
+   Windows line).
+
+## 2. Artifacts and compatibility
 
 | Platform | Artifact | Requirements |
 |---|---|---|
@@ -139,10 +102,55 @@ If orphan tags remain, list them with `git ls-remote --tags origin` and run
 - Each asset has its own `.sha256`, and the Release also provides a merged
   `SHA256SUMS.txt`.
 
-## 5. Rollback
+## 3. Rollback
 
 - If a release is wrong, run `gh release delete v<version> -y --cleanup-tag` and re-tag.
 - A workflow failure does not affect pushed code; after fixing it, rerun with
   `gh workflow run release.yml -f tag=v<version>`.
-- The full mirror backup of the old repository was not completed; to recover old versions,
-  use the local `参考实现/` directory or GitHub support.
+- The full mirror backup of the old repository (v0.1.1 and earlier) was never completed;
+  see Appendix B for what is available.
+
+## Appendix A: One-time GitHub setup
+
+**Status: completed on 2026-11-20. Redo this only when switching repositories or
+machines.**
+
+Local machine:
+
+```powershell
+winget install GitHub.cli        # if not installed
+gh auth login                    # browser authorization; never write the token to any file
+gh auth status
+```
+
+GitHub repository `GordonWen/mqttc`:
+
+1. Settings → Actions → General: enable Actions; set Workflow permissions to
+   **Read and write permissions** (the workflow also declares `permissions: contents: write`).
+2. Settings → General → Default branch: set to `main`.
+3. Repository description:
+   `A lightweight, cross-platform MQTT debugging client for Windows, Linux and macOS`.
+   Topics: `mqtt`, `mqtt-client`, `rust`, `iced`, `portable`, `desktop`.
+4. Unsigned builds need no secrets; add Apple-related secrets later if macOS
+   signing/notarization is introduced.
+
+## Appendix B: The first repository rebuild (historical, never rerun)
+
+**Status: completed on 2026-11-20. These operations are irreversible — they discard the
+existing git history and delete every Release and tag on the remote. Never run them as part
+of a normal release; they are kept here only as a historical record.**
+
+What was done at the time, in order:
+
+1. Attempted a mirror backup of the old repository (`git clone --mirror` into a directory
+   outside the repo). Because the old repository was about 172 MB and GitHub downloads kept
+   timing out, that backup **never completed**. The v0.1.1 source and binaries are fully
+   preserved in the local `参考实现/` directory (ignored by `.gitignore`).
+2. Temporarily allowed force-push if `main` was protected.
+3. Discarded the old history in the workspace, created a fresh initial commit and
+   force-pushed it to `origin/main` (the initial commit was
+   `mqttc 0.2.0: lightweight portable MQTT debug client (iced)`).
+4. Deleted the old remote branches, tags and Releases
+   (`gh release delete ... --cleanup-tag`; orphan tags via
+   `git push origin :refs/tags/<tag>`).
+5. Restored branch protection.
