@@ -15,9 +15,9 @@
   不再存只写字段），`apply_prefs()` / `push_log_meta()` 收回私有，`EventSink` 的方法改为
   crate 内可见（sink 只能由创建它的 `AppRuntime` 拿到）；顺带清掉 `runtime.rs` 的 3 条
   clippy 告警，iced 的最小窗口尺寸不再在 `main.rs` 里写死第二份
-- iced 客户端拆分：`app.rs` 里三块无状态代码外迁为独立模块——canvas 描边图标
+- iced 客户端拆分：`app.rs`（原 5261 行）里三块无状态代码外迁为独立模块——canvas 描边图标
   `icons.rs`、尺寸与文本度量 `metrics.rs`、Windows 窗口几何 `win32.rs`（仍带
-  `#[cfg(windows)]`）；`app.rs` 从 5261 行降到 4861 行，行为与测试不变
+  `#[cfg(windows)]`）；代码搬移与随后的 rustfmt 规范化分成两次提交，行为与测试不变
 - 发送确认不再卡在「排队中」：rumqttc 收下发布请求只代表入队，报文可能因 inflight 窗口占满或
   链路停滞而始终没写出，此前这种行永远停在 `Queued`（`ack_at` 只在收到 packet id 时才写，
   `mark_acks_lost` 又只处理已拿到 id 的行）。现在 `ack_tick` 对超过 15 秒仍无 packet id 的行
