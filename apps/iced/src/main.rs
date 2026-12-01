@@ -48,7 +48,7 @@ fn load_icon() -> Option<window::Icon> {
 fn main() -> iced::Result {
     let mut settings = window::Settings {
         size: Size::new(1360.0, 860.0),
-        min_size: Some(Size::new(980.0, 640.0)),
+        min_size: Some(Size::new(app::MIN_WINDOW_WIDTH, app::MIN_WINDOW_HEIGHT)),
         // The shell draws its own title strip (brand + window buttons) and
         // resize grips, so the OS caption bar is disabled on every platform.
         decorations: false,

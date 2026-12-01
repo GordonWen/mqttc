@@ -10,6 +10,11 @@
 - 会话进行中锁定该连接的连接设置，禁用态复选框标签同步变淡，避免运行中误改配置
 - 仓库整理：egui / gpui 外壳移到 `archive/` 并退出 workspace（各自改为独立 Cargo 包），
   发版说明归入 `docs/release-notes/`，构建脚本与基准脚本改用归档路径
+- `core` 死代码与可见性清理：删掉全仓库零调用点的 `startup_error()` / `sink()` /
+  `manual_acks_enabled()` / `last_sent()`（配置加载失败改为在 `new()` 里直接落一条 ERR 日志，
+  不再存只写字段），`apply_prefs()` / `push_log_meta()` 收回私有，`EventSink` 的方法改为
+  crate 内可见（sink 只能由创建它的 `AppRuntime` 拿到）；顺带清掉 `runtime.rs` 的 3 条
+  clippy 告警，iced 的最小窗口尺寸不再在 `main.rs` 里写死第二份
 - 文档口径统一：README / ARCHITECTURE / PARITY / BENCHMARK 标明归档状态与数据采集版本，
   去掉写死的测试数量与体积数字；发布流程改成可执行清单，历史性的仓库重建操作移入附录
 - 构建与发布流水线整理：工具链统一跟随 stable（去掉 CI 里会被 `rust-toolchain.toml`

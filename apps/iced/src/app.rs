@@ -37,10 +37,11 @@ type El<'a> = iced::Element<'a, Msg>;
 /// Sidebar width in logical pixels. Collapsing the sidebar shrinks the window
 /// by the same amount so the page keeps its width instead of being stretched.
 const SIDEBAR_WIDTH: f32 = 180.0;
-/// Must match the window minimum in `main.rs`; the hidden-sidebar minimum
-/// drops by the sidebar width so the window really can get narrower.
-const MIN_WINDOW_WIDTH: f32 = 980.0;
-const MIN_WINDOW_HEIGHT: f32 = 640.0;
+/// Window minimum, shared with `main.rs` where the window is first created; the
+/// hidden-sidebar minimum drops by the sidebar width so the window really can
+/// get narrower.
+pub(crate) const MIN_WINDOW_WIDTH: f32 = 980.0;
+pub(crate) const MIN_WINDOW_HEIGHT: f32 = 640.0;
 
 /// How many of the newest log rows are put into the widget tree. The store
 /// still keeps everything (export, filter and search see all rows); building

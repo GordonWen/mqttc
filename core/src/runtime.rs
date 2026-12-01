@@ -115,19 +115,18 @@ pub enum RuntimeEvent {
 }
 
 /// Thread-safe queue shared by all MQTT workers and the timed-publish threads.
+///
+/// A sink is only ever reachable through the [`AppRuntime`] that created it:
+/// workers get an `Arc<EventSink>` clone when they are spawned and [`AppRuntime::poll`]
+/// is the only reader. The type stays public because it names the threading
+/// contract, but its API is crate-internal.
 pub struct EventSink {
     queue: Mutex<VecDeque<RuntimeEvent>>,
     wake: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
 }
 
-impl Default for EventSink {
-    fn default() -> Self {
-        Self::new()
-    }
-}
-
 impl EventSink {
-    pub fn new() -> Self {
+    pub(crate) fn new() -> Self {
         Self {
             queue: Mutex::new(VecDeque::new()),
             wake: Mutex::new(None),
@@ -135,11 +134,11 @@ impl EventSink {
     }
 
     /// egui: `ctx.request_repaint()`. Iced/GPUI may leave this unset and tick instead.
-    pub fn set_wake(&self, wake: Option<Arc<dyn Fn() + Send + Sync>>) {
+    pub(crate) fn set_wake(&self, wake: Option<Arc<dyn Fn() + Send + Sync>>) {
         *self.wake.lock().expect("wake lock") = wake;
     }
 
-    pub fn push(&self, event: RuntimeEvent) {
+    pub(crate) fn push(&self, event: RuntimeEvent) {
         self.queue.lock().expect("event queue").push_back(event);
         let wake = self.wake.lock().expect("wake lock").clone();
         if let Some(wake) = wake {
@@ -147,7 +146,7 @@ impl EventSink {
         }
     }
 
-    pub fn drain(&self) -> Vec<RuntimeEvent> {
+    pub(crate) fn drain(&self) -> Vec<RuntimeEvent> {
         let mut queue = self.queue.lock().expect("event queue");
         queue.drain(..).collect()
     }
@@ -378,7 +377,6 @@ pub struct AppRuntime {
     pub prefs: PrefsState,
     runtimes: HashMap<String, ConnRuntime>,
     sink: Arc<EventSink>,
-    startup_error: Option<String>,
     dirty_at: Option<Instant>,
     /// Last palette chosen while `Skin::System` was active.
     last_resolved_skin: Skin,
@@ -442,7 +440,6 @@ impl AppRuntime {
             prefs,
             runtimes: HashMap::new(),
             sink,
-            startup_error,
             dirty_at: None,
             last_resolved_skin,
         };
@@ -450,18 +447,13 @@ impl AppRuntime {
         let active = runtime.config.active_id.clone();
         runtime.runtime_mut(&active);
 
-        if let Some(err) = runtime.startup_error.clone() {
+        // A config that could not be loaded is reported once as an ERR row on the
+        // first connection, so the reason stays visible after the built-in
+        // defaults take over.
+        if let Some(err) = startup_error {
             runtime.push_log(&active, "ERR", "", err.into_bytes());
         }
         runtime
-    }
-
-    pub fn startup_error(&self) -> Option<&str> {
-        self.startup_error.as_deref()
-    }
-
-    pub fn sink(&self) -> Arc<EventSink> {
-        self.sink.clone()
     }
 
     /// `None` when no connection exists (should not happen after `new`, but keep it total).
@@ -542,7 +534,9 @@ impl AppRuntime {
 
     // ---------------------------------------------------------------- prefs
 
-    pub fn apply_prefs(&mut self) {
+    /// Fold the settings-page prefs back into the config that gets persisted.
+    /// Every `set_*` prefs setter calls this, so the two never drift apart.
+    fn apply_prefs(&mut self) {
         self.config.log_format = PayloadFormat::from_index(self.prefs.log_format)
             .to_key()
             .to_string();
@@ -1852,9 +1846,7 @@ impl AppRuntime {
             }
             UiEvent::PublishPkid { pkid } => {
                 let runtime = self.runtime_mut(conn_id);
-                let Some(seq) = runtime.pending_pub.pop_front() else {
-                    return None;
-                };
+                let seq = runtime.pending_pub.pop_front()?;
                 let qos = runtime
                     .logs
                     .find(seq)
@@ -1874,9 +1866,7 @@ impl AppRuntime {
                 reason,
             } => {
                 let runtime = self.runtime_mut(conn_id);
-                let Some(seq) = runtime.pub_by_pkid.get(&pkid).copied() else {
-                    return None;
-                };
+                let seq = runtime.pub_by_pkid.get(&pkid).copied()?;
                 match stage {
                     AckStage::PubRec if ok => {
                         // QoS 2 first phase: rumqttc already queued PUBREL.
@@ -2159,7 +2149,7 @@ impl AppRuntime {
     }
 
     /// Variant carrying MQTT metadata; paused capture still drops only RECV/SEND.
-    pub fn push_log_meta(
+    fn push_log_meta(
         &mut self,
         conn_id: &str,
         kind: &str,
@@ -2361,12 +2351,6 @@ impl AppRuntime {
         }
     }
 
-    pub fn manual_acks_enabled(&self) -> bool {
-        self.active_id()
-            .and_then(|id| self.runtimes.get(&id).map(|rt| rt.manual_acks))
-            .unwrap_or(false)
-    }
-
     /// Whether the active connection is freezing data rows. Transient (not persisted).
     pub fn logs_paused(&self) -> bool {
         self.active_id()
@@ -2443,22 +2427,10 @@ impl AppRuntime {
         self.runtimes.get(&id)?.logs.find(seq)
     }
 
-    /// Most recent SEND row of the active connection (↑ recall, copy last row).
-    pub fn last_sent(&self) -> Option<LogRecord> {
-        let id = self.active_id()?;
-        self.runtimes
-            .get(&id)?
-            .logs
-            .iter()
-            .rev()
-            .find(|log| log.kind == "SEND")
-            .cloned()
-    }
-
     /// Most recent row of any kind, for "copy whole row" without a selection.
     pub fn last_log(&self) -> Option<LogRecord> {
         let id = self.active_id()?;
-        self.runtimes.get(&id)?.logs.iter().rev().next().cloned()
+        self.runtimes.get(&id)?.logs.iter().next_back().cloned()
     }
 
     fn push_log_active(&mut self, kind: &str, topic: &str, payload: Vec<u8>) {
