@@ -102,7 +102,8 @@ impl Session {
         let first = self.next_pkid();
         let second = self.next_pkid();
         let topic = publish.topic.clone();
-        let mut copy = Publish::from_bytes(topic.clone(), QoS::AtLeastOnce, publish.payload.clone());
+        let mut copy =
+            Publish::from_bytes(topic.clone(), QoS::AtLeastOnce, publish.payload.clone());
         copy.pkid = first;
         self.send(Packet::Publish(copy));
         let mut dup = Publish::from_bytes(topic, QoS::AtLeastOnce, publish.payload.clone());

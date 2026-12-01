@@ -167,9 +167,8 @@ mod tests {
     fn named_file_has_label_millis_and_safe_chars() {
         let dir = std::env::temp_dir().join(format!("mqttc-logs3-{}", std::process::id()));
         let _ = std::fs::remove_dir_all(&dir);
-        let path =
-            save_logs_to_dir_named(&[sample()], PayloadFormat::Text, &dir, "Local demo")
-                .expect("save");
+        let path = save_logs_to_dir_named(&[sample()], PayloadFormat::Text, &dir, "Local demo")
+            .expect("save");
         let name = path.file_name().unwrap().to_string_lossy().into_owned();
         assert!(name.starts_with("mqttc-Local_demo-"), "{name}");
         assert!(name.ends_with(".log"), "{name}");
@@ -179,14 +178,14 @@ mod tests {
             .trim_end_matches(".log");
         assert_eq!(stamp.len(), 19, "{stamp}");
 
-        let unsafe_path = save_logs_to_dir_named(
-            &[sample()],
-            PayloadFormat::Text,
-            &dir,
-            "a/b:c *?\"<>|",
-        )
-        .expect("save");
-        let unsafe_name = unsafe_path.file_name().unwrap().to_string_lossy().into_owned();
+        let unsafe_path =
+            save_logs_to_dir_named(&[sample()], PayloadFormat::Text, &dir, "a/b:c *?\"<>|")
+                .expect("save");
+        let unsafe_name = unsafe_path
+            .file_name()
+            .unwrap()
+            .to_string_lossy()
+            .into_owned();
         assert!(!unsafe_name
             .chars()
             .any(|c| matches!(c, '/' | ':' | '*' | '?' | '"' | '<' | '>' | '|')));
@@ -227,7 +226,10 @@ mod tests {
         log.expiry = Some(30);
         log.props = vec![("k".into(), "v".into()), ("k2".into(), "v2".into())];
         let line = log_line(&log, PayloadFormat::Text);
-        assert!(line.starts_with("[2026-01-01 12:00:00] [SEND] a/b (QoS1"), "{line}");
+        assert!(
+            line.starts_with("[2026-01-01 12:00:00] [SEND] a/b (QoS1"),
+            "{line}"
+        );
         assert!(line.contains("<k=v, k2=v2>"), "{line}");
         assert!(line.ends_with(" hi"), "{line}");
         assert!(!line.contains('\n'));

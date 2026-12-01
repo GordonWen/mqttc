@@ -28,8 +28,8 @@ use crate::model::{
     LogMeta, LogRecord, PayloadFormat, Skin,
 };
 use crate::mqtt::{
-    qos_from_u8, AckStage, BrokerCaps, ConnectParams, MqttHandle, ProtocolVersion,
-    PublishOptions, UiEvent,
+    qos_from_u8, AckStage, BrokerCaps, ConnectParams, MqttHandle, ProtocolVersion, PublishOptions,
+    UiEvent,
 };
 use crate::payload;
 use crate::theme::{self, CustomPalette, Palette, PaletteField};
@@ -677,7 +677,9 @@ impl AppRuntime {
 
     /// Copy widgets into the active saved connection (clamping like the reference).
     pub fn apply_form(&mut self) {
-        let Some(idx) = self.active_index() else { return };
+        let Some(idx) = self.active_index() else {
+            return;
+        };
         self.form.apply_to(&mut self.config.connections[idx]);
     }
 
@@ -803,11 +805,8 @@ impl AppRuntime {
                     &id,
                     "ERR",
                     "",
-                    i18n::t(
-                        "端口无效，范围为 1-65535",
-                        "Invalid port, range is 1-65535",
-                    )
-                    .into_bytes(),
+                    i18n::t("端口无效，范围为 1-65535", "Invalid port, range is 1-65535")
+                        .into_bytes(),
                 );
                 return false;
             }
@@ -988,7 +987,12 @@ impl AppRuntime {
             runtime.acks.clear();
             runtime.incoming_by_pkid.clear();
         }
-        self.push_log(&id, "SYS", "", i18n::t("已断开连接", "Disconnected").into_bytes());
+        self.push_log(
+            &id,
+            "SYS",
+            "",
+            i18n::t("已断开连接", "Disconnected").into_bytes(),
+        );
         self.persist();
     }
 
@@ -1008,7 +1012,12 @@ impl AppRuntime {
         }
         let topic = self.form.sub_topic.trim().to_string();
         if topic.is_empty() {
-            self.push_log(&id, "ERR", "", i18n::t("Topic 为空", "Topic is empty").into_bytes());
+            self.push_log(
+                &id,
+                "ERR",
+                "",
+                i18n::t("Topic 为空", "Topic is empty").into_bytes(),
+            );
             return;
         }
         let qos = self.form.sub_qos.clamp(0, 2) as u8;
@@ -1021,7 +1030,9 @@ impl AppRuntime {
         let mqtt = self.runtime_mut(&id).mqtt.clone();
         match mqtt.subscribe_with_options(&topic, qos_from_u8(qos), no_local, rap) {
             Ok(()) => {
-                let Some(idx) = self.active_index() else { return };
+                let Some(idx) = self.active_index() else {
+                    return;
+                };
                 let exists = self.config.connections[idx]
                     .subscriptions
                     .iter()
@@ -1088,8 +1099,12 @@ impl AppRuntime {
     /// Flip one MQTT 5 option on a saved subscription. Re-subscribes when connected
     /// so the broker applies the new option immediately.
     pub fn flip_sub_option(&mut self, index: usize, no_local: bool) -> bool {
-        let Some(id) = self.active_id() else { return false };
-        let Some(idx) = self.active_index() else { return false };
+        let Some(id) = self.active_id() else {
+            return false;
+        };
+        let Some(idx) = self.active_index() else {
+            return false;
+        };
         let Some(sub) = self.config.connections[idx].subscriptions.get_mut(index) else {
             return false;
         };
@@ -1122,7 +1137,9 @@ impl AppRuntime {
 
     pub fn unsubscribe(&mut self, index: usize) {
         let Some(id) = self.active_id() else { return };
-        let Some(idx) = self.active_index() else { return };
+        let Some(idx) = self.active_index() else {
+            return;
+        };
         if index >= self.config.connections[idx].subscriptions.len() {
             return;
         }
@@ -1237,14 +1254,18 @@ impl AppRuntime {
     /// Bottom "Publish" button.
     pub fn publish_form(&mut self) -> bool {
         self.apply_form();
-        let Some(id) = self.active_id() else { return false };
+        let Some(id) = self.active_id() else {
+            return false;
+        };
         self.publish_from_connection(&id, true, true).is_ok()
     }
 
     /// Preset "Send": uses that row only; does not copy into the bottom form.
     pub fn publish_preset(&mut self, index: usize) -> bool {
         self.apply_form();
-        let Some(id) = self.active_id() else { return false };
+        let Some(id) = self.active_id() else {
+            return false;
+        };
         if !self.is_connected(&id) {
             self.push_log(
                 &id,
@@ -1254,7 +1275,9 @@ impl AppRuntime {
             );
             return false;
         }
-        let Some(idx) = self.active_index() else { return false };
+        let Some(idx) = self.active_index() else {
+            return false;
+        };
         let Some(preset) = self.config.connections[idx]
             .publish_presets
             .get(index)
@@ -1396,14 +1419,9 @@ impl AppRuntime {
         };
         let options = self.options_for(conn_id, &props_text, expiry, format);
         let props_len = options.estimated_len();
-        if let Some(err) = self.publish_check(
-            conn_id,
-            &topic,
-            qos,
-            retain,
-            payload.len(),
-            props_len,
-        ) {
+        if let Some(err) =
+            self.publish_check(conn_id, &topic, qos, retain, payload.len(), props_len)
+        {
             self.push_log(conn_id, "ERR", &topic, err.into_bytes());
             return Err(());
         }
@@ -1565,7 +1583,10 @@ impl AppRuntime {
                         summary.status_changed = true;
                     }
                 }
-                RuntimeEvent::TimedTick { conn_id, generation } => {
+                RuntimeEvent::TimedTick {
+                    conn_id,
+                    generation,
+                } => {
                     self.handle_timed_tick(&conn_id, generation);
                 }
             }
@@ -1624,16 +1645,8 @@ impl AppRuntime {
             "SYS",
             "",
             i18n::t(
-                &format!(
-                    "{} 秒后自动重连（第 {} 次）",
-                    delay.as_secs(),
-                    attempt
-                ),
-                &format!(
-                    "Reconnecting in {}s (attempt {})",
-                    delay.as_secs(),
-                    attempt
-                ),
+                &format!("{} 秒后自动重连（第 {} 次）", delay.as_secs(), attempt),
+                &format!("Reconnecting in {}s (attempt {})", delay.as_secs(), attempt),
             )
             .into_bytes(),
         );
@@ -1837,11 +1850,7 @@ impl AppRuntime {
             UiEvent::PublishPkid { pkid } => {
                 let runtime = self.runtime_mut(conn_id);
                 let seq = runtime.acks.bind(pkid, Instant::now())?;
-                let qos = runtime
-                    .logs
-                    .find(seq)
-                    .and_then(|log| log.qos)
-                    .unwrap_or(1);
+                let qos = runtime.logs.find(seq).and_then(|log| log.qos).unwrap_or(1);
                 let mut ack = AckInfo::new(AckState::AwaitingAck);
                 ack.pkid = Some(pkid);
                 ack.qos = Some(qos);
@@ -1911,7 +1920,12 @@ impl AppRuntime {
                 } else {
                     format!("{name} #{pkid} failed: {code}")
                 };
-                self.push_log(conn_id, if ok { "SYS" } else { "ERR" }, "", message.into_bytes());
+                self.push_log(
+                    conn_id,
+                    if ok { "SYS" } else { "ERR" },
+                    "",
+                    message.into_bytes(),
+                );
             }
             UiEvent::Error { message } => {
                 self.push_log(conn_id, "ERR", "", message.into_bytes());
@@ -2024,9 +2038,7 @@ impl AppRuntime {
                 || self
                     .runtime(conn_id)
                     .and_then(|rt| rt.rule_last.get(i).copied().flatten())
-                    .map(|last| {
-                        now.duration_since(last).as_secs() >= rule.min_interval_secs as u64
-                    })
+                    .map(|last| now.duration_since(last).as_secs() >= rule.min_interval_secs as u64)
                     .unwrap_or(true);
             if ready {
                 rule_idx = Some(i);
@@ -2209,10 +2221,7 @@ impl AppRuntime {
         }
         if qos > caps.max_qos {
             return Some(i18n::t(
-                &format!(
-                    "Broker 最大支持 QoS {}，已取消发送",
-                    caps.max_qos
-                ),
+                &format!("Broker 最大支持 QoS {}，已取消发送", caps.max_qos),
                 &format!(
                     "Broker supports at most QoS {}; publish cancelled",
                     caps.max_qos
@@ -2361,7 +2370,9 @@ impl AppRuntime {
 
     /// Freeze / resume RECV+SEND capture. SYS and ERR rows are always recorded.
     pub fn toggle_logs_pause(&mut self) -> bool {
-        let Some(id) = self.active_id() else { return false };
+        let Some(id) = self.active_id() else {
+            return false;
+        };
         let (paused, dropped) = {
             let runtime = self.runtime_mut(&id);
             runtime.logs_paused = !runtime.logs_paused;
@@ -2506,7 +2517,10 @@ impl AppRuntime {
         let Some(id) = self.active_id() else {
             return Err(i18n::t("当前没有可保存的日志", "No logs to save"));
         };
-        let name = self.active().map(|conn| conn.name.clone()).unwrap_or_default();
+        let name = self
+            .active()
+            .map(|conn| conn.name.clone())
+            .unwrap_or_default();
         let logs: Vec<LogRecord> = if only_visible {
             self.visible_logs().into_iter().cloned().collect()
         } else {
@@ -2720,12 +2734,23 @@ mod tests {
             )
             .unwrap();
         assert_eq!(
-            rt.runtime(&id).unwrap().logs.find(seq).unwrap().ack.as_ref().unwrap().state,
+            rt.runtime(&id)
+                .unwrap()
+                .logs
+                .find(seq)
+                .unwrap()
+                .ack
+                .as_ref()
+                .unwrap()
+                .state,
             AckState::Queued
         );
 
         rt.handle_mqtt_event(&id, UiEvent::PublishPkid { pkid: 7 });
-        let ack = rt.runtime(&id).unwrap().logs
+        let ack = rt
+            .runtime(&id)
+            .unwrap()
+            .logs
             .find(seq)
             .unwrap()
             .ack
@@ -2743,7 +2768,10 @@ mod tests {
                 reason: None,
             },
         );
-        let ack = rt.runtime(&id).unwrap().logs
+        let ack = rt
+            .runtime(&id)
+            .unwrap()
+            .logs
             .find(seq)
             .unwrap()
             .ack
@@ -2751,9 +2779,18 @@ mod tests {
             .unwrap();
         assert_eq!(ack.state, AckState::Acked);
         assert!(ack.elapsed_ms.is_some());
-        assert!(rt.runtime(&id).unwrap().logs.find(seq).unwrap().flags().contains(
-            if crate::i18n::is_en() { "acked" } else { "已确认" }
-        ));
+        assert!(rt
+            .runtime(&id)
+            .unwrap()
+            .logs
+            .find(seq)
+            .unwrap()
+            .flags()
+            .contains(if crate::i18n::is_en() {
+                "acked"
+            } else {
+                "已确认"
+            }));
     }
 
     #[test]
@@ -2783,7 +2820,15 @@ mod tests {
             },
         );
         assert_eq!(
-            rt.runtime(&id).unwrap().logs.find(seq).unwrap().ack.as_ref().unwrap().state,
+            rt.runtime(&id)
+                .unwrap()
+                .logs
+                .find(seq)
+                .unwrap()
+                .ack
+                .as_ref()
+                .unwrap()
+                .state,
             AckState::AwaitingComp
         );
         rt.handle_mqtt_event(
@@ -2796,7 +2841,15 @@ mod tests {
             },
         );
         assert_eq!(
-            rt.runtime(&id).unwrap().logs.find(seq).unwrap().ack.as_ref().unwrap().state,
+            rt.runtime(&id)
+                .unwrap()
+                .logs
+                .find(seq)
+                .unwrap()
+                .ack
+                .as_ref()
+                .unwrap()
+                .state,
             AckState::Acked
         );
     }
@@ -2835,17 +2888,41 @@ mod tests {
         rt.runtime_mut(&id).acks.backdate_written(1, ACK_TIMEOUT);
         rt.ack_tick();
         assert_eq!(
-            rt.runtime(&id).unwrap().logs.find(first).unwrap().ack.as_ref().unwrap().state,
+            rt.runtime(&id)
+                .unwrap()
+                .logs
+                .find(first)
+                .unwrap()
+                .ack
+                .as_ref()
+                .unwrap()
+                .state,
             AckState::Timeout
         );
         assert_eq!(
-            rt.runtime(&id).unwrap().logs.find(second).unwrap().ack.as_ref().unwrap().state,
+            rt.runtime(&id)
+                .unwrap()
+                .logs
+                .find(second)
+                .unwrap()
+                .ack
+                .as_ref()
+                .unwrap()
+                .state,
             AckState::AwaitingAck
         );
 
         rt.mark_acks_lost(&id);
         assert_eq!(
-            rt.runtime(&id).unwrap().logs.find(second).unwrap().ack.as_ref().unwrap().state,
+            rt.runtime(&id)
+                .unwrap()
+                .logs
+                .find(second)
+                .unwrap()
+                .ack
+                .as_ref()
+                .unwrap()
+                .state,
             AckState::Timeout
         );
     }
@@ -2937,9 +3014,7 @@ mod tests {
             "a row inside the deadline is left alone"
         );
 
-        rt.runtime_mut(&id)
-            .acks
-            .backdate_queued(stuck, ACK_TIMEOUT);
+        rt.runtime_mut(&id).acks.backdate_queued(stuck, ACK_TIMEOUT);
         rt.ack_tick();
         assert_eq!(ack_state(&rt, &id, stuck), AckState::Timeout);
         assert_eq!(ack_state(&rt, &id, fresh), AckState::Queued);
@@ -2955,9 +3030,7 @@ mod tests {
         let first = send1(&mut rt, &id, "a");
         let second = send1(&mut rt, &id, "b");
 
-        rt.runtime_mut(&id)
-            .acks
-            .backdate_queued(first, ACK_TIMEOUT);
+        rt.runtime_mut(&id).acks.backdate_queued(first, ACK_TIMEOUT);
         rt.ack_tick();
         assert_eq!(ack_state(&rt, &id, first), AckState::Timeout);
 
@@ -3012,7 +3085,15 @@ mod tests {
         // QoS 2 completion after the app's PUBREC arrives via ManualComp.
         rt.handle_mqtt_event(&id, UiEvent::ManualComp { pkid: 5 });
         assert_eq!(
-            rt.runtime(&id).unwrap().logs.find(row.seq).unwrap().ack.as_ref().unwrap().state,
+            rt.runtime(&id)
+                .unwrap()
+                .logs
+                .find(row.seq)
+                .unwrap()
+                .ack
+                .as_ref()
+                .unwrap()
+                .state,
             AckState::Acked
         );
     }
@@ -3032,15 +3113,9 @@ mod tests {
         connected(&mut rt, false, caps);
         let id = rt.active_id().unwrap();
 
-        assert!(rt
-            .publish_check(&id, "a", 2, false, 4, 0)
-            .is_some());
-        assert!(rt
-            .publish_check(&id, "a", 1, true, 4, 0)
-            .is_some());
-        assert!(rt
-            .publish_check(&id, "a", 1, false, 64, 0)
-            .is_some());
+        assert!(rt.publish_check(&id, "a", 2, false, 4, 0).is_some());
+        assert!(rt.publish_check(&id, "a", 1, true, 4, 0).is_some());
+        assert!(rt.publish_check(&id, "a", 1, false, 64, 0).is_some());
         assert!(rt.publish_check(&id, "a", 1, false, 4, 0).is_none());
 
         assert!(rt.subscribe_check(&id, "a/#", false).is_some());
@@ -3155,11 +3230,14 @@ mod tests {
     #[test]
     fn user_properties_parse_repeated_and_blank_keys() {
         assert_eq!(parse_user_properties(""), Vec::new());
-        assert_eq!(parse_user_properties("a=1;;b=2;flag"), vec![
-            ("a".into(), "1".into()),
-            ("b".into(), "2".into()),
-            ("flag".into(), String::new()),
-        ]);
+        assert_eq!(
+            parse_user_properties("a=1;;b=2;flag"),
+            vec![
+                ("a".into(), "1".into()),
+                ("b".into(), "2".into()),
+                ("flag".into(), String::new()),
+            ]
+        );
         let opts = publish_options("k=v", 0, PayloadFormat::Text);
         assert!(!opts.is_empty());
         assert_eq!(opts.expiry, None);
@@ -3174,7 +3252,8 @@ mod tests {
         let id = rt.active_id().unwrap();
         connected(&mut rt, false, BrokerCaps::default());
         assert!(
-            rt.options_for(&id, "k=v", 30, PayloadFormat::Json).is_empty(),
+            rt.options_for(&id, "k=v", 30, PayloadFormat::Json)
+                .is_empty(),
             "3.1.1 must not claim MQTT 5 properties"
         );
 
@@ -3198,10 +3277,7 @@ mod tests {
         let json = publish_options("", 0, PayloadFormat::Json);
         assert_eq!(json.content_type.as_deref(), Some("application/json"));
         assert_eq!(json.payload_format, Some(1));
-        assert_eq!(
-            json.estimated_len(),
-            2 + 3 + "application/json".len()
-        );
+        assert_eq!(json.estimated_len(), 2 + 3 + "application/json".len());
 
         let text = publish_options("", 0, PayloadFormat::Text);
         assert!(text.content_type.is_none());
@@ -3259,11 +3335,7 @@ mod tests {
         let mut rt = runtime_with_conn();
         let id = rt.active_id().unwrap();
         rt.set_log_limit(4);
-        for (kind, payload) in [
-            ("RECV", "match-1"),
-            ("RECV", "other"),
-            ("RECV", "match-2"),
-        ] {
+        for (kind, payload) in [("RECV", "match-1"), ("RECV", "other"), ("RECV", "match-2")] {
             rt.push_log(&id, kind, "t", payload.as_bytes().to_vec());
         }
         rt.set_log_filter("match".into());
@@ -3404,17 +3476,17 @@ mod tests {
         rt.push_log(&id, "SEND", "a/b", b"send".to_vec());
         rt.push_log(&id, "SYS", "", b"system".to_vec());
         assert_eq!(rt.paused_dropped(), 2);
-        assert!(rt
-            .visible_logs()
-            .iter()
-            .all(|log| log.kind == "SYS"));
+        assert!(rt.visible_logs().iter().all(|log| log.kind == "SYS"));
 
         assert!(!rt.toggle_logs_pause());
         assert!(!rt.logs_paused());
         assert_eq!(rt.paused_dropped(), 0);
         rt.push_log(&id, "RECV", "a/b", b"after".to_vec());
         assert_eq!(
-            rt.visible_logs().iter().filter(|log| log.kind == "RECV").count(),
+            rt.visible_logs()
+                .iter()
+                .filter(|log| log.kind == "RECV")
+                .count(),
             1
         );
     }
@@ -3450,10 +3522,7 @@ mod tests {
         rt.set_log_limit(100);
         assert_eq!(rt.config.log_limit, 100);
         assert_eq!(rt.visible_logs().len(), 100);
-        assert_eq!(
-            rt.visible_logs().last().unwrap().payload.as_ref(),
-            b"299"
-        );
+        assert_eq!(rt.visible_logs().last().unwrap().payload.as_ref(), b"299");
     }
 
     #[test]

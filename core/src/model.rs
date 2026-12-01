@@ -307,11 +307,9 @@ impl AckInfo {
             AckState::AwaitingAck => i18n::t("等待确认", "awaiting ack").to_string(),
             AckState::AwaitingComp => "等待 PUBCOMP".to_string(),
             AckState::Acked => match self.elapsed_ms {
-                Some(ms) => i18n::t(
-                    &format!("已确认 {ms}ms"),
-                    &format!("acked {ms}ms"),
-                )
-                .to_string(),
+                Some(ms) => {
+                    i18n::t(&format!("已确认 {ms}ms"), &format!("acked {ms}ms")).to_string()
+                }
                 None => i18n::t("已确认", "acked").to_string(),
             },
             AckState::Rejected => match &self.reason {
@@ -325,9 +323,7 @@ impl AckInfo {
             AckState::Timeout => {
                 i18n::t("结果未知（未收到确认）", "result unknown (no ack)").to_string()
             }
-            AckState::PendingAck => {
-                i18n::t("待手动确认", "manual ack pending").to_string()
-            }
+            AckState::PendingAck => i18n::t("待手动确认", "manual ack pending").to_string(),
             AckState::AckSent => i18n::t("已手动确认", "manually acked").to_string(),
         };
         Some(text)

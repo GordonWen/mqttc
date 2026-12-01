@@ -95,7 +95,10 @@ mod tests {
         assert!(opts.bench);
         assert_eq!(opts.scenario.as_deref(), Some("s2"));
         assert_eq!(opts.quit_after, Some(70));
-        assert_eq!(opts.config.as_deref(), Some(std::path::Path::new("fixtures/mqttc.json")));
+        assert_eq!(
+            opts.config.as_deref(),
+            Some(std::path::Path::new("fixtures/mqttc.json"))
+        );
         assert!(opts.auto_connect());
         assert!(!opts.wants_timed());
     }
@@ -107,7 +110,9 @@ mod tests {
         assert!(!opts.auto_connect());
         assert_eq!(opts.quit_after, None);
         assert!(parse(["app", "--bench-scenario"]).scenario.is_none());
-        assert!(parse(["app", "--bench-quit-after", "--bench"]).quit_after.is_none());
+        assert!(parse(["app", "--bench-quit-after", "--bench"])
+            .quit_after
+            .is_none());
     }
 
     #[test]

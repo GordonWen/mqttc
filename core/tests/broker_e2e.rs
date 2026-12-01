@@ -11,9 +11,7 @@
 use std::thread;
 use std::time::{Duration, Instant};
 
-use mqttc_core::config::{
-    AppConfig, AutoReplyRule, ConnectionConfig, SubscriptionConfig,
-};
+use mqttc_core::config::{AppConfig, AutoReplyRule, ConnectionConfig, SubscriptionConfig};
 use mqttc_core::runtime::AppRuntime;
 use mqttc_core::ConnStatus;
 use mqttc_test_broker::{publish_retained, start_broker, start_broker_dual, wait_for_port};
@@ -49,8 +47,11 @@ fn config_for(port: u16, protocol: &str) -> AppConfig {
 
 fn publish_once(port: u16, topic: &str, payload: &str, v5: bool) {
     if v5 {
-        let mut opts =
-            rumqttc::v5::MqttOptions::new(format!("probe-{}", std::process::id()), "127.0.0.1", port);
+        let mut opts = rumqttc::v5::MqttOptions::new(
+            format!("probe-{}", std::process::id()),
+            "127.0.0.1",
+            port,
+        );
         opts.set_keep_alive(Duration::from_secs(10));
         let (client, mut connection) = rumqttc::v5::Client::new(opts, 16);
         let deadline = Instant::now() + Duration::from_secs(5);
@@ -107,7 +108,11 @@ fn retained_fixture_fills_ring_buffer() {
     assert!(wait_until(
         || {
             rt.poll();
-            rt.visible_logs().iter().filter(|log| log.kind == "RECV").count() == 200
+            rt.visible_logs()
+                .iter()
+                .filter(|log| log.kind == "RECV")
+                .count()
+                == 200
         },
         Duration::from_secs(15)
     ));

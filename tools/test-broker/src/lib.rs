@@ -13,8 +13,8 @@ use std::sync::Arc;
 use std::thread;
 use std::time::{Duration, Instant, SystemTime, UNIX_EPOCH};
 
-use rumqttd::{Broker, Config, ConnectionSettings, RouterConfig, ServerSettings, Strategy};
 use rumqttc::{Client, Event, Incoming, MqttOptions, QoS};
+use rumqttd::{Broker, Config, ConnectionSettings, RouterConfig, ServerSettings, Strategy};
 
 fn connection_settings() -> ConnectionSettings {
     ConnectionSettings {

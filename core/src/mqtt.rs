@@ -200,8 +200,12 @@ impl PublishOptions {
 /// Worker → runtime. Payload is raw bytes; the runtime decides how to display it.
 #[derive(Clone, Debug)]
 pub enum UiEvent {
-    Connected { caps: BrokerCaps },
-    Disconnected { reason: String },
+    Connected {
+        caps: BrokerCaps,
+    },
+    Disconnected {
+        reason: String,
+    },
     Recv {
         topic: String,
         payload: Vec<u8>,
@@ -219,7 +223,9 @@ pub enum UiEvent {
     },
     /// One of our PUBLISH packets was handed to the network with this packet id
     /// (0 means QoS 0). Emitted when the event loop writes the packet.
-    PublishPkid { pkid: u16 },
+    PublishPkid {
+        pkid: u16,
+    },
     /// Broker acknowledgement for one of our PUBLISH packets.
     Ack {
         pkid: u16,
@@ -229,7 +235,9 @@ pub enum UiEvent {
     },
     /// rumqttc finished an inbound QoS 2 exchange after our manual PUBREC
     /// (broker PUBREL arrived, PUBCOMP was sent automatically).
-    ManualComp { pkid: u16 },
+    ManualComp {
+        pkid: u16,
+    },
     /// MQTT 5 acknowledgement with a reason code (SUBACK / UNSUBACK).
     Reason {
         name: &'static str,
@@ -237,7 +245,9 @@ pub enum UiEvent {
         code: String,
         ok: bool,
     },
-    Error { message: String },
+    Error {
+        message: String,
+    },
 }
 
 /// Cloneable handle shared by the UI thread and the rumqttc event-loop thread.
@@ -323,10 +333,7 @@ impl LiveClient {
                         message_expiry_interval: options.expiry,
                         content_type: options.content_type.clone(),
                         payload_format_indicator: options.payload_format,
-                        correlation_data: options
-                            .correlation_data
-                            .clone()
-                            .map(bytes::Bytes::from),
+                        correlation_data: options.correlation_data.clone().map(bytes::Bytes::from),
                         ..Default::default()
                     };
                     client
@@ -347,12 +354,8 @@ impl LiveClient {
                 client.ack(&publish).map_err(|err| err.to_string())
             }
             Self::V5(client) => {
-                let mut publish = rumqttc::v5::mqttbytes::v5::Publish::new(
-                    "",
-                    qos_v5(qos),
-                    Vec::new(),
-                    None,
-                );
+                let mut publish =
+                    rumqttc::v5::mqttbytes::v5::Publish::new("", qos_v5(qos), Vec::new(), None);
                 publish.pkid = pkid;
                 client.ack(&publish).map_err(|err| err.to_string())
             }
@@ -391,9 +394,7 @@ fn connack_reason_v5(code: rumqttc::v5::mqttbytes::v5::ConnectReturnCode) -> Str
         Code::BadUserNamePassword => i18n::t("用户名或密码错误", "Bad username or password"),
         Code::NotAuthorized => i18n::t("未授权", "Not authorized"),
         Code::Banned => i18n::t("客户端被禁止", "Client banned"),
-        Code::BadAuthenticationMethod => {
-            i18n::t("认证方法不被接受", "Bad authentication method")
-        }
+        Code::BadAuthenticationMethod => i18n::t("认证方法不被接受", "Bad authentication method"),
         Code::QuotaExceeded => i18n::t("超出配额", "Quota exceeded"),
         Code::RetainNotSupported => i18n::t("Broker 不支持 Retain", "Retain not supported"),
         Code::QoSNotSupported => i18n::t("Broker 不支持该 QoS", "QoS not supported"),
@@ -464,7 +465,9 @@ impl MqttHandle {
                 Ok(transport) => Some(transport),
                 Err(err) => {
                     drop(inner);
-                    on_event(UiEvent::Error { message: err.clone() });
+                    on_event(UiEvent::Error {
+                        message: err.clone(),
+                    });
                     on_event(UiEvent::Disconnected { reason: err });
                     return;
                 }
@@ -816,9 +819,9 @@ fn start_v5<F>(
                 }
             }
             match notification {
-                Ok(rumqttc::v5::Event::Incoming(
-                    rumqttc::v5::mqttbytes::v5::Packet::ConnAck(ack),
-                )) => {
+                Ok(rumqttc::v5::Event::Incoming(rumqttc::v5::mqttbytes::v5::Packet::ConnAck(
+                    ack,
+                ))) => {
                     if ack.code == rumqttc::v5::mqttbytes::v5::ConnectReturnCode::Success {
                         on_event(UiEvent::Connected {
                             caps: caps_from_connack_v5(&ack),
@@ -835,13 +838,15 @@ fn start_v5<F>(
                         });
                     }
                 }
-                Ok(rumqttc::v5::Event::Incoming(
-                    rumqttc::v5::mqttbytes::v5::Packet::Publish(packet),
-                )) => {
+                Ok(rumqttc::v5::Event::Incoming(rumqttc::v5::mqttbytes::v5::Packet::Publish(
+                    packet,
+                ))) => {
                     let topic = String::from_utf8_lossy(&packet.topic).into_owned();
                     let (props, expiry) = v5_publish_meta(packet.properties.as_ref());
-                    let response_topic =
-                        packet.properties.as_ref().and_then(|p| p.response_topic.clone());
+                    let response_topic = packet
+                        .properties
+                        .as_ref()
+                        .and_then(|p| p.response_topic.clone());
                     let correlation_data = packet
                         .properties
                         .as_ref()
@@ -859,9 +864,9 @@ fn start_v5<F>(
                         pkid: packet.pkid,
                     });
                 }
-                Ok(rumqttc::v5::Event::Incoming(
-                    rumqttc::v5::mqttbytes::v5::Packet::PubAck(ack),
-                )) => {
+                Ok(rumqttc::v5::Event::Incoming(rumqttc::v5::mqttbytes::v5::Packet::PubAck(
+                    ack,
+                ))) => {
                     use rumqttc::v5::mqttbytes::v5::PubAckReason;
                     let ok = matches!(
                         ack.reason,
@@ -874,9 +879,9 @@ fn start_v5<F>(
                         reason: (!ok).then(|| format!("{:?}", ack.reason)),
                     });
                 }
-                Ok(rumqttc::v5::Event::Incoming(
-                    rumqttc::v5::mqttbytes::v5::Packet::PubRec(ack),
-                )) => {
+                Ok(rumqttc::v5::Event::Incoming(rumqttc::v5::mqttbytes::v5::Packet::PubRec(
+                    ack,
+                ))) => {
                     use rumqttc::v5::mqttbytes::v5::PubRecReason;
                     let ok = matches!(
                         ack.reason,
@@ -889,9 +894,9 @@ fn start_v5<F>(
                         reason: (!ok).then(|| format!("{:?}", ack.reason)),
                     });
                 }
-                Ok(rumqttc::v5::Event::Incoming(
-                    rumqttc::v5::mqttbytes::v5::Packet::PubComp(ack),
-                )) => {
+                Ok(rumqttc::v5::Event::Incoming(rumqttc::v5::mqttbytes::v5::Packet::PubComp(
+                    ack,
+                ))) => {
                     use rumqttc::v5::mqttbytes::v5::PubCompReason;
                     let ok = ack.reason == PubCompReason::Success;
                     on_event(UiEvent::Ack {
@@ -909,9 +914,9 @@ fn start_v5<F>(
                 Ok(rumqttc::v5::Event::Outgoing(Outgoing::PubComp(pkid))) => {
                     on_event(UiEvent::ManualComp { pkid });
                 }
-                Ok(rumqttc::v5::Event::Incoming(
-                    rumqttc::v5::mqttbytes::v5::Packet::SubAck(ack),
-                )) => {
+                Ok(rumqttc::v5::Event::Incoming(rumqttc::v5::mqttbytes::v5::Packet::SubAck(
+                    ack,
+                ))) => {
                     use rumqttc::v5::mqttbytes::v5::SubscribeReasonCode;
                     let ok = ack
                         .return_codes
@@ -930,9 +935,9 @@ fn start_v5<F>(
                         ok,
                     });
                 }
-                Ok(rumqttc::v5::Event::Incoming(
-                    rumqttc::v5::mqttbytes::v5::Packet::UnsubAck(ack),
-                )) => {
+                Ok(rumqttc::v5::Event::Incoming(rumqttc::v5::mqttbytes::v5::Packet::UnsubAck(
+                    ack,
+                ))) => {
                     use rumqttc::v5::mqttbytes::v5::UnsubAckReason;
                     let ok = ack
                         .reasons

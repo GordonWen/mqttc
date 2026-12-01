@@ -90,7 +90,11 @@ impl LogStore {
     }
 
     /// Update one field of an existing ack status, keeping the rest.
-    pub fn with_ack<R>(&mut self, seq: u64, f: impl FnOnce(&mut Option<AckInfo>) -> R) -> Option<R> {
+    pub fn with_ack<R>(
+        &mut self,
+        seq: u64,
+        f: impl FnOnce(&mut Option<AckInfo>) -> R,
+    ) -> Option<R> {
         let first = self.first_seq()?;
         let offset = seq.checked_sub(first)? as usize;
         let log = self.items.get_mut(offset)?;
@@ -256,7 +260,10 @@ mod tests {
     fn ack_status_updates_in_place_and_evicts_with_row() {
         let mut store = LogStore::new();
         let seq = store.push("SEND", "a", b"x".to_vec());
-        assert!(store.set_ack(seq, Some(crate::model::AckInfo::new(crate::model::AckState::Sent))));
+        assert!(store.set_ack(
+            seq,
+            Some(crate::model::AckInfo::new(crate::model::AckState::Sent))
+        ));
         assert_eq!(
             store.find(seq).unwrap().ack.as_ref().unwrap().state,
             crate::model::AckState::Sent

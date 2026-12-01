@@ -728,10 +728,22 @@ mod tests {
         assert_eq!(back.connections[0].auto_reply_echo, "rematch");
         assert_eq!(back.connections[0].auto_reply_rules.len(), 1);
         assert!(back.connections[0].auto_reply_rules[0].enabled);
-        assert_eq!(back.connections[0].auto_reply_rules[0].match_topic, "dev/in");
-        assert_eq!(back.connections[0].auto_reply_rules[0].payload_contains, "ping");
-        assert_eq!(back.connections[0].auto_reply_rules[0].reply_topic, "dev/out");
-        assert_eq!(back.connections[0].auto_reply_rules[0].reply_payload, "pong");
+        assert_eq!(
+            back.connections[0].auto_reply_rules[0].match_topic,
+            "dev/in"
+        );
+        assert_eq!(
+            back.connections[0].auto_reply_rules[0].payload_contains,
+            "ping"
+        );
+        assert_eq!(
+            back.connections[0].auto_reply_rules[0].reply_topic,
+            "dev/out"
+        );
+        assert_eq!(
+            back.connections[0].auto_reply_rules[0].reply_payload,
+            "pong"
+        );
         assert_eq!(back.connections[0].auto_reply_rules[0].props, "role=echo");
         assert_eq!(back.connections[0].auto_reply_rules[0].expiry, 15);
         assert!(back.connections[0].auto_reply_rules[0].reply_to_response_topic);

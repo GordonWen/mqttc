@@ -75,9 +75,9 @@ fn pump_until(rt: &mut AppRuntime, secs: u64, mut done: impl FnMut(&AppRuntime) 
 }
 
 fn has_log(rt: &AppRuntime, kind: &str, topic: &str, payload: &[u8]) -> bool {
-    rt.visible_logs().iter().any(|log| {
-        log.kind == kind && log.topic == topic && log.payload.as_ref() == payload
-    })
+    rt.visible_logs()
+        .iter()
+        .any(|log| log.kind == kind && log.topic == topic && log.payload.as_ref() == payload)
 }
 
 fn connected(rt: &AppRuntime) -> bool {
@@ -88,16 +88,27 @@ fn connected(rt: &AppRuntime) -> bool {
 fn v311_roundtrip_preset_and_auto_reply() {
     let port = 21901;
     let _broker = start_broker(port);
-    assert!(wait_for_port(port, Duration::from_secs(10)), "broker did not listen");
+    assert!(
+        wait_for_port(port, Duration::from_secs(10)),
+        "broker did not listen"
+    );
 
     let mut rt = app(port, "3.1.1");
     assert!(rt.connect());
-    assert!(pump_until(&mut rt, 10, connected), "never reached Connected");
+    assert!(
+        pump_until(&mut rt, 10, connected),
+        "never reached Connected"
+    );
 
     // Plain publish → broker → subscribed client → RECV log.
     assert!(rt.publish_form(), "publish failed");
     assert!(
-        pump_until(&mut rt, 10, |rt| has_log(rt, "RECV", "mqttc/it/hello", b"hello")),
+        pump_until(&mut rt, 10, |rt| has_log(
+            rt,
+            "RECV",
+            "mqttc/it/hello",
+            b"hello"
+        )),
         "hello was not delivered back"
     );
 
@@ -113,7 +124,12 @@ fn v311_roundtrip_preset_and_auto_reply() {
     }];
     assert!(rt.publish_preset(0), "preset publish failed");
     assert!(
-        pump_until(&mut rt, 10, |rt| has_log(rt, "RECV", "mqttc/it/preset", b"from-preset")),
+        pump_until(&mut rt, 10, |rt| has_log(
+            rt,
+            "RECV",
+            "mqttc/it/preset",
+            b"from-preset"
+        )),
         "preset payload was not delivered"
     );
 
@@ -121,11 +137,21 @@ fn v311_roundtrip_preset_and_auto_reply() {
     rt.form.pub_payload = "ping-42".into();
     assert!(rt.publish_form());
     assert!(
-        pump_until(&mut rt, 10, |rt| has_log(rt, "SEND", "mqttc/it/reply", b"pong")),
+        pump_until(&mut rt, 10, |rt| has_log(
+            rt,
+            "SEND",
+            "mqttc/it/reply",
+            b"pong"
+        )),
         "auto reply was not sent"
     );
     assert!(
-        pump_until(&mut rt, 10, |rt| has_log(rt, "RECV", "mqttc/it/hello", b"ping-42")),
+        pump_until(&mut rt, 10, |rt| has_log(
+            rt,
+            "RECV",
+            "mqttc/it/hello",
+            b"ping-42"
+        )),
         "ping payload was not delivered"
     );
 
@@ -148,7 +174,10 @@ fn v311_roundtrip_preset_and_auto_reply() {
 fn overlapping_subscriptions_log_one_recv() {
     let port = 21909;
     let _broker = start_broker(port);
-    assert!(wait_for_port(port, Duration::from_secs(10)), "broker did not listen");
+    assert!(
+        wait_for_port(port, Duration::from_secs(10)),
+        "broker did not listen"
+    );
 
     let mut rt = app(port, "3.1.1");
     // A second filter that also matches mqttc/it/hello, at a different QoS.
@@ -160,11 +189,19 @@ fn overlapping_subscriptions_log_one_recv() {
             ..SubscriptionConfig::default()
         });
     assert!(rt.connect());
-    assert!(pump_until(&mut rt, 10, connected), "never reached Connected");
+    assert!(
+        pump_until(&mut rt, 10, connected),
+        "never reached Connected"
+    );
 
     assert!(rt.publish_form(), "publish failed");
     assert!(
-        pump_until(&mut rt, 10, |rt| has_log(rt, "RECV", "mqttc/it/hello", b"hello")),
+        pump_until(&mut rt, 10, |rt| has_log(
+            rt,
+            "RECV",
+            "mqttc/it/hello",
+            b"hello"
+        )),
         "hello was not delivered"
     );
     // Let the broker's second copy arrive and drain it.
@@ -186,15 +223,26 @@ fn overlapping_subscriptions_log_one_recv() {
 #[test]
 fn v5_connect_publish_receive() {
     let broker = start_broker_dual(21902, 21903);
-    assert!(wait_for_port(21903, Duration::from_secs(10)), "v5 listener missing");
+    assert!(
+        wait_for_port(21903, Duration::from_secs(10)),
+        "v5 listener missing"
+    );
 
     let mut rt = app(21903, "5.0");
     assert!(rt.connect());
-    assert!(pump_until(&mut rt, 10, connected), "MQTT 5.0 never connected");
+    assert!(
+        pump_until(&mut rt, 10, connected),
+        "MQTT 5.0 never connected"
+    );
 
     assert!(rt.publish_form());
     assert!(
-        pump_until(&mut rt, 10, |rt| has_log(rt, "RECV", "mqttc/it/hello", b"hello")),
+        pump_until(&mut rt, 10, |rt| has_log(
+            rt,
+            "RECV",
+            "mqttc/it/hello",
+            b"hello"
+        )),
         "MQTT 5.0 round trip failed"
     );
     rt.disconnect();
@@ -204,11 +252,17 @@ fn v5_connect_publish_receive() {
 #[test]
 fn v5_preset_and_reply_carry_properties() {
     let broker = start_broker_dual(21907, 21908);
-    assert!(wait_for_port(21908, Duration::from_secs(10)), "v5 listener missing");
+    assert!(
+        wait_for_port(21908, Duration::from_secs(10)),
+        "v5 listener missing"
+    );
 
     let mut rt = app(21908, "5.0");
     assert!(rt.connect());
-    assert!(pump_until(&mut rt, 10, connected), "MQTT 5.0 never connected");
+    assert!(
+        pump_until(&mut rt, 10, connected),
+        "MQTT 5.0 never connected"
+    );
 
     // Preset rows send their own user properties and expiry.
     rt.form.presets = vec![PresetRow {
@@ -265,7 +319,10 @@ fn v5_preset_and_reply_carry_properties() {
 #[test]
 fn v5_reply_follows_response_topic() {
     let broker = start_broker_dual(21910, 21911);
-    assert!(wait_for_port(21911, Duration::from_secs(10)), "v5 listener missing");
+    assert!(
+        wait_for_port(21911, Duration::from_secs(10)),
+        "v5 listener missing"
+    );
 
     let mut rt = app(21911, "5.0");
     // Fixed reply topic is a decoy: following the response topic must win.
@@ -278,7 +335,10 @@ fn v5_reply_follows_response_topic() {
         ..Default::default()
     }];
     assert!(rt.connect());
-    assert!(pump_until(&mut rt, 10, connected), "MQTT 5.0 never connected");
+    assert!(
+        pump_until(&mut rt, 10, connected),
+        "MQTT 5.0 never connected"
+    );
 
     // A separate MQTT 5 client sends a request carrying Response Topic and
     // Correlation Data; the reply must land on the response topic and echo
@@ -364,11 +424,17 @@ fn log_buffer_caps_at_200() {
 fn timed_publish_sends_and_stops() {
     let port = 21905;
     let _broker = start_broker(port);
-    assert!(wait_for_port(port, Duration::from_secs(10)), "broker did not listen");
+    assert!(
+        wait_for_port(port, Duration::from_secs(10)),
+        "broker did not listen"
+    );
 
     let mut rt = app(port, "3.1.1");
     assert!(rt.connect());
-    assert!(pump_until(&mut rt, 10, connected), "never reached Connected");
+    assert!(
+        pump_until(&mut rt, 10, connected),
+        "never reached Connected"
+    );
 
     rt.form.pub_topic = "mqttc/it/timed".into();
     rt.form.pub_payload = "tick".into();
@@ -386,7 +452,10 @@ fn timed_publish_sends_and_stops() {
             .expect("first timed send missing");
         assert!(first_send > 0, "first timed send has no preceding row");
         let start_row = &logs[first_send - 1];
-        assert_eq!(start_row.kind, "SYS", "SYS start row must precede the first SEND");
+        assert_eq!(
+            start_row.kind, "SYS",
+            "SYS start row must precede the first SEND"
+        );
         let text = String::from_utf8_lossy(&start_row.payload);
         assert!(
             text.contains("定时发布") || text.contains("Timed publish"),
@@ -414,7 +483,10 @@ fn timed_publish_sends_and_stops() {
 fn reconnect_after_disconnect() {
     let port = 21906;
     let _broker = start_broker(port);
-    assert!(wait_for_port(port, Duration::from_secs(10)), "broker did not listen");
+    assert!(
+        wait_for_port(port, Duration::from_secs(10)),
+        "broker did not listen"
+    );
 
     let mut rt = app(port, "3.1.1");
     assert!(rt.connect());

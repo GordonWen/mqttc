@@ -47,7 +47,9 @@ pub fn log_matches(
     if !kind_matches(&log.kind, kind_filter) {
         return false;
     }
-    if !active_topic.is_empty() && log.is_payload_kind() && !topic_matches_filter(&log.topic, active_topic)
+    if !active_topic.is_empty()
+        && log.is_payload_kind()
+        && !topic_matches_filter(&log.topic, active_topic)
     {
         return false;
     }

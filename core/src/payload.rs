@@ -177,7 +177,9 @@ mod tests {
     fn json_payload_is_validated() {
         assert!(encode_payload("{\"a\":1}", PayloadFormat::Json).is_ok());
         assert!(encode_payload("{oops", PayloadFormat::Json).is_err());
-        assert!(encode_payload("   ", PayloadFormat::Json).unwrap().is_empty());
+        assert!(encode_payload("   ", PayloadFormat::Json)
+            .unwrap()
+            .is_empty());
     }
 
     #[test]

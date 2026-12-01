@@ -345,7 +345,9 @@ impl FormState {
         cfg.client_id = self.client_id.clone();
         cfg.username = self.username.clone();
         cfg.password = self.password.clone();
-        cfg.protocol = ProtocolVersion::from_index(self.protocol).to_key().to_string();
+        cfg.protocol = ProtocolVersion::from_index(self.protocol)
+            .to_key()
+            .to_string();
         cfg.keep_alive = parse_u16_clamped(&self.keep_alive, 1, 65535, 60);
         cfg.clean_session = self.clean_session;
         cfg.session_expiry = parse_clamped_u32(&self.session_expiry, 0, u32::MAX);
@@ -375,7 +377,9 @@ impl FormState {
         cfg.pub_payload = self.pub_payload.clone();
         cfg.pub_qos = self.pub_qos.clamp(0, 2) as u8;
         cfg.pub_retain = self.pub_retain;
-        cfg.pub_format = PayloadFormat::from_index(self.pub_format).to_key().to_string();
+        cfg.pub_format = PayloadFormat::from_index(self.pub_format)
+            .to_key()
+            .to_string();
         cfg.pub_props = self.pub_props.trim().to_string();
         cfg.pub_expiry = parse_interval_secs(&self.pub_expiry);
 
