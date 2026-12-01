@@ -12,9 +12,9 @@ Get the latest build from [Releases](https://github.com/GordonWen/mqttc/releases
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows 10/11 x64 | `mqttc-v1.4.0-windows-x64.zip` | Unzip and run `mqttc.exe` |
-| Linux x64 | `mqttc-v1.4.0-linux-x64.tar.gz` | Requires glibc 2.35+, libxkbcommon, Wayland or X11 |
-| macOS 11+ | `mqttc-v1.4.0-macos-universal.zip` | Universal (Apple Silicon + Intel); unsigned |
+| Windows 10/11 x64 | `mqttc-v1.4.1-windows-x64.zip` | Unzip and run `mqttc.exe` |
+| Linux x64 | `mqttc-v1.4.1-linux-x64.tar.gz` | Requires glibc 2.35+, libxkbcommon, Wayland or X11 |
+| macOS 11+ | `mqttc-v1.4.1-macos-universal.zip` | Universal (Apple Silicon + Intel); unsigned |
 
 `mqttc.json` and exported `logs/` live next to the executable. Nothing is written to the
 registry or the user profile, so the whole folder can travel on a USB stick. Passwords are

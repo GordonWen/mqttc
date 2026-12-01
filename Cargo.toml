@@ -9,7 +9,7 @@ members = [
 exclude = ["参考实现", "bench/ref-build", "archive"]
 
 [workspace.package]
-version = "1.4.0"
+version = "1.4.1"
 edition = "2021"
 license = "MIT"
 

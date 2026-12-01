@@ -14,7 +14,7 @@
 > | `baseline-slint` | the author's early Slint build v0.1.1, Slint 1.18.1, software rendering | local baseline only, not distributed |
 > | Toolchain | Rust 1.98.1 MSVC; broker `tools/test-broker` (embedded rumqttd 0.20) | — |
 >
-> iced has since been released up to v1.4.0: from v1.1.0 the log list uses windowed
+> iced has since been released up to v1.4.1: from v1.1.0 the log list uses windowed
 > rendering, and those release notes record a separate measurement of "10 msg/s streaming
 > receive dropping from ~34% of one core to under 1%" (see the
 > [v1.1.0 release notes](release-notes/v1.1.0.md)). That measurement does not use the same

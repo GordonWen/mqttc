@@ -3,7 +3,21 @@
 本文件只保留每个版本的一句话摘要；完整明细见 `docs/release-notes/` 下对应的双语发版说明，
 同一份内容也发布在 GitHub Release 上。
 
-## v1.4.0 — 2026-12-01
+## v1.4.1 — 2026-12-01
+
+内容即下面那条未发布的 v1.4.0，另加两条修复：新增的 ubuntu clippy 门禁首次实跑就抓出两条
+只存在于 `#[cfg(not(windows))]` 分支的告警——`boot()` 里只被 Windows 圆角调用消费的闭包
+参数、非 Windows 最大化路径上多包的一层冗余闭包，`release.yml` 的兜底 job 因此失败、
+Release 被跳过。本机 Windows clippy 编译不到这两段，补装 Linux target 也过不去（`ring` 的
+build script 需要 `x86_64-linux-gnu-gcc`），只能由 CI 判定；修完双 runner 全绿后以 v1.4.1
+发布。`RELEASING.md` 同步记下本机门禁覆盖不到非 Windows 分支这个盲区。
+
+详见 [发版说明](docs/release-notes/v1.4.1.md)。
+
+## v1.4.0 — 2026-12-01（未发布）
+
+tag 已推送但从未发布：CI 的 ubuntu clippy 门禁未通过，发布 job 被跳过，没有 Release 也没有
+任何公开资产。内容随 v1.4.1 一并发布。
 
 仓库整理与工程质量版本。用户可见的三项：修掉发送确认可能永久停在「排队中」的问题
 （rumqttc 收下发布只代表入队，超过 15 秒仍拿不到 packet id 的行现在标记超时，断链时
