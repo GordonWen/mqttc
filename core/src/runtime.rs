@@ -317,7 +317,15 @@ pub struct ConnRuntime {
     /// This session holds inbound QoS 1/2 packets until the user confirms.
     pub manual_acks: bool,
     /// SEND rows waiting for rumqttc's `Outgoing::Publish(pkid)` event.
+    ///
+    /// Positional by necessity: `OutgoingPublish` carries only the packet id, no
+    /// topic or payload to correlate on, so the n-th id belongs to the n-th row
+    /// still waiting. Rows are therefore never dropped from this queue early —
+    /// see `ack_tick`.
     pending_pub: VecDeque<u64>,
+    /// When each still-`Queued` SEND row was handed to rumqttc, so `ack_tick` can
+    /// stop reporting a packet id that never arrived.
+    queued_at: HashMap<u64, Instant>,
     /// Broker packet id → SEND row.
     pub_by_pkid: HashMap<u16, u64>,
     /// Written-at time per outgoing packet id (ack elapsed + timeout).
@@ -356,6 +364,7 @@ impl ConnRuntime {
             caps: BrokerCaps::default(),
             manual_acks: false,
             pending_pub: VecDeque::new(),
+            queued_at: HashMap::new(),
             pub_by_pkid: HashMap::new(),
             ack_at: HashMap::new(),
             incoming_by_pkid: HashMap::new(),
@@ -849,6 +858,7 @@ impl AppRuntime {
             runtime.caps = BrokerCaps::default();
             runtime.manual_acks = cfg.manual_acks;
             runtime.pending_pub.clear();
+            runtime.queued_at.clear();
             runtime.pub_by_pkid.clear();
             runtime.ack_at.clear();
             runtime.incoming_by_pkid.clear();
@@ -994,6 +1004,7 @@ impl AppRuntime {
             runtime.reconnect_attempt = 0;
             runtime.next_reconnect = None;
             runtime.pending_pub.clear();
+            runtime.queued_at.clear();
             runtime.pub_by_pkid.clear();
             runtime.ack_at.clear();
             runtime.incoming_by_pkid.clear();
@@ -1847,6 +1858,7 @@ impl AppRuntime {
             UiEvent::PublishPkid { pkid } => {
                 let runtime = self.runtime_mut(conn_id);
                 let seq = runtime.pending_pub.pop_front()?;
+                runtime.queued_at.remove(&seq);
                 let qos = runtime
                     .logs
                     .find(seq)
@@ -2204,6 +2216,7 @@ impl AppRuntime {
             ack.qos = Some(qos);
             runtime.logs.set_ack(seq, Some(ack));
             runtime.pending_pub.push_back(seq);
+            runtime.queued_at.insert(seq, Instant::now());
         }
         Some(seq)
     }
@@ -2270,10 +2283,16 @@ impl AppRuntime {
             .chain(runtime.pub_by_pkid.drain().map(|(_, seq)| seq))
             .collect();
         runtime.ack_at.clear();
+        runtime.queued_at.clear();
         for seq in pending {
             runtime.logs.with_ack(seq, |slot| {
                 if let Some(ack) = slot {
-                    if matches!(ack.state, AckState::AwaitingAck | AckState::AwaitingComp) {
+                    // `Queued` counts as lost too: its packet id never arrived, so
+                    // once the link is gone nothing can ever resolve that row.
+                    if matches!(
+                        ack.state,
+                        AckState::Queued | AckState::AwaitingAck | AckState::AwaitingComp
+                    ) {
                         ack.state = AckState::Timeout;
                     }
                 }
@@ -2287,8 +2306,33 @@ impl AppRuntime {
     fn ack_tick(&mut self) {
         let now = Instant::now();
         for runtime in self.runtimes.values_mut() {
-            if runtime.ack_at.is_empty() || runtime.status != ConnStatus::Connected {
+            if runtime.status != ConnStatus::Connected
+                || (runtime.ack_at.is_empty() && runtime.queued_at.is_empty())
+            {
                 continue;
+            }
+            // A QoS 1/2 row whose packet id never showed up: rumqttc took the
+            // request but has not written it (inflight window full, link
+            // stalled). No ack can arrive for it, so stop reporting "queued".
+            // The row stays in `pending_pub` on purpose — if the packet id does
+            // turn up later it still binds to this row and overwrites the
+            // timeout, while dropping it here would shift every later ack onto
+            // the wrong row.
+            let stale: Vec<u64> = runtime
+                .queued_at
+                .iter()
+                .filter(|(_, at)| now.duration_since(**at) >= ACK_TIMEOUT)
+                .map(|(seq, _)| *seq)
+                .collect();
+            for seq in stale {
+                runtime.queued_at.remove(&seq);
+                runtime.logs.with_ack(seq, |slot| {
+                    if let Some(ack) = slot {
+                        if matches!(ack.state, AckState::Queued) {
+                            ack.state = AckState::Timeout;
+                        }
+                    }
+                });
             }
             let due: Vec<(u16, u64, u64)> = runtime
                 .ack_at
@@ -2867,6 +2911,141 @@ mod tests {
             rt.runtime(&id).unwrap().logs.find(second).unwrap().ack.as_ref().unwrap().state,
             AckState::Timeout
         );
+    }
+
+    /// A QoS 1 SEND row, registered the way `push_send` does on a real publish.
+    fn send1(rt: &mut AppRuntime, id: &str, topic: &str) -> u64 {
+        rt.push_send(
+            id,
+            topic,
+            b"x".to_vec(),
+            LogMeta {
+                qos: Some(1),
+                ..LogMeta::default()
+            },
+        )
+        .expect("capture is running, so the row exists")
+    }
+
+    fn ack_state(rt: &AppRuntime, id: &str, seq: u64) -> AckState {
+        rt.runtime(id)
+            .unwrap()
+            .logs
+            .find(seq)
+            .and_then(|log| log.ack.as_ref())
+            .map(|ack| ack.state)
+            .expect("a QoS 1 SEND row always carries ack info")
+    }
+
+    fn ack_pkid(rt: &AppRuntime, id: &str, seq: u64) -> Option<u16> {
+        rt.runtime(id)
+            .unwrap()
+            .logs
+            .find(seq)
+            .and_then(|log| log.ack.as_ref())
+            .and_then(|ack| ack.pkid)
+    }
+
+    /// Pausing capture drops the SEND row, but the publish itself still goes out
+    /// and its packet id still arrives. Ids arrive in publish order, so the
+    /// positional queue stays aligned: the paused publish's id finds an empty
+    /// queue instead of stealing the row that was queued before the pause.
+    #[test]
+    fn publish_while_paused_does_not_steal_an_earlier_ack() {
+        let mut rt = runtime_with_conn();
+        connected(&mut rt, false, BrokerCaps::default());
+        let id = rt.active_id().unwrap();
+
+        let first = send1(&mut rt, &id, "a");
+        assert!(rt.toggle_logs_pause());
+        assert!(
+            rt.push_send(
+                &id,
+                "b",
+                b"y".to_vec(),
+                LogMeta {
+                    qos: Some(1),
+                    ..LogMeta::default()
+                },
+            )
+            .is_none(),
+            "paused capture drops the SEND row"
+        );
+
+        rt.handle_mqtt_event(&id, UiEvent::PublishPkid { pkid: 11 });
+        rt.handle_mqtt_event(&id, UiEvent::PublishPkid { pkid: 12 });
+
+        assert_eq!(ack_pkid(&rt, &id, first), Some(11));
+        assert_eq!(ack_state(&rt, &id, first), AckState::AwaitingAck);
+    }
+
+    /// rumqttc accepts a publish as soon as it is queued, so a row can end up
+    /// waiting for a packet id that never comes (inflight window full, or a link
+    /// that stalled without reporting a Disconnect). Before the row aged out it
+    /// stayed "queued" forever: `ack_at` is only written once the id arrives, and
+    /// `mark_acks_lost` only resolved rows past that point.
+    #[test]
+    fn queued_send_without_a_packet_id_times_out() {
+        let mut rt = runtime_with_conn();
+        connected(&mut rt, false, BrokerCaps::default());
+        let id = rt.active_id().unwrap();
+        let stuck = send1(&mut rt, &id, "a");
+        let fresh = send1(&mut rt, &id, "b");
+        assert_eq!(ack_state(&rt, &id, stuck), AckState::Queued);
+
+        rt.ack_tick();
+        assert_eq!(
+            ack_state(&rt, &id, stuck),
+            AckState::Queued,
+            "a row inside the deadline is left alone"
+        );
+
+        rt.runtime_mut(&id)
+            .queued_at
+            .insert(stuck, Instant::now() - ACK_TIMEOUT);
+        rt.ack_tick();
+        assert_eq!(ack_state(&rt, &id, stuck), AckState::Timeout);
+        assert_eq!(ack_state(&rt, &id, fresh), AckState::Queued);
+    }
+
+    /// That timeout must not desynchronise the positional queue: a packet id that
+    /// is merely late still belongs to the row that timed out.
+    #[test]
+    fn late_packet_id_still_binds_after_a_queued_timeout() {
+        let mut rt = runtime_with_conn();
+        connected(&mut rt, false, BrokerCaps::default());
+        let id = rt.active_id().unwrap();
+        let first = send1(&mut rt, &id, "a");
+        let second = send1(&mut rt, &id, "b");
+
+        rt.runtime_mut(&id)
+            .queued_at
+            .insert(first, Instant::now() - ACK_TIMEOUT);
+        rt.ack_tick();
+        assert_eq!(ack_state(&rt, &id, first), AckState::Timeout);
+
+        rt.handle_mqtt_event(&id, UiEvent::PublishPkid { pkid: 21 });
+        rt.handle_mqtt_event(&id, UiEvent::PublishPkid { pkid: 22 });
+        assert_eq!(ack_pkid(&rt, &id, first), Some(21));
+        assert_eq!(
+            ack_state(&rt, &id, first),
+            AckState::AwaitingAck,
+            "a late id clears the timeout it walked into"
+        );
+        assert_eq!(ack_pkid(&rt, &id, second), Some(22));
+    }
+
+    /// Dropping the link resolves the rows still waiting for a packet id too;
+    /// after a disconnect nothing can ever ack them.
+    #[test]
+    fn disconnect_resolves_a_row_that_never_got_a_packet_id() {
+        let mut rt = runtime_with_conn();
+        connected(&mut rt, false, BrokerCaps::default());
+        let id = rt.active_id().unwrap();
+        let stuck = send1(&mut rt, &id, "a");
+
+        rt.mark_acks_lost(&id);
+        assert_eq!(ack_state(&rt, &id, stuck), AckState::Timeout);
     }
 
     #[test]

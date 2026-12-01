@@ -15,6 +15,12 @@
   不再存只写字段），`apply_prefs()` / `push_log_meta()` 收回私有，`EventSink` 的方法改为
   crate 内可见（sink 只能由创建它的 `AppRuntime` 拿到）；顺带清掉 `runtime.rs` 的 3 条
   clippy 告警，iced 的最小窗口尺寸不再在 `main.rs` 里写死第二份
+- 发送确认不再卡在「排队中」：rumqttc 收下发布请求只代表入队，报文可能因 inflight 窗口占满或
+  链路停滞而始终没写出，此前这种行永远停在 `Queued`（`ack_at` 只在收到 packet id 时才写，
+  `mark_acks_lost` 又只处理已拿到 id 的行）。现在 `ack_tick` 对超过 15 秒仍无 packet id 的行
+  标记 `Timeout`，断链时同样把 `Queued` 归入结果未知；行仍留在匹配队列里，迟到的 id 还能绑回
+  自己那一行。同时把 `docs/PROTOCOL.md` 里「FIFO 匹配可避免挂错行」的说法改成准确表述
+  （`Outgoing::Publish` 只带 packet id，没有关联键，只能按位置匹配），并补 4 个回归测试
 - 文档口径统一：README / ARCHITECTURE / PARITY / BENCHMARK 标明归档状态与数据采集版本，
   去掉写死的测试数量与体积数字；发布流程改成可执行清单，历史性的仓库重建操作移入附录
 - 构建与发布流水线整理：工具链统一跟随 stable（去掉 CI 里会被 `rust-toolchain.toml`

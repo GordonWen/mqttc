@@ -64,18 +64,23 @@ CONNACK: 新会话 · 最大 QoS 2 · 最大报文 1048576 B · 接收上限 20
 
 | 状态 | 含义 |
 |---|---|
-| 排队中 `Queued` | 已交给 rumqttc，尚未写出（QoS 0 不进入此状态） |
+| 排队中 `Queued` | 已交给 rumqttc，尚未写出（QoS 0 不进入此状态）；15 秒内仍等不到 packet id 则按 `Timeout` 显示 |
 | 已发出 `Sent` | QoS 0 已写出；QoS 1/2 通常很快进入 `AwaitingAck` |
 | 等待确认 `AwaitingAck` | QoS 1 等 PUBACK，QoS 2 等 PUBREC |
 | 等待 PUBCOMP `AwaitingComp` | QoS 2 已收到 PUBREC，rumqttc 自动发出 PUBREL |
 | 已确认 `Acked` | PUBACK / PUBCOMP 成功；记录从发出到确认的毫秒数 |
 | 确认失败 `Rejected` | Broker 返回失败原因（5.0 reason code 或连接错误） |
-| 结果未知 `Timeout` | 15 秒内没有确认，或链路在确认前断开；mqttc 不自动重发 |
+| 结果未知 `Timeout` | 15 秒内没有确认（含始终没等到 packet id），或链路在确认前断开；mqttc 不自动重发 |
 
 实现要点：
 
-- SEND 行与 packet id 的对应来自 rumqttc 的 `Outgoing::Publish(pkid)`（报文真正写出时触发），
-  用先进先出队列匹配，避免把并发发布的确认挂错行。
+- SEND 行与 packet id 的对应来自 rumqttc 的 `Outgoing::Publish(pkid)`（报文真正写出时触发）。
+  这个事件只带 packet id，不带 topic / payload，没有可用于对齐的关联键，所以只能按位置匹配：
+  第 n 个 packet id 归给第 n 条仍在等 id 的行。事件按发布顺序到达时匹配是准确的——暂停采集期间
+  发出的消息不会占用队列位置（回归测试
+  `publish_while_paused_does_not_steal_an_earlier_ack`）。若某个 packet id 始终不到达，该行 15 秒后
+  显示 `Timeout`，但仍留在队列里：这样迟到的 id 还能绑回它自己那一行，代价是此后每个 id 都会错位
+  一格，直到断开或重连清空队列。
 - 5.0 的 PUBACK / PUBREC 只有 `Success` 与 `NoMatchingSubscribers` 计为成功；
   其余 reason code 显示为 `Rejected` 并附原因。3.1.1 没有失败 reason code。
 - QoS 2 的 PUBREL / PUBCOMP 由 rumqttc 自动完成，mqttc 只观察时序。
@@ -125,8 +130,8 @@ CONNACK: 新会话 · 最大 QoS 2 · 最大报文 1048576 B · 接收上限 20
 cargo test -p mqttc-core --test fault_injection
 ```
 
-15 秒真实超时不放在集成测试里等待，由 `core/src/runtime.rs` 的单元测试直接拨快
-`ack_at` 验证；集成测试覆盖链路断开（`disconnect` → `Timeout`）的真实路径。
+15 秒真实超时不放在集成测试里等待，由 `core/src/runtime.rs` 的单元测试直接把 `ack_at` /
+`queued_at` 拨到过去验证；集成测试覆盖链路断开（`disconnect` → `Timeout`）的真实路径。
 
 ## 7. 本地测试 Broker 的已知限制
 

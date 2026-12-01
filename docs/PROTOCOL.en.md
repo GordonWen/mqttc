@@ -67,19 +67,25 @@ Every QoS 1/2 `SEND` row carries an `AckInfo` that is updated in place — no ex
 
 | State | Meaning |
 |---|---|
-| `Queued` | Handed to rumqttc but not written yet (QoS 0 never enters this state) |
+| `Queued` | Handed to rumqttc but not written yet (QoS 0 never enters this state); if no packet id shows up within 15 s it is reported as `Timeout` |
 | `Sent` | QoS 0 written; QoS 1/2 usually move on to `AwaitingAck` quickly |
 | `AwaitingAck` | QoS 1 waiting for PUBACK, QoS 2 waiting for PUBREC |
 | `AwaitingComp` | QoS 2 got PUBREC; rumqttc sent PUBREL automatically |
 | `Acked` | PUBACK / PUBCOMP succeeded; records the elapsed milliseconds |
 | `Rejected` | Broker returned a failure reason (5.0 reason code or link error) |
-| `Timeout` | No ack within 15 s, or the link dropped first; mqttc never retransmits |
+| `Timeout` | No ack within 15 s (including a packet id that never arrived), or the link dropped first; mqttc never retransmits |
 
 Implementation notes:
 
-- SEND rows are matched to packet ids from rumqttc's `Outgoing::Publish(pkid)` (emitted
-  when the packet is actually written) through a FIFO, so concurrent publishes cannot
-  attach an ack to the wrong row.
+- SEND rows are matched to packet ids from rumqttc's `Outgoing::Publish(pkid)` (emitted when the
+  packet is actually written). That event carries only the packet id — no topic or payload — so
+  there is no correlation key to align on and the match is positional: the n-th id goes to the n-th
+  row still waiting for one. It is exact while ids arrive in publish order; a message published
+  while capture is paused takes no slot in the queue (regression test
+  `publish_while_paused_does_not_steal_an_earlier_ack`). If an id never arrives at all, that row is
+  shown as `Timeout` after 15 s but stays in the queue, so a late id still binds to its own row; the
+  trade-off is that every later id is then off by one until a disconnect or reconnect clears the
+  queue.
 - For 5.0 only `Success` and `NoMatchingSubscribers` count as success on PUBACK / PUBREC;
   every other reason code shows as `Rejected` with the reason. 3.1.1 has no failure codes.
 - QoS 2 PUBREL / PUBCOMP is driven by rumqttc; mqttc only observes the sequence.
@@ -132,9 +138,9 @@ Run them with:
 cargo test -p mqttc-core --test fault_injection
 ```
 
-The real 15 s timeout is not waited out in integration tests; a unit test in
-`core/src/runtime.rs` backdates `ack_at` instead. The integration tests cover the genuine
-link-loss path (`disconnect` → `Timeout`).
+The real 15 s timeout is not waited out in integration tests; unit tests in
+`core/src/runtime.rs` backdate `ack_at` / `queued_at` instead. The integration tests cover the
+genuine link-loss path (`disconnect` → `Timeout`).
 
 ## 7. Known limitation of the local test broker
 
