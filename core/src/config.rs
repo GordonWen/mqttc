@@ -341,7 +341,7 @@ pub fn normalize_auto_reply_echo(value: &str) -> &'static str {
 }
 
 /// Fill empty format / clamp QoS. Length is left as-is.
-pub fn ensure_auto_reply_rules(rules: &mut Vec<AutoReplyRule>) {
+pub fn ensure_auto_reply_rules(rules: &mut [AutoReplyRule]) {
     for rule in rules.iter_mut() {
         if rule.format.is_empty() {
             rule.format = default_payload_format();
@@ -353,7 +353,7 @@ pub fn ensure_auto_reply_rules(rules: &mut Vec<AutoReplyRule>) {
 }
 
 /// Fill missing format and clamp QoS. Length is left as-is.
-pub fn ensure_publish_presets(presets: &mut Vec<PublishPreset>) {
+pub fn ensure_publish_presets(presets: &mut [PublishPreset]) {
     for preset in presets.iter_mut() {
         if preset.format.is_empty() {
             preset.format = default_payload_format();
