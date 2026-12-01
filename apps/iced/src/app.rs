@@ -36,7 +36,7 @@ use crate::style::{rgb, ButtonKind, Colors};
 #[cfg(windows)]
 use crate::win32;
 
-type El<'a> = iced::Element<'a, Msg>;
+pub(crate) type El<'a> = iced::Element<'a, Msg>;
 
 /// Sidebar width in logical pixels. Collapsing the sidebar shrinks the window
 /// by the same amount so the page keeps its width instead of being stretched.
@@ -390,7 +390,7 @@ pub enum SessionTab {
 /// A pick-list option. Labels are built per frame so switching language
 /// re-localizes every dropdown instead of freezing the startup strings.
 #[derive(Clone, PartialEq, Eq)]
-struct Opt {
+pub(crate) struct Opt {
     value: i32,
     label: String,
 }
@@ -408,11 +408,11 @@ fn opt(value: i32, label: impl Into<String>) -> Opt {
     }
 }
 
-fn qos_opts() -> Vec<Opt> {
+pub(crate) fn qos_opts() -> Vec<Opt> {
     vec![opt(0, "QoS 0"), opt(1, "QoS 1"), opt(2, "QoS 2")]
 }
 
-fn format_opts() -> Vec<Opt> {
+pub(crate) fn format_opts() -> Vec<Opt> {
     PayloadFormat::ALL
         .iter()
         .map(|f| {
@@ -556,7 +556,7 @@ fn kind_opts() -> Vec<Opt> {
     ]
 }
 
-fn echo_opts() -> Vec<Opt> {
+pub(crate) fn echo_opts() -> Vec<Opt> {
     vec![
         opt(0, t("显示", "Show")),
         opt(1, t("隐藏", "Hide")),
@@ -573,7 +573,7 @@ fn log_limit_opts() -> Vec<Opt> {
     ]
 }
 
-fn pick<'a, F>(c: &Colors, options: &[Opt], current: i32, on: F) -> El<'a>
+pub(crate) fn pick<'a, F>(c: &Colors, options: &[Opt], current: i32, on: F) -> El<'a>
 where
     F: Fn(i32) -> Msg + 'a,
 {
@@ -614,7 +614,7 @@ struct EnterUndo {
 }
 
 pub struct App {
-    rt: AppRuntime,
+    pub(crate) rt: AppRuntime,
     page: i32,
     session_tab: SessionTab,
     editor: text_editor::Content,
@@ -2002,14 +2002,14 @@ impl App {
             .into()
     }
 
-    fn section(&self, c: &Colors, title: &str) -> El<'static> {
+    pub(crate) fn section(&self, c: &Colors, title: &str) -> El<'static> {
         text(title.to_string())
             .size(fs(12.0))
             .color(c.text_muted)
             .into()
     }
 
-    fn hint(&self, c: &Colors, text_value: String) -> El<'static> {
+    pub(crate) fn hint(&self, c: &Colors, text_value: String) -> El<'static> {
         text(text_value).size(fs(11.0)).color(c.text_faint).into()
     }
 
@@ -2613,143 +2613,6 @@ impl App {
             }))
             .on_press(Msg::SessionTab(tab))
             .into()
-    }
-
-    fn subs_panel(&self, c: &Colors) -> El<'_> {
-        let connected = self.rt.status() == ConnStatus::Connected;
-        let active = self.rt.active_sub_topic();
-        let subs = self.rt.subscriptions();
-
-        let mut list = column![].spacing(3);
-        for (index, sub) in subs.iter().enumerate() {
-            let selected = !active.is_empty() && active == sub.topic;
-            let label = text(sub.topic.as_str()).size(fs(13.0)).color(if selected {
-                c.text_primary
-            } else {
-                c.text_body
-            });
-            let pick = button(label)
-                .width(Length::Fill)
-                .padding([7, 8])
-                .style(c.button_kind(if selected {
-                    ButtonKind::Selected
-                } else {
-                    ButtonKind::Ghost
-                }))
-                .on_press(Msg::ToggleSub(sub.topic.clone()));
-            let qos = text(format!("QoS {}", sub.qos))
-                .size(fs(11.0))
-                .color(c.text_faint);
-            let nl = button(text("NL").size(fs(10.0)))
-                .padding([2, 6])
-                .style(c.button_kind(if sub.no_local {
-                    ButtonKind::Selected
-                } else {
-                    ButtonKind::Ghost
-                }))
-                .on_press(Msg::FlipSubOption(index, true));
-            let rap = button(text("RAP").size(fs(10.0)))
-                .padding([2, 6])
-                .style(c.button_kind(if sub.retain_as_published {
-                    ButtonKind::Selected
-                } else {
-                    ButtonKind::Ghost
-                }))
-                .on_press(Msg::FlipSubOption(index, false));
-            let del = button(text("×").size(fs(14.0)))
-                .padding([4, 8])
-                .style(c.danger_button())
-                .on_press(Msg::Unsubscribe(index));
-            list = list.push(
-                row![pick, qos, nl, rap, del]
-                    .spacing(6)
-                    .align_y(Alignment::Center),
-            );
-        }
-        if subs.is_empty() {
-            list = list.push(self.hint(c, t("尚未订阅", "No subscriptions yet")));
-        }
-
-        let subscribe = button(text(t("订阅", "Subscribe")).size(fs(12.0)))
-            .padding([6, 16])
-            .style(c.primary_button())
-            .on_press_maybe(connected.then_some(Msg::Subscribe));
-
-        let status_hint = if connected {
-            t(
-                "点击订阅条目按 Topic 筛选日志",
-                "Click a subscription to filter logs by topic",
-            )
-        } else {
-            t("未连接，连接后即可订阅", "Connect first to subscribe")
-        };
-
-        container(
-            column![
-                row![
-                    self.section(c, &t("订阅", "Subscriptions")),
-                    text(subs.len().to_string())
-                        .size(fs(11.0))
-                        .color(c.text_faint),
-                    Space::new().width(Length::Fill),
-                    self.hint(c, status_hint),
-                ]
-                .spacing(8)
-                .align_y(Alignment::Center),
-                row![
-                    text_input("mqttc/mvp/#", &self.rt.form.sub_topic)
-                        .size(fs(13.0))
-                        .padding([7, 9])
-                        .width(Length::Fill)
-                        .style(c.input_style())
-                        .on_input(|v| Msg::Field(Field::SubTopic, v)),
-                    pick(c, &qos_opts(), self.rt.form.sub_qos, |v| Msg::Num(
-                        Num::SubQos,
-                        v
-                    )),
-                    subscribe,
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-                row![
-                    checkbox(self.rt.form.sub_no_local)
-                        .label("No Local")
-                        .size(fs(14.0))
-                        .text_size(fs(11.0))
-                        .style(c.checkbox_style())
-                        .on_toggle(|v| Msg::Flag(Flag::SubNoLocal, v)),
-                    checkbox(self.rt.form.sub_retain_as_published)
-                        .label(t("保留发布标志", "Retain as published"))
-                        .size(fs(14.0))
-                        .text_size(fs(11.0))
-                        .style(c.checkbox_style())
-                        .on_toggle(|v| Msg::Flag(Flag::SubRap, v)),
-                    self.hint(
-                        c,
-                        t(
-                            "仅 MQTT 5 生效；3.1.1 会忽略。列表中 NL / RAP 可随时切换",
-                            "MQTT 5 only (ignored on 3.1.1); toggle NL / RAP on any saved row"
-                        ),
-                    ),
-                ]
-                .spacing(12)
-                .align_y(Alignment::Center),
-                scrollable(list).height(Length::Fill),
-                self.hint(
-                    c,
-                    t(
-                        "点击条目会筛选日志，× 取消订阅",
-                        "Click a row to filter logs; × unsubscribes"
-                    )
-                ),
-            ]
-            .spacing(10)
-            .height(Length::Fill),
-        )
-        .padding(12)
-        .height(Length::Fill)
-        .style(c.inset())
-        .into()
     }
 
     fn logs_card(&self, c: &Colors) -> El<'_> {
@@ -3824,414 +3687,6 @@ impl App {
             .height(Length::Fill)
             .into()
     }
-
-    fn page_rules(&self, c: &Colors) -> El<'_> {
-        let mut list = column![].spacing(8);
-        let hits = self.rt.active_rule_hits();
-        let total = self.rt.form.rules.len();
-        // Publish properties exist only on 5.0; hide the whole line on 3.1.1.
-        let v5 = self.rt.form.protocol == 1;
-        for (index, rule) in self.rt.form.rules.iter().enumerate() {
-            let hit_count = hits.get(index).copied().unwrap_or(0);
-            let mut card_body = column![
-                row![
-                    checkbox(rule.enabled)
-                        .label(t("启用", "Enabled"))
-                        .size(fs(15.0))
-                        .text_size(fs(12.0))
-                        .style(c.checkbox_style())
-                        .on_toggle(move |v| Msg::RuleEnabled(index, v)),
-                    text(t("匹配 Topic", "Match topic"))
-                        .size(fs(11.0))
-                        .color(c.text_faint),
-                    text_input("mqttc/in/#", &rule.match_topic)
-                        .size(fs(13.0))
-                        .padding([5, 7])
-                        .width(Length::Fill)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::RuleText(index, RuleTextField::MatchTopic, v)),
-                    text(t("间隔 s", "Every s"))
-                        .size(fs(10.0))
-                        .color(c.text_faint),
-                    text_input("0", &rule.min_interval_secs)
-                        .size(fs(12.0))
-                        .padding([4, 6])
-                        .width(56)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::RuleInterval(index, v)),
-                    text(t(
-                        &format!("命中 {hit_count}"),
-                        &format!("{hit_count} hits"),
-                    ))
-                    .size(fs(10.0))
-                    .color(c.text_faint),
-                    reorder_controls(
-                        c,
-                        index,
-                        total,
-                        Msg::MoveRuleTo(index, 0),
-                        Msg::MoveRule(index, -1),
-                        Msg::MoveRule(index, 1),
-                        Msg::MoveRuleTo(index, total.saturating_sub(1)),
-                    ),
-                    button(text("×").size(fs(13.0)))
-                        .padding([3, 7])
-                        .style(c.danger_button())
-                        .on_press(Msg::DelRule(index)),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-                row![
-                    text(t("包含文本", "Contains"))
-                        .size(fs(11.0))
-                        .color(c.text_faint),
-                    text_input("", &rule.payload_contains)
-                        .size(fs(13.0))
-                        .padding([5, 7])
-                        .width(Length::Fill)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::RuleText(index, RuleTextField::Contains, v)),
-                    text(t("回复 Topic", "Reply topic"))
-                        .size(fs(11.0))
-                        .color(c.text_faint),
-                    text_input("", &rule.reply_topic)
-                        .size(fs(13.0))
-                        .padding([5, 7])
-                        .width(Length::Fill)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyTopic, v)),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-                row![
-                    text(t("回复内容", "Reply payload"))
-                        .size(fs(11.0))
-                        .color(c.text_faint),
-                    text_input("", &rule.reply_payload)
-                        .size(fs(13.0))
-                        .padding([5, 7])
-                        .width(Length::Fill)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyPayload, v)),
-                    pick(c, &qos_opts(), rule.qos, move |v| Msg::RuleNum(index, v)),
-                    checkbox(rule.retain)
-                        .label("Retain")
-                        .size(fs(15.0))
-                        .text_size(fs(12.0))
-                        .style(c.checkbox_style())
-                        .on_toggle(move |v| Msg::RuleRetain(index, v)),
-                    pick(c, &format_opts(), rule.format, move |v| Msg::RuleFormat(
-                        index, v
-                    )),
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-            ]
-            .spacing(6);
-            if v5 {
-                card_body = card_body.push(
-                    row![
-                        text(t("用户属性", "User props"))
-                            .size(fs(11.0))
-                            .color(c.text_faint),
-                        text_input("k=v;k2=v2", &rule.props)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::RuleText(index, RuleTextField::Props, v)),
-                        text(t("过期 (s)", "Expiry (s)"))
-                            .size(fs(11.0))
-                            .color(c.text_faint),
-                        text_input("0", &rule.expiry)
-                            .size(fs(12.0))
-                            .padding([4, 6])
-                            .width(70)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::RuleText(index, RuleTextField::Expiry, v)),
-                        tooltip(
-                            checkbox(rule.reply_to_response_topic)
-                                .label(t("跟随响应 Topic", "Follow response topic"))
-                                .size(fs(15.0))
-                                .text_size(fs(12.0))
-                                .style(c.checkbox_style())
-                                .on_toggle(move |v| Msg::RuleResponseTopic(index, v)),
-                            container(
-                                text(t(
-                                    "请求带 Response Topic 时回复到该 Topic，并原样回传 Correlation Data；否则用上面的回复 Topic",
-                                    "Reply to the request's Response Topic and echo its Correlation Data when present; otherwise use the reply topic above"
-                                ))
-                                .size(fs(11.0))
-                                .color(c.text_primary),
-                            )
-                            .padding([4, 7])
-                            .style(c.inset()),
-                            tooltip::Position::Top,
-                        )
-                        .delay(Duration::from_millis(300)),
-                        self.hint(c, t("仅 MQTT 5", "MQTT 5 only")),
-                    ]
-                    .spacing(6)
-                    .align_y(Alignment::Center),
-                );
-            }
-            let card = container(card_body).padding(10).style(c.inset());
-            list = list.push(card);
-        }
-        if self.rt.form.rules.is_empty() {
-            list = list.push(self.hint(
-                c,
-                t("尚无规则，点击右上角新增", "No rules yet — use Add rule"),
-            ));
-        }
-
-        scrollable(
-            column![
-                row![
-                    self.section(c, &t("自动回复", "Auto reply")),
-                    Space::new().width(Length::Fill),
-                    text(t("自身回投", "Own echo")).size(fs(11.0)).color(c.text_faint),
-                    pick(c, &echo_opts(), self.rt.form.auto_reply_echo, |v| {
-                        Msg::Num(Num::Echo, v)
-                    }),
-                    button(text(t("重置计数", "Reset hits")).size(fs(11.0)))
-                        .padding([5, 9])
-                        .style(c.ghost_button())
-                        .on_press(Msg::ResetRuleStats),
-                    button(text(t("新增规则", "Add rule")).size(fs(12.0)))
-                        .padding([5, 10])
-                        .style(c.primary_button())
-                        .on_press(Msg::AddRule),
-                ]
-                .spacing(8)
-                .align_y(Alignment::Center),
-                list,
-                self.hint(
-                    c,
-                    t(
-                        "按顺序匹配，首条可回复的规则生效；间隔秒数内同一规则不会重复回复，四个箭头可逐位移动或置顶/置底",
-                        "Rules run in order; a rule inside its interval is skipped so later rules can answer. The four arrows step or jump to either end",
-                    )
-                ),
-            ]
-            .spacing(10)
-            .padding(0),
-        )
-        .height(Length::Fill)
-        .into()
-    }
-
-    fn page_presets(&self, c: &Colors) -> El<'_> {
-        let mut list = column![].spacing(8);
-        let count = self.rt.form.presets.len();
-        // Publish properties exist only on 5.0; hide the whole line on 3.1.1.
-        let v5 = self.rt.form.protocol == 1;
-        for (index, preset) in self.rt.form.presets.iter().enumerate() {
-            let mut card_body = column![
-                row![
-                    text_input(l("名称", "Name"), &preset.name)
-                        .size(fs(13.0))
-                        .padding([5, 7])
-                        .width(140)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::PresetText(index, PresetTextField::Name, v)),
-                    text_input("mqttc/mvp/hello", &preset.topic)
-                        .size(fs(13.0))
-                        .padding([5, 7])
-                        .width(Length::Fill)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::PresetText(index, PresetTextField::Topic, v)),
-                    pick(c, &qos_opts(), preset.qos, move |v| Msg::PresetNum(
-                        index, v
-                    )),
-                    checkbox(preset.retain)
-                        .label("Retain")
-                        .size(fs(15.0))
-                        .text_size(fs(12.0))
-                        .style(c.checkbox_style())
-                        .on_toggle(move |v| Msg::PresetRetain(index, v)),
-                    pick(
-                        c,
-                        &format_opts(),
-                        preset.format,
-                        move |v| Msg::PresetFormat(index, v)
-                    ),
-                    reorder_controls(
-                        c,
-                        index,
-                        count,
-                        Msg::PresetMoveTop(index),
-                        Msg::PresetMoveUp(index),
-                        Msg::PresetMoveDown(index),
-                        Msg::PresetMoveBottom(index),
-                    ),
-                    button(text("×").size(fs(13.0)))
-                        .padding([3, 7])
-                        .style(c.danger_button())
-                        .on_press(Msg::DelPreset(index)),
-                ]
-                .spacing(5)
-                .align_y(Alignment::Center),
-                row![
-                    text_input(l("内容", "Payload"), &preset.payload)
-                        .size(fs(13.0))
-                        .padding([5, 7])
-                        .width(Length::Fill)
-                        .style(c.input_style())
-                        .on_input(move |v| Msg::PresetText(index, PresetTextField::Payload, v)),
-                    tooltip(
-                        button(text(t("发送", "Send")).size(fs(12.0)))
-                            .padding([4, 8])
-                            .style(c.primary_button())
-                            .on_press(Msg::PublishPreset(index)),
-                        container(
-                            text(t(
-                                "立即发布该条的 Topic / 内容 / QoS / Retain",
-                                "Publish this row's topic, payload, QoS and retain now"
-                            ))
-                            .size(fs(11.0))
-                            .color(c.text_primary),
-                        )
-                        .padding([4, 7])
-                        .style(c.inset()),
-                        tooltip::Position::Top,
-                    )
-                    .delay(Duration::from_millis(300)),
-                ]
-                .spacing(5)
-                .align_y(Alignment::Center),
-            ]
-            .spacing(5);
-            if v5 {
-                card_body = card_body.push(
-                    row![
-                        text(t("用户属性", "User props"))
-                            .size(fs(11.0))
-                            .color(c.text_faint),
-                        text_input("k=v;k2=v2", &preset.props)
-                            .size(fs(13.0))
-                            .padding([5, 7])
-                            .width(Length::Fill)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::PresetText(index, PresetTextField::Props, v)),
-                        text(t("过期 (s)", "Expiry (s)"))
-                            .size(fs(11.0))
-                            .color(c.text_faint),
-                        text_input("0", &preset.expiry)
-                            .size(fs(12.0))
-                            .padding([4, 6])
-                            .width(70)
-                            .style(c.input_style())
-                            .on_input(move |v| Msg::PresetText(index, PresetTextField::Expiry, v)),
-                        self.hint(c, t("仅 MQTT 5", "MQTT 5 only")),
-                    ]
-                    .spacing(5)
-                    .align_y(Alignment::Center),
-                );
-            }
-            let card = container(card_body).padding(10).style(c.inset());
-            list = list.push(card);
-        }
-        if self.rt.form.presets.is_empty() {
-            list = list.push(self.hint(
-                c,
-                t(
-                    "尚无预设，点击右上角新增",
-                    "No presets yet — use Add preset",
-                ),
-            ));
-        }
-
-        scrollable(
-            column![
-                row![
-                    self.section(c, &t("预设列表", "Preset list")),
-                    Space::new().width(Length::Fill),
-                    button(text(t("新增预设", "Add preset")).size(fs(12.0)))
-                        .padding([5, 10])
-                        .style(c.primary_button())
-                        .on_press(Msg::AddPreset),
-                ]
-                .spacing(8)
-                .align_y(Alignment::Center),
-                list,
-                self.hint(
-                    c,
-                    t(
-                        "预设按列表顺序显示在发布框；行首四个箭头可逐位移动或直接置顶/置底",
-                        "Presets appear in list order in the publish strip; the four row arrows step or jump to either end"
-                    )
-                ),
-            ]
-            .spacing(10)
-            .padding(0),
-        )
-        .height(Length::Fill)
-        .into()
-    }
-
-    fn page_about(&self, c: &Colors) -> El<'_> {
-        let link = button(text("github.com/GordonWen/mqttc").size(fs(12.0)))
-            .padding([2, 4])
-            .style(c.link_button())
-            .on_press(Msg::OpenRepo);
-
-        container(
-            column![
-                text("MQTT Debug Client").size(fs(22.0)).color(c.text_title),
-                text(format!("v{}", env!("CARGO_PKG_VERSION")))
-                    .size(fs(12.0))
-                    .color(c.text_faint),
-                Space::new().height(8),
-                text(t(
-                    "轻量级跨平台 MQTT 调试客户端，支持 Windows、Linux 和 macOS。",
-                    "A lightweight, cross-platform MQTT debug client for Windows, Linux and macOS."
-                ))
-                .size(fs(13.0))
-                .color(c.text_body)
-                .width(Length::Fill)
-                .wrapping(Wrapping::WordOrGlyph),
-                text(t(
-                    "支持 MQTT 3.1.1 / 5.0、TLS、订阅与发布、遗嘱消息、自动回复、定时发布，以及日志筛选和导出。",
-                    "MQTT 3.1.1 / 5.0, TLS, subscribe and publish, last will, auto reply, timed publish, plus log filtering and export."
-                ))
-                .size(fs(12.0))
-                .color(c.text_muted)
-                .width(Length::Fill)
-                .wrapping(Wrapping::WordOrGlyph),
-                text(t(
-                    "设计以轻量、易用为主：单个可执行文件，无需安装，配置和日志都保存在 exe 同目录。",
-                    "Designed to stay light and simple: one executable, no installer, with config and logs stored next to it."
-                ))
-                .size(fs(12.0))
-                .color(c.text_muted)
-                .width(Length::Fill)
-                .wrapping(Wrapping::WordOrGlyph),
-                Space::new().height(8),
-                row![
-                    text("GitHub").size(fs(12.0)).color(c.text_faint),
-                    link,
-                ]
-                .spacing(6)
-                .align_y(Alignment::Center),
-                self.hint(
-                    c,
-                    t(
-                        "遇到问题或有建议，欢迎到 GitHub Issues 反馈。",
-                        "Found an issue or have an idea? Open a GitHub Issue."
-                    )
-                    .to_string(),
-                ),
-                Space::new().height(4),
-                self.hint(c, "License: MIT".to_string()),
-            ]
-            .spacing(8)
-            .padding(8),
-        )
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
-    }
 }
 
 /// Opens a link in the platform browser. Only compile-time constants are
@@ -4281,62 +3736,6 @@ fn event_message(
     None
 }
 
-/// Compact icon button for the four reorder controls at the head of a preset
-/// row. Disabled at the list boundary so nothing moves in vain.
-fn reorder_controls<'a>(
-    c: &Colors,
-    index: usize,
-    total: usize,
-    top: Msg,
-    up: Msg,
-    down: Msg,
-    bottom: Msg,
-) -> El<'a> {
-    let can_up = index > 0;
-    let can_down = index + 1 < total;
-    row![
-        reorder_text_button(c, "↑↑", can_up, ("移动到最顶", "Move to top"), top),
-        reorder_text_button(c, "↑", can_up, ("上移一位", "Move up"), up),
-        reorder_text_button(c, "↓", can_down, ("下移一位", "Move down"), down),
-        reorder_text_button(c, "↓↓", can_down, ("移动到最低", "Move to bottom"), bottom),
-    ]
-    .spacing(2)
-    .align_y(Alignment::Center)
-    .into()
-}
-
-/// Shared ghost-button metrics so preset and rule rows line up identically.
-fn reorder_text_button<'a>(
-    c: &Colors,
-    glyph: &'static str,
-    enabled: bool,
-    tip: (&'static str, &'static str),
-    msg: Msg,
-) -> El<'a> {
-    let color = if enabled {
-        c.text_primary
-    } else {
-        c.text_faint
-    };
-    let button = button(text(glyph).size(fs(12.0)).color(color))
-        .padding([2, 5])
-        .style(c.button_kind(ButtonKind::Ghost));
-    let button = if enabled {
-        button.on_press(msg)
-    } else {
-        button
-    };
-    tooltip(
-        button,
-        container(text(t(tip.0, tip.1)).size(fs(11.0)).color(c.text_primary))
-            .padding([4, 7])
-            .style(c.inset()),
-        tooltip::Position::Top,
-    )
-    .delay(Duration::from_millis(300))
-    .into()
-}
-
 /// Display caption plus the full text when the caption had to be shortened.
 fn preset_caption(preset: &PresetRow, index: usize, max_units: usize) -> (String, Option<String>) {
     let base = if preset.name.trim().is_empty() {
@@ -4350,7 +3749,7 @@ fn preset_caption(preset: &PresetRow, index: usize, max_units: usize) -> (String
 
 /// `t()` returns an owned `String`; `text_input` placeholders must borrow a
 /// `&'static str`, so the small helper keeps both strings in the binary.
-fn l(zh: &'static str, en: &'static str) -> &'static str {
+pub(crate) fn l(zh: &'static str, en: &'static str) -> &'static str {
     if is_en() {
         en
     } else {

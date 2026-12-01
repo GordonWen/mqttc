@@ -18,6 +18,11 @@
 - iced 客户端拆分：`app.rs`（原 5261 行）里三块无状态代码外迁为独立模块——canvas 描边图标
   `icons.rs`、尺寸与文本度量 `metrics.rs`、Windows 窗口几何 `win32.rs`（仍带
   `#[cfg(windows)]`）；代码搬移与随后的 rustfmt 规范化分成两次提交，行为与测试不变
+- iced 视图层拆分：四个只读页面（订阅、自动回复、发布预设、关于）连同只被它们使用的
+  `reorder_controls` / `reorder_text_button` 迁进新的 `apps/iced/src/view/`，一页一个文件，
+  `app.rs` 再减 601 行；状态、消息处理与运行时仍留在 `app.rs`，只把跨模块要用的 `rt` 字段
+  和 `El` / `pick` / `l` / `section` / `hint` 等助手放开到 crate 内可见。搬移内容与原文逐块
+  比对一致，行为与测试不变
 - 发送确认不再卡在「排队中」：rumqttc 收下发布请求只代表入队，报文可能因 inflight 窗口占满或
   链路停滞而始终没写出，此前这种行永远停在 `Queued`（`ack_at` 只在收到 packet id 时才写，
   `mark_acks_lost` 又只处理已拿到 id 的行）。现在 `ack_tick` 对超过 15 秒仍无 packet id 的行
