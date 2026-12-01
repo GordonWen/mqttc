@@ -45,11 +45,16 @@ GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附�
    git status
    git add Cargo.toml Cargo.lock CHANGELOG.md README.md README.en.md `
      docs\release-notes\v<version>.md
-   git commit -m "release: v<version>"
-   git tag v<version>
+   git commit -m "mqttc <version>: <一句话英文摘要>"
+   git tag -a v<version> -m "mqttc <version>"
    git push origin main
    git push origin v<version>
    ```
+
+   提交主题与 tag 形态沿用 v1.0.0 以来的惯例：主题是 `mqttc <version>: <摘要>`
+   （不是 `release: v<version>`），tag 是**附注 tag**、消息为 `mqttc <version>`。
+   上面 `git add` 的文件清单只是最小集合——本次改动若还碰了 `docs/BENCHMARK.md`
+   之类的文档，一并加进来，但不要用 `git add -A`。
 
 4. `.github/workflows/release.yml` 自动构建：
 

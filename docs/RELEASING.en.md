@@ -52,11 +52,17 @@ at the end. Both were completed on 2026-11-20 and are not part of a normal relea
    git status
    git add Cargo.toml Cargo.lock CHANGELOG.md README.md README.en.md `
      docs\release-notes\v<version>.md
-   git commit -m "release: v<version>"
-   git tag v<version>
+   git commit -m "mqttc <version>: <one-line English summary>"
+   git tag -a v<version> -m "mqttc <version>"
    git push origin main
    git push origin v<version>
    ```
+
+   The subject line and the tag form follow the convention used since v1.0.0: the subject is
+   `mqttc <version>: <summary>` (not `release: v<version>`), and the tag is an **annotated**
+   tag whose message is `mqttc <version>`. The `git add` list above is only the minimum — if
+   this release also touched a doc such as `docs/BENCHMARK.md`, add that too, but still avoid
+   `git add -A`.
 
 4. `.github/workflows/release.yml` builds automatically:
 
