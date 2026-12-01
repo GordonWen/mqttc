@@ -60,7 +60,7 @@ mqttc.json ──load──▶ AppConfig ──from_config──▶ FormState �
                                                    ConnectionConfig ──save──▶ mqttc.json
 ```
 
-- 切换连接、执行动作（连接、订阅、发布、关闭）前统一 `apply_form()`，避免三份 UI 各自同步字段。
+- 切换连接、执行动作（连接、订阅、发布、关闭）前统一 `apply_form()`，避免各 UI 各自同步字段。
 - 纯文本编辑走 `mark_dirty()` + 400ms 防抖 `maybe_persist()`；动作触发立即保存。
 - 空 Client ID 在连接时自动生成 `mqttc-<millis hex>`；空名称回填 `host:port`。
 
@@ -89,7 +89,7 @@ UI 线程                                  工作线程（每连接 1 个 + 定�
   首条命中即发送并记录 `last_auto_reply`；自身回投按原始字节判定。
 - 定时发布：首 tick 立即发送，之后按间隔；断开即停止；切换连接不会中断（与早期 Slint 版一致）。
 
-## 4. 三套 UI 的接入差异
+## 4. UI 接入差异（历史对照）
 
 | | egui | Iced | GPUI |
 |---|---|---|---|
@@ -106,26 +106,28 @@ GPUI 的取舍（规则/预设编辑页只读等）在 [PARITY.md](PARITY.md) �
 
 ## 5. 体积与内存策略
 
-- 只启用必要 feature：egui 关闭 wgpu/accesskit/persistence；Iced 关闭 wgpu/image/svg/web，启用 tiny-skia；
-  网络栈仅 rumqttc + rustls。
+- 只启用必要 feature：Iced 关闭 wgpu/image/svg/web，启用 tiny-skia；网络栈仅 rumqttc + rustls。
+  归档对照构建：egui 关闭 wgpu/accesskit/persistence。
 - 不打包 CJK 字体（动辄 10–20MB），全部走系统字体回退。
 - Release profile：`opt-level=3`、thin LTO、`codegen-units=1`、`strip="symbols"`、`panic="abort"`；
-  交付对照另建 `release-size`（`opt-level="s"`、fat LTO）。GPUI 因内部 `catch_unwind` 使用
-  `release-unwind`（仅保留 unwind，其余相同）。
+  交付对照另建 `release-size`（`opt-level="s"`、fat LTO）。
+- 归档构建（历史）：GPUI 因内部 `catch_unwind` 使用 `release-unwind`（仅保留 unwind，其余相同），
+  该 profile 定义在 `archive/gpui/Cargo.toml`。
 - 不使用 `+crt-static`（反而更大，且与 TLS/插件生态冲突）；文档标注 VC 运行库前置条件。
 - 运行时：日志环缓冲默认 200 条（设置中可调至 2000，另设 16 MB 字节预算）、只存字节、可见行虚拟化 / 窗口化、配置防抖保存、无固定帧率动画。
 
 ## 6. 测试
 
 ```text
-cargo test -p mqttc-core          # 75 项：编解码、通配符、筛选、配置迁移/往返、皮肤/自定义配色、字号钳制、自动回复、表单钳制、200 上限
-cargo test -p mqttc-core --test broker_e2e        # 3 项：双协议连接、订阅、发布、断开
-cargo test -p mqttc-core --test broker_roundtrip  # 5 项 + 1 #[ignore] TLS：连接/订阅/发布/接收/自动回复/定时/重连/200 上限
-cargo test -p mqttc-iced          # 17 项：页面构建、预设折叠、大字号、删除确认等
+cargo test -p mqttc-core          # 编解码、通配符、筛选、配置迁移/往返、皮肤/自定义配色、字号钳制、自动回复、表单钳制、200 上限
+cargo test -p mqttc-core --test broker_e2e        # 双协议连接、订阅、发布、断开
+cargo test -p mqttc-core --test broker_roundtrip  # 连接/订阅/发布/接收/自动回复/定时/重连/200 上限，另含 1 个 #[ignore] TLS 用例
+cargo test -p mqttc-core --test fault_injection   # 延迟/丢失/乱序 PUBACK、重复投递、手动 ACK
+cargo test -p mqttc-iced          # 页面构建、预设折叠、大字号、删除确认等
 ```
 
 本地集成测试使用 `tools/test-broker` 的 `start_broker`（rumqttd 0.20 内嵌），不使用公网服务；
-TLS 用例需要证书，默认 `#[ignore]`。最近一次运行：70 + 3 + 5 + 15 全部通过。
+TLS 用例需要证书，默认 `#[ignore]`。具体用例数量以 `cargo test` 输出为准，本文不再重复计数。
 
 ## 7. 便携性
 

@@ -13,7 +13,7 @@ logging — and does not implement broker-side storage, routing or session recov
 
 ## 1. Connection fields per protocol version
 
-The editor only shows fields that mean something for the selected version:
+The connection page only shows fields that mean something for the selected version:
 
 | Field | 3.1.1 | 5.0 | Notes |
 |---|---|---|---|

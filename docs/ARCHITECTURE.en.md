@@ -65,8 +65,7 @@ mqttc.json ──load──▶ AppConfig ──from_config──▶ FormState �
 ```
 
 - Before switching connections or running actions (connect, subscribe, publish,
-  disconnect), `apply_form()` is called so the three UIs never synchronize fields on their
-  own.
+  disconnect), `apply_form()` is called so no UI synchronizes fields on its own.
 - Plain text edits use `mark_dirty()` + a 400ms debounced `maybe_persist()`; actions save
   immediately.
 - An empty Client ID is generated at connect time as `mqttc-<millis hex>`; an empty name
@@ -104,7 +103,7 @@ UI thread                                  worker threads (1 per connection + ti
 - Timed publish: the first tick sends immediately, then follows the interval; disconnecting
   stops it; switching connections does not interrupt it (same as early Slint versions).
 
-## 4. UI integration differences
+## 4. UI integration differences (historical)
 
 | | egui | Iced | GPUI |
 |---|---|---|---|
@@ -122,14 +121,16 @@ GPUI trade-offs (read-only rule/preset edit pages, etc.) are documented item by 
 
 ## 5. Size and memory strategy
 
-- Enable only the necessary features: egui disables wgpu/accesskit/persistence; Iced
-  disables wgpu/image/svg/web and enables tiny-skia; the network stack is only rumqttc +
-  rustls.
+- Enable only the necessary features: Iced disables wgpu/image/svg/web and enables
+  tiny-skia; the network stack is only rumqttc + rustls. Archived comparison build: egui
+  disables wgpu/accesskit/persistence.
 - Do not bundle CJK fonts (often 10–20MB); everything uses system font fallback.
 - Release profile: `opt-level=3`, thin LTO, `codegen-units=1`, `strip="symbols"`,
   `panic="abort"`. The delivery comparison uses a separate `release-size` profile
-  (`opt-level="s"`, fat LTO). GPUI uses `release-unwind` because of its internal
-  `catch_unwind` (unwind only; the rest is identical).
+  (`opt-level="s"`, fat LTO).
+- Archived build (historical): GPUI uses `release-unwind` because of its internal
+  `catch_unwind` (unwind only; the rest is identical). That profile is defined in
+  `archive/gpui/Cargo.toml`.
 - No `+crt-static` (it is larger and conflicts with the TLS/plugin ecosystem); the docs
   note the VC runtime prerequisite.
 - Runtime: 200-entry log ring buffer by default (adjustable to 2000 in settings, with a
@@ -139,15 +140,17 @@ GPUI trade-offs (read-only rule/preset edit pages, etc.) are documented item by 
 ## 6. Tests
 
 ```text
-cargo test -p mqttc-core          # 75 tests: codecs, wildcards, filtering, config migration/round-trip, skins/custom palette, font clamping, auto-reply, form clamping, 200 cap
-cargo test -p mqttc-core --test broker_e2e        # 3 tests: dual-protocol connect, subscribe, publish, disconnect
-cargo test -p mqttc-core --test broker_roundtrip  # 5 tests + 1 #[ignore] TLS: connect/subscribe/publish/receive/auto-reply/timed/reconnect/200 cap
-cargo test -p mqttc-iced          # 15 tests: page construction, preset collapsing, large font, delete confirmation, etc.
+cargo test -p mqttc-core          # codecs, wildcards, filtering, config migration/round-trip, skins/custom palette, font clamping, auto-reply, form clamping, 200 cap
+cargo test -p mqttc-core --test broker_e2e        # dual-protocol connect, subscribe, publish, disconnect
+cargo test -p mqttc-core --test broker_roundtrip  # connect/subscribe/publish/receive/auto-reply/timed/reconnect/200 cap, plus 1 #[ignore] TLS case
+cargo test -p mqttc-core --test fault_injection   # delayed / lost / reordered PUBACK, duplicate delivery, manual ACK
+cargo test -p mqttc-iced          # page construction, preset collapsing, large font, delete confirmation, etc.
 ```
 
 Local integration tests use `start_broker` from `tools/test-broker` (embedded rumqttd
 0.20) and never depend on public services; TLS tests require certificates and are
-`#[ignore]` by default. Most recent run: 70 + 3 + 5 + 15 all passed.
+`#[ignore]` by default. Exact case counts are whatever `cargo test` reports; this document
+no longer repeats them.
 
 ## 7. Portability
 

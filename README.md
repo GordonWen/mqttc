@@ -17,29 +17,14 @@
 | macOS 11+ | `mqttc-v1.3.0-macos-universal.zip` | Apple Silicon + Intel 通用；未签名 |
 
 配置 `mqttc.json` 与导出的 `logs/` 都在可执行文件同目录，不写注册表、不写用户目录，
-整个文件夹可以放在 U 盘里带走。
+整个文件夹可以放在 U 盘里带走。密码按原样保存在本地 `mqttc.json` 中，该文件是明文且会
+随目录一起复制，请注意保管。
 
 macOS 构建未签名，首次打开请右键 `mqttc.app` → 打开，或执行：
 
 ```bash
 xattr -dr com.apple.quarantine mqttc.app
 ```
-
-## 为什么轻量
-
-Release 使用 iced + tiny-skia 软件渲染，不依赖 GPU，也不打包 CJK 字体。
-Windows x64 release 实测（3 次独立进程中位数，详见 [基准报告](docs/BENCHMARK.md)）：
-
-| 场景 | 工作集 | 对比 |
-|---|---|---|
-| 启动空闲 | 28.8 MB | 同作者早期 Slint 版 32.2 MB |
-| 连接 + 200 条日志 | 30.8 MB | Slint 38.4 MB / egui 107.9 MB |
-| 10 msg/s 流式接收 | 30.8 MB | — |
-| 1 Hz 定时发布 | 31.2 MB | — |
-
-- exe 5.98 MB，portable zip 2.83 MB
-- 空闲 CPU 接近 0%；10 msg/s 接收时最高 0.03%（按 16 逻辑核归一）
-- 每连接日志默认 200 条，可在设置中调到 2000 条；单连接另设 16 MB 字节预算
 
 ## 功能
 
@@ -76,7 +61,7 @@ cargo build --release -p mqttc-iced
 
 把产物重命名为 `mqttc`（Windows 为 `mqttc.exe`），与可选的 `mqttc.json` 放在同一目录即可运行。
 
-Windows 一键构建全部三套 UI 并生成 portable zip：
+Windows 一键构建（iced）并生成 portable zip：
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts\build-windows.ps1
@@ -97,27 +82,11 @@ macOS（Xcode Command Line Tools）：
 cargo build --release -p mqttc-iced
 ```
 
-## 仓库中的 UI 实现
-
-同一份与 UI 无关的核心 `mqttc-core`（配置、MQTT、日志、筛选、i18n、运行时）之上，
-发布版只维护 iced；egui / gpui 作为早期横向比较的实现已归档到 `archive/`，不参与构建：
-
-| 程序 | UI 框架 | 渲染 | 工作集 | exe | 状态 |
-|---|---|---|---|---|---|
-| `mqttc-iced` | Iced 0.14 | tiny-skia 软件 | 28.8–31.2 MB | 5.98 MB | **发布版** |
-| `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | 已归档（`archive/egui`） |
-| `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | 已归档（`archive/gpui`） |
-
-GPUI 的差异见 [docs/PARITY.md](docs/PARITY.md)；三者的架构、构建与测试说明见
-[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；协议校验、确认状态与手动 ACK 见
-[docs/PROTOCOL.md](docs/PROTOCOL.md)；完整对比数据见
-[docs/BENCHMARK.md](docs/BENCHMARK.md)。
-
 ## 测试
 
 ```bash
 cargo test -p mqttc-core        # 编解码、通配符、筛选、配置迁移、自动回复、表单钳制
-cargo test -p mqttc-iced        # 20 个页面构建冒烟
+cargo test -p mqttc-iced        # 21 个页面构建冒烟
 cargo test -p mqttc-core --test broker_roundtrip   # 内嵌 rumqttd Broker 端到端
 cargo test -p mqttc-core --test fault_injection    # 延迟/丢失/乱序 PUBACK、重复投递、手动 ACK
 ```
@@ -146,15 +115,35 @@ assets/              图标与来源说明
 docs/                BENCHMARK / ARCHITECTURE / PARITY / PROTOCOL / RELEASING / release-notes
 ```
 
-## 配置
+## UI 选择缘由
 
-`mqttc.json` 与早期 Slint 版本格式兼容：包含连接列表（`connections`）、当前连接
-（`active_id`）、外观（`skin`、`custom_palette`、`font_scale`、`language`）、
-日志偏好（`log_format`、`auto_scroll`）等；预设按列表顺序排列，可在“预设发布”页调整。
-首次运行若不存在会自动创建；旧版单连接配置会自动迁移。写入采用临时文件 + rename
-的原子写，文本编辑做 400ms 防抖。
+Release 使用 iced + tiny-skia 软件渲染，不依赖 GPU，也不打包 CJK 字体。
+Windows x64 release 实测（3 次独立进程中位数，详见 [基准报告](docs/BENCHMARK.md)）：
 
-密码按原样保存在本地 JSON 中，请注意该文件是明文且随目录复制。
+| 场景 | 工作集 | 对比 |
+|---|---|---|
+| 启动空闲 | 28.8 MB | 同作者早期 Slint 版 32.2 MB |
+| 连接 + 200 条日志 | 30.8 MB | Slint 38.4 MB / egui 107.9 MB（历史对照） |
+| 10 msg/s 流式接收 | 30.8 MB | — |
+| 1 Hz 定时发布 | 31.2 MB | — |
+
+- exe 5.98 MB，portable zip 2.83 MB
+- 空闲 CPU 接近 0%；10 msg/s 接收时最高 0.03%（按 16 逻辑核归一）
+- 每连接日志默认 200 条，可在设置中调到 2000 条；单连接另设 16 MB 字节预算
+
+同一份与 UI 无关的核心 `mqttc-core`（配置、MQTT、日志、筛选、i18n、运行时）之上，
+发布版只维护 iced；egui / gpui 作为早期横向比较的实现已归档到 `archive/`，不参与构建：
+
+| 程序 | UI 框架 | 渲染 | 工作集 | exe | 状态 |
+|---|---|---|---|---|---|
+| `mqttc-iced` | Iced 0.14 | tiny-skia 软件 | 28.8–31.2 MB | 5.98 MB | **发布版** |
+| `mqttc-egui` | egui / eframe 0.37 | OpenGL | 96–111 MB | 8.22 MB | 已归档（`archive/egui`） |
+| `mqttc-gpui` | GPUI 0.2.2 | Direct3D 11 | 47–49 MB | 9.38 MB | 已归档（`archive/gpui`） |
+
+GPUI 的差异见 [docs/PARITY.md](docs/PARITY.md)；各实现的架构、构建与测试说明见
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md)；协议校验、确认状态与手动 ACK 见
+[docs/PROTOCOL.md](docs/PROTOCOL.md)；完整对比数据见
+[docs/BENCHMARK.md](docs/BENCHMARK.md)。
 
 ## 许可
 
