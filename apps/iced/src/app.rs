@@ -690,8 +690,13 @@ impl App {
             Task::batch([
                 window_task(|id| {
                     iced::window::run(id, |window| {
+                        // Windows 11 rounds the frameless window like any other app;
+                        // no other platform has native chrome to apply here, so the
+                        // parameter is deliberately unused off Windows.
                         #[cfg(windows)]
                         win32::round_corners(window);
+                        #[cfg(not(windows))]
+                        let _ = window;
                         Msg::WindowReady
                     })
                 }),
@@ -1236,7 +1241,7 @@ impl App {
                     });
                 }
                 #[cfg(not(windows))]
-                return window_task(|id| iced::window::toggle_maximize(id));
+                return window_task(iced::window::toggle_maximize);
             }
             Msg::Maximized(rect) => self.restore_rect = rect,
             Msg::CloseWindow => return window_task(iced::window::close),
