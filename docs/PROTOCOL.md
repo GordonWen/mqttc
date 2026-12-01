@@ -86,6 +86,7 @@ CONNACK: 新会话 · 最大 QoS 2 · 最大报文 1048576 B · 接收上限 20
 - QoS 2 的 PUBREL / PUBCOMP 由 rumqttc 自动完成，mqttc 只观察时序。
 - 超时由 `poll()` 内的 `ack_tick` 统一检查，每轮最多遍历尚未确认的 packet id；
   断开或重连前调用 `mark_acks_lost`，把所有未确认行标为 `Timeout`。
+  两者遍历的表都在 `core/src/acks.rs` 的 `AckTracker` 里。
 - 超时只改显示，不触发重发；是否为 QoS 1/2 重传由 rumqttc 的会话状态决定。
 
 ## 4. 手动 ACK
@@ -130,8 +131,10 @@ CONNACK: 新会话 · 最大 QoS 2 · 最大报文 1048576 B · 接收上限 20
 cargo test -p mqttc-core --test fault_injection
 ```
 
-15 秒真实超时不放在集成测试里等待，由 `core/src/runtime.rs` 的单元测试直接把 `ack_at` /
-`queued_at` 拨到过去验证；集成测试覆盖链路断开（`disconnect` → `Timeout`）的真实路径。
+15 秒真实超时不放在集成测试里等待：出站确认的四张表与两处超时扫描都在 `core/src/acks.rs` 的
+`AckTracker` 里，它的 5 个单元测试直接传入已经拨过去的 `Instant`，不依赖 broker；
+`core/src/runtime.rs` 的单元测试则用 `backdate_queued` / `backdate_written` 把时钟拨到过去。
+集成测试覆盖链路断开（`disconnect` → `Timeout`）的真实路径。
 
 ## 7. 本地测试 Broker 的已知限制
 

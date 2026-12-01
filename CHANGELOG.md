@@ -23,6 +23,10 @@
   `app.rs` 再减 601 行；状态、消息处理与运行时仍留在 `app.rs`，只把跨模块要用的 `rt` 字段
   和 `El` / `pick` / `l` / `section` / `hint` 等助手放开到 crate 内可见。搬移内容与原文逐块
   比对一致，行为与测试不变
+- `core` 出站确认逻辑收拢：`pending_pub` / `queued_at` / `pub_by_pkid` / `ack_at` 四张表与两处
+  超时扫描从 `runtime.rs` 移进新的 `core/src/acks.rs`，封装成 `AckTracker`——表保持私有，
+  `runtime.rs` 只负责把结果写成日志行，不必为了搬代码把它们放开成 crate 可见。位置匹配、
+  迟到的 packet id、超时不误伤后续行这些约束，现在由 5 个不依赖 broker 的单元测试直接覆盖
 - 发送确认不再卡在「排队中」：rumqttc 收下发布请求只代表入队，报文可能因 inflight 窗口占满或
   链路停滞而始终没写出，此前这种行永远停在 `Queued`（`ack_at` 只在收到 packet id 时才写，
   `mark_acks_lost` 又只处理已拿到 id 的行）。现在 `ack_tick` 对超过 15 秒仍无 packet id 的行

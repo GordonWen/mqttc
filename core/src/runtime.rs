@@ -2,7 +2,7 @@
 //!
 //! The UI thread owns one [`AppRuntime`]. MQTT workers only push
 //! [`RuntimeEvent`]s into an [`EventSink`], so all config/log mutation happens
-//! on the UI thread and behaviour is identical across the egui / Iced / GPUI ports.
+//! on the UI thread and behaviour is identical across shells.
 
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
@@ -12,6 +12,7 @@ use std::sync::{Arc, Mutex};
 use std::thread;
 use std::time::{Duration, Instant};
 
+use crate::acks::AckTracker;
 use crate::cli::BenchOptions;
 use crate::config::{
     self, clamp_font_scale, normalize_auto_reply_echo, AppConfig, AutoReplyRule, ConnectionConfig,
@@ -41,9 +42,6 @@ const RECONNECT_MAX_ATTEMPTS: u32 = 8;
 const RECV_FOLD_WINDOW: Duration = Duration::from_millis(250);
 /// Distinct in-flight messages remembered for copy folding.
 const RECV_FOLD_SLOTS: usize = 8;
-/// How long a QoS 1/2 SEND row waits for its broker ack before we flag the
-/// result as unknown. The row stays put: mqttc never retransmits on its own.
-const ACK_TIMEOUT: Duration = Duration::from_secs(15);
 
 /// 1s, 2s, 4s … capped at 30s. Exposed for tests and status hints.
 pub fn reconnect_delay(attempt: u32) -> Duration {
@@ -316,20 +314,10 @@ pub struct ConnRuntime {
     pub caps: BrokerCaps,
     /// This session holds inbound QoS 1/2 packets until the user confirms.
     pub manual_acks: bool,
-    /// SEND rows waiting for rumqttc's `Outgoing::Publish(pkid)` event.
-    ///
-    /// Positional by necessity: `OutgoingPublish` carries only the packet id, no
-    /// topic or payload to correlate on, so the n-th id belongs to the n-th row
-    /// still waiting. Rows are therefore never dropped from this queue early —
-    /// see `ack_tick`.
-    pending_pub: VecDeque<u64>,
-    /// When each still-`Queued` SEND row was handed to rumqttc, so `ack_tick` can
-    /// stop reporting a packet id that never arrived.
-    queued_at: HashMap<u64, Instant>,
-    /// Broker packet id → SEND row.
-    pub_by_pkid: HashMap<u16, u64>,
-    /// Written-at time per outgoing packet id (ack elapsed + timeout).
-    ack_at: HashMap<u16, Instant>,
+    /// Outgoing publishes from "handed to rumqttc" to "resolved or timed out".
+    /// The positional packet-id matching and both timeout sweeps live in
+    /// [`crate::acks`]; this side only turns a result into a log row.
+    acks: AckTracker,
     /// Inbound packet id → RECV row awaiting a manual ack.
     incoming_by_pkid: HashMap<u16, u64>,
 }
@@ -363,10 +351,7 @@ impl ConnRuntime {
             recv_fold: RecvFold::default(),
             caps: BrokerCaps::default(),
             manual_acks: false,
-            pending_pub: VecDeque::new(),
-            queued_at: HashMap::new(),
-            pub_by_pkid: HashMap::new(),
-            ack_at: HashMap::new(),
+            acks: AckTracker::new(),
             incoming_by_pkid: HashMap::new(),
         }
     }
@@ -857,10 +842,7 @@ impl AppRuntime {
             runtime.manual_stop = false;
             runtime.caps = BrokerCaps::default();
             runtime.manual_acks = cfg.manual_acks;
-            runtime.pending_pub.clear();
-            runtime.queued_at.clear();
-            runtime.pub_by_pkid.clear();
-            runtime.ack_at.clear();
+            runtime.acks.clear();
             runtime.incoming_by_pkid.clear();
             if reset_backoff {
                 runtime.reconnect_attempt = 0;
@@ -1003,10 +985,7 @@ impl AppRuntime {
             runtime.manual_stop = true;
             runtime.reconnect_attempt = 0;
             runtime.next_reconnect = None;
-            runtime.pending_pub.clear();
-            runtime.queued_at.clear();
-            runtime.pub_by_pkid.clear();
-            runtime.ack_at.clear();
+            runtime.acks.clear();
             runtime.incoming_by_pkid.clear();
         }
         self.push_log(&id, "SYS", "", i18n::t("已断开连接", "Disconnected").into_bytes());
@@ -1857,8 +1836,7 @@ impl AppRuntime {
             }
             UiEvent::PublishPkid { pkid } => {
                 let runtime = self.runtime_mut(conn_id);
-                let seq = runtime.pending_pub.pop_front()?;
-                runtime.queued_at.remove(&seq);
+                let seq = runtime.acks.bind(pkid, Instant::now())?;
                 let qos = runtime
                     .logs
                     .find(seq)
@@ -1868,8 +1846,6 @@ impl AppRuntime {
                 ack.pkid = Some(pkid);
                 ack.qos = Some(qos);
                 runtime.logs.set_ack(seq, Some(ack));
-                runtime.pub_by_pkid.insert(pkid, seq);
-                runtime.ack_at.insert(pkid, Instant::now());
             }
             UiEvent::Ack {
                 pkid,
@@ -1878,7 +1854,7 @@ impl AppRuntime {
                 reason,
             } => {
                 let runtime = self.runtime_mut(conn_id);
-                let seq = runtime.pub_by_pkid.get(&pkid).copied()?;
+                let seq = runtime.acks.row_of(pkid)?;
                 match stage {
                     AckStage::PubRec if ok => {
                         // QoS 2 first phase: rumqttc already queued PUBREL.
@@ -1889,11 +1865,7 @@ impl AppRuntime {
                         });
                     }
                     AckStage::PubRec => {
-                        let elapsed = runtime
-                            .ack_at
-                            .remove(&pkid)
-                            .map(|at| at.elapsed().as_millis() as u64);
-                        runtime.pub_by_pkid.remove(&pkid);
+                        let elapsed = runtime.acks.finish(pkid);
                         runtime.logs.with_ack(seq, |slot| {
                             if let Some(ack) = slot {
                                 ack.state = AckState::Rejected;
@@ -1903,11 +1875,7 @@ impl AppRuntime {
                         });
                     }
                     AckStage::PubAck | AckStage::PubComp => {
-                        let elapsed = runtime
-                            .ack_at
-                            .remove(&pkid)
-                            .map(|at| at.elapsed().as_millis() as u64);
-                        runtime.pub_by_pkid.remove(&pkid);
+                        let elapsed = runtime.acks.finish(pkid);
                         runtime.logs.with_ack(seq, |slot| {
                             if let Some(ack) = slot {
                                 ack.state = if ok {
@@ -2215,8 +2183,7 @@ impl AppRuntime {
             let mut ack = AckInfo::new(AckState::Queued);
             ack.qos = Some(qos);
             runtime.logs.set_ack(seq, Some(ack));
-            runtime.pending_pub.push_back(seq);
-            runtime.queued_at.insert(seq, Instant::now());
+            runtime.acks.queue(seq, Instant::now());
         }
         Some(seq)
     }
@@ -2277,14 +2244,7 @@ impl AppRuntime {
         let Some(runtime) = self.runtimes.get_mut(conn_id) else {
             return;
         };
-        let pending: Vec<u64> = runtime
-            .pending_pub
-            .drain(..)
-            .chain(runtime.pub_by_pkid.drain().map(|(_, seq)| seq))
-            .collect();
-        runtime.ack_at.clear();
-        runtime.queued_at.clear();
-        for seq in pending {
+        for seq in runtime.acks.clear() {
             runtime.logs.with_ack(seq, |slot| {
                 if let Some(ack) = slot {
                     // `Queued` counts as lost too: its packet id never arrived, so
@@ -2301,31 +2261,20 @@ impl AppRuntime {
         runtime.incoming_by_pkid.clear();
     }
 
-    /// Flag acks older than [`ACK_TIMEOUT`] while still connected. Called from
+    /// Flag acks older than [`crate::acks::ACK_TIMEOUT`] while still connected. Called from
     /// `poll()`; exits immediately when nothing is in flight.
     fn ack_tick(&mut self) {
         let now = Instant::now();
         for runtime in self.runtimes.values_mut() {
-            if runtime.status != ConnStatus::Connected
-                || (runtime.ack_at.is_empty() && runtime.queued_at.is_empty())
-            {
+            if runtime.status != ConnStatus::Connected || runtime.acks.is_idle() {
                 continue;
             }
             // A QoS 1/2 row whose packet id never showed up: rumqttc took the
             // request but has not written it (inflight window full, link
             // stalled). No ack can arrive for it, so stop reporting "queued".
-            // The row stays in `pending_pub` on purpose — if the packet id does
-            // turn up later it still binds to this row and overwrites the
-            // timeout, while dropping it here would shift every later ack onto
-            // the wrong row.
-            let stale: Vec<u64> = runtime
-                .queued_at
-                .iter()
-                .filter(|(_, at)| now.duration_since(**at) >= ACK_TIMEOUT)
-                .map(|(seq, _)| *seq)
-                .collect();
-            for seq in stale {
-                runtime.queued_at.remove(&seq);
+            // The row stays queued on purpose — see `AckTracker::stale_queued`.
+            for seq in runtime.acks.stale_queued(now) {
+                runtime.acks.forget_queued(seq);
                 runtime.logs.with_ack(seq, |slot| {
                     if let Some(ack) = slot {
                         if matches!(ack.state, AckState::Queued) {
@@ -2334,19 +2283,7 @@ impl AppRuntime {
                     }
                 });
             }
-            let due: Vec<(u16, u64, u64)> = runtime
-                .ack_at
-                .iter()
-                .filter_map(|(pkid, at)| {
-                    let elapsed = now.duration_since(*at);
-                    if elapsed < ACK_TIMEOUT {
-                        return None;
-                    }
-                    let seq = *runtime.pub_by_pkid.get(pkid)?;
-                    Some((*pkid, seq, elapsed.as_millis() as u64))
-                })
-                .collect();
-            for (pkid, seq, ms) in due {
+            for (pkid, seq, ms) in runtime.acks.overdue(now) {
                 runtime.logs.with_ack(seq, |slot| {
                     if let Some(ack) = slot {
                         if matches!(ack.state, AckState::AwaitingAck | AckState::AwaitingComp) {
@@ -2355,8 +2292,7 @@ impl AppRuntime {
                         }
                     }
                 });
-                runtime.ack_at.remove(&pkid);
-                runtime.pub_by_pkid.remove(&pkid);
+                runtime.acks.forget(pkid);
             }
         }
     }
@@ -2723,6 +2659,7 @@ pub fn rule_matches(rule: &AutoReplyRule, topic: &str, payload_text: &str) -> bo
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::acks::ACK_TIMEOUT;
     use crate::config::PublishPreset;
 
     fn runtime_with_conn() -> AppRuntime {
@@ -2895,7 +2832,7 @@ mod tests {
         rt.handle_mqtt_event(&id, UiEvent::PublishPkid { pkid: 2 });
 
         // Age the first ack past the deadline; the tick flags only that row.
-        rt.runtime_mut(&id).ack_at.insert(1, Instant::now() - ACK_TIMEOUT);
+        rt.runtime_mut(&id).acks.backdate_written(1, ACK_TIMEOUT);
         rt.ack_tick();
         assert_eq!(
             rt.runtime(&id).unwrap().logs.find(first).unwrap().ack.as_ref().unwrap().state,
@@ -2982,8 +2919,8 @@ mod tests {
     /// rumqttc accepts a publish as soon as it is queued, so a row can end up
     /// waiting for a packet id that never comes (inflight window full, or a link
     /// that stalled without reporting a Disconnect). Before the row aged out it
-    /// stayed "queued" forever: `ack_at` is only written once the id arrives, and
-    /// `mark_acks_lost` only resolved rows past that point.
+    /// stayed "queued" forever: the written-at clock only starts once the id arrives,
+    /// and `mark_acks_lost` only resolved rows past that point.
     #[test]
     fn queued_send_without_a_packet_id_times_out() {
         let mut rt = runtime_with_conn();
@@ -3001,8 +2938,8 @@ mod tests {
         );
 
         rt.runtime_mut(&id)
-            .queued_at
-            .insert(stuck, Instant::now() - ACK_TIMEOUT);
+            .acks
+            .backdate_queued(stuck, ACK_TIMEOUT);
         rt.ack_tick();
         assert_eq!(ack_state(&rt, &id, stuck), AckState::Timeout);
         assert_eq!(ack_state(&rt, &id, fresh), AckState::Queued);
@@ -3019,8 +2956,8 @@ mod tests {
         let second = send1(&mut rt, &id, "b");
 
         rt.runtime_mut(&id)
-            .queued_at
-            .insert(first, Instant::now() - ACK_TIMEOUT);
+            .acks
+            .backdate_queued(first, ACK_TIMEOUT);
         rt.ack_tick();
         assert_eq!(ack_state(&rt, &id, first), AckState::Timeout);
 

@@ -1,8 +1,7 @@
 //! UI-agnostic core for the mqttc debug client.
 //!
-//! The three UI shells (egui / Iced / GPUI) only paint and route input; all
-//! connection, config, log, filter and auto-reply behaviour lives here so the
-//! ports cannot drift apart.
+//! The UI shell only paints and routes input; all connection, config, log,
+//! filter and auto-reply behaviour lives here so shells cannot drift apart.
 //!
 //! Threading model:
 //! - The UI thread owns [`runtime::AppRuntime`].
@@ -10,6 +9,7 @@
 //! - Workers never touch the runtime; they push [`runtime::RuntimeEvent`] into
 //!   an [`runtime::EventSink`] and optionally call a wake callback.
 
+mod acks;
 pub mod cli;
 pub mod config;
 pub mod export;

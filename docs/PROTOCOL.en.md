@@ -90,7 +90,8 @@ Implementation notes:
   every other reason code shows as `Rejected` with the reason. 3.1.1 has no failure codes.
 - QoS 2 PUBREL / PUBCOMP is driven by rumqttc; mqttc only observes the sequence.
 - Timeouts are checked centrally by `ack_tick` inside `poll()`. Before a disconnect or
-  reconnect, `mark_acks_lost` turns every unacknowledged row into `Timeout`.
+  reconnect, `mark_acks_lost` turns every unacknowledged row into `Timeout`. The tables both
+  walk live in `AckTracker` (`core/src/acks.rs`).
 - A timeout changes the display only; whether a QoS 1/2 packet is retransmitted is left to
   rumqttc's session state.
 
@@ -138,9 +139,11 @@ Run them with:
 cargo test -p mqttc-core --test fault_injection
 ```
 
-The real 15 s timeout is not waited out in integration tests; unit tests in
-`core/src/runtime.rs` backdate `ack_at` / `queued_at` instead. The integration tests cover the
-genuine link-loss path (`disconnect` → `Timeout`).
+The real 15 s timeout is not waited out in integration tests. The four outgoing-ack tables and
+both timeout sweeps live in `AckTracker` (`core/src/acks.rs`), whose five unit tests pass an
+already-elapsed `Instant` and need no broker; the unit tests in `core/src/runtime.rs` backdate the
+clocks with `backdate_queued` / `backdate_written`. The integration tests cover the genuine
+link-loss path (`disconnect` → `Timeout`).
 
 ## 7. Known limitation of the local test broker
 
