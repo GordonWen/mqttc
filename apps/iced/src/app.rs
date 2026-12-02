@@ -764,14 +764,12 @@ impl App {
     }
 
     pub fn subscription(&self) -> iced::Subscription<Msg> {
+        // Any session can be live: background connections and their retries
+        // share the runtime event queue, so polling must continue for them too.
         let busy = self.bench.is_some()
-            || self.rt.timed_running()
-            || self.rt.reconnect_pending()
-            || self
-                .rt
-                .active_id()
-                .map(|id| self.rt.status_of(&id) != ConnStatus::Disconnected)
-                .unwrap_or(false);
+            || self.rt.any_session_active()
+            || self.dirty_at.is_some()
+            || self.copy_flash.is_some();
         let every = if busy || self.dirty_at.is_some() || self.copy_flash.is_some() {
             Some(Duration::from_millis(100))
         } else if self.rt.prefs.skin_choice == 0 {

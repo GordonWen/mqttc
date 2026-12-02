@@ -42,6 +42,10 @@ const RECONNECT_MAX_ATTEMPTS: u32 = 8;
 const RECV_FOLD_WINDOW: Duration = Duration::from_millis(250);
 /// Distinct in-flight messages remembered for copy folding.
 const RECV_FOLD_SLOTS: usize = 8;
+/// Worker events buffered for the next poll. Generous for a 100 ms UI tick at
+/// high message rates, but bounded so a stalled UI cannot grow the queue
+/// without limit; the oldest events are dropped first.
+const EVENT_QUEUE_CAP: usize = 10_000;
 
 /// 1s, 2s, 4s … capped at 30s. Exposed for tests and status hints.
 pub fn reconnect_delay(attempt: u32) -> Duration {
@@ -121,6 +125,8 @@ pub enum RuntimeEvent {
 pub struct EventSink {
     queue: Mutex<VecDeque<RuntimeEvent>>,
     wake: Mutex<Option<Arc<dyn Fn() + Send + Sync>>>,
+    /// Events discarded because the queue was full; reported by the next poll.
+    dropped: AtomicU64,
 }
 
 impl EventSink {
@@ -128,6 +134,7 @@ impl EventSink {
         Self {
             queue: Mutex::new(VecDeque::new()),
             wake: Mutex::new(None),
+            dropped: AtomicU64::new(0),
         }
     }
 
@@ -137,7 +144,13 @@ impl EventSink {
     }
 
     pub(crate) fn push(&self, event: RuntimeEvent) {
-        self.queue.lock().expect("event queue").push_back(event);
+        let mut queue = self.queue.lock().expect("event queue");
+        if queue.len() >= EVENT_QUEUE_CAP {
+            queue.pop_front();
+            self.dropped.fetch_add(1, Ordering::Relaxed);
+        }
+        queue.push_back(event);
+        drop(queue);
         let wake = self.wake.lock().expect("wake lock").clone();
         if let Some(wake) = wake {
             wake();
@@ -147,6 +160,11 @@ impl EventSink {
     pub(crate) fn drain(&self) -> Vec<RuntimeEvent> {
         let mut queue = self.queue.lock().expect("event queue");
         queue.drain(..).collect()
+    }
+
+    /// Events dropped since the last call (queue full while the UI was stalled).
+    pub(crate) fn take_dropped(&self) -> u64 {
+        self.dropped.swap(0, Ordering::Relaxed)
     }
 }
 
@@ -513,6 +531,16 @@ impl AppRuntime {
         self.active_id()
             .and_then(|id| self.runtimes.get(&id).map(|rt| rt.timed_running))
             .unwrap_or(false)
+    }
+
+    /// True when some connection still needs the UI to keep polling: connected
+    /// or connecting, waiting to retry, or publishing on a timer. Background
+    /// sessions count too — their events share [`EventSink`] and only
+    /// [`AppRuntime::poll`] drains it.
+    pub fn any_session_active(&self) -> bool {
+        self.runtimes.values().any(|rt| {
+            rt.status != ConnStatus::Disconnected || rt.next_reconnect.is_some() || rt.timed_running
+        })
     }
 
     pub fn skin(&self) -> Skin {
@@ -1570,6 +1598,21 @@ impl AppRuntime {
     /// Drain worker events. Call once per frame (or per 100 ms tick) on the UI thread.
     pub fn poll(&mut self) -> PollSummary {
         let mut summary = PollSummary::default();
+        let dropped = self.sink.take_dropped();
+        if dropped > 0 {
+            if let Some(id) = self.active_id() {
+                self.push_log(
+                    &id,
+                    "SYS",
+                    "",
+                    i18n::t(
+                        &format!("事件队列已满，丢弃 {dropped} 条过期事件"),
+                        &format!("Event queue was full; dropped {dropped} stale events"),
+                    )
+                    .into_bytes(),
+                );
+            }
+        }
         for event in self.sink.drain() {
             summary.changed = true;
             match event {
@@ -3534,5 +3577,38 @@ mod tests {
         assert_eq!(rt.active_log(seq).unwrap().topic, "a");
         rt.new_connection();
         assert!(rt.active_log(seq).is_none());
+    }
+
+    #[test]
+    fn any_session_active_includes_background_connections() {
+        let mut rt = runtime_with_conn();
+        assert!(!rt.any_session_active());
+        let background = rt.active_id().unwrap();
+        rt.runtime_mut(&background).status = ConnStatus::Connecting;
+        assert!(rt.any_session_active());
+        rt.runtime_mut(&background).status = ConnStatus::Disconnected;
+
+        // Switch away: events from `background` still share the polled queue.
+        rt.new_connection();
+        assert_ne!(rt.active_id().as_deref(), Some(background.as_str()));
+        rt.runtime_mut(&background).next_reconnect = Some(Instant::now());
+        assert!(rt.any_session_active());
+        rt.runtime_mut(&background).next_reconnect = None;
+        rt.runtime_mut(&background).timed_running = true;
+        assert!(rt.any_session_active());
+    }
+
+    #[test]
+    fn event_queue_drops_oldest_events_when_full() {
+        let sink = EventSink::new();
+        for generation in 0..EVENT_QUEUE_CAP as u64 + 3 {
+            sink.push(RuntimeEvent::TimedTick {
+                conn_id: "c".into(),
+                generation,
+            });
+        }
+        assert_eq!(sink.drain().len(), EVENT_QUEUE_CAP);
+        assert_eq!(sink.take_dropped(), 3);
+        assert_eq!(sink.take_dropped(), 0);
     }
 }
