@@ -1631,6 +1631,7 @@ impl App {
         if self.first_frame_ms.get().is_none() {
             let ms = self.started.elapsed().as_secs_f64() * 1000.0;
             self.first_frame_ms.set(Some(ms));
+            #[cfg(debug_assertions)]
             println!("FIRST_FRAME_MS {ms:.1}");
         }
         let c = Colors::from_palette(self.rt.palette());
