@@ -315,7 +315,7 @@ pub enum Msg {
     MinimizeWindow,
     ToggleMaximize,
     /// Result of a custom maximize: the pre-maximize rect to restore later.
-    #[allow(dead_code)]
+    #[cfg_attr(not(windows), allow(dead_code))]
     Maximized(Option<[i32; 4]>),
     CloseWindow,
     /// Start a native resize from one of the invisible window edges.
