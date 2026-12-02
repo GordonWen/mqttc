@@ -1789,7 +1789,6 @@ impl AppRuntime {
                     runtime.rule_hits.clear();
                     runtime.rule_last.clear();
                     runtime.recv_fold.clear();
-                    runtime.caps = caps.clone();
                 }
                 let summary = caps_summary(&caps);
                 self.push_log(
@@ -1806,6 +1805,7 @@ impl AppRuntime {
                         format!("CONNACK {key}: {value}").into_bytes(),
                     );
                 }
+                self.runtime_mut(conn_id).caps = caps;
                 self.push_log(
                     conn_id,
                     "SYS",
