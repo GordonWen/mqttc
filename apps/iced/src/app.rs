@@ -768,24 +768,28 @@ impl App {
     }
 
     pub fn subscription(&self) -> iced::Subscription<Msg> {
-        // Any session can be live: background connections and their retries
-        // share the runtime event queue, so polling must continue for them too.
-        let busy = self.bench.is_some()
-            || self.rt.any_session_active()
-            || self.dirty_at.is_some()
-            || self.copy_flash.is_some();
-        let every = if busy || self.dirty_at.is_some() || self.copy_flash.is_some() {
-            Some(Duration::from_millis(100))
-        } else if self.rt.prefs.skin_choice == 0 {
-            Some(Duration::from_secs(1))
-        } else {
-            None
-        };
-        let timer = match every {
+        let timer = match self.poll_interval() {
             Some(period) => iced::time::every(period).map(|_| Msg::Tick),
             None => iced::Subscription::none(),
         };
         iced::Subscription::batch([timer, iced::event::listen_with(event_message)])
+    }
+
+    /// Any session can be live: background connections and their retries share
+    /// the runtime event queue, so polling must continue for them too.
+    fn poll_interval(&self) -> Option<Duration> {
+        let busy = self.bench.is_some()
+            || self.rt.any_session_active()
+            || self.dirty_at.is_some()
+            || self.copy_flash.is_some();
+        if busy {
+            Some(Duration::from_millis(100))
+        } else if self.rt.prefs.skin_choice == 0 {
+            // The System skin follows the OS appearance, which is re-read on tick.
+            Some(Duration::from_secs(1))
+        } else {
+            None
+        }
     }
 
     fn touched(&mut self) -> Task<Msg> {
@@ -4112,6 +4116,25 @@ mod tests {
         let _ = app.update(Msg::DelPreset(0));
         assert!(!app.presets_open);
         assert!(app.rt.form.presets.is_empty());
+    }
+
+    /// A fixed skin has nothing to re-check, so an idle window stops ticking.
+    #[test]
+    fn idle_fixed_skin_window_stops_polling() {
+        let mut app = App::for_test();
+        app.rt.prefs.skin_choice = 1;
+        assert_eq!(app.poll_interval(), None);
+    }
+
+    /// Background sessions share the event queue, so their live state must
+    /// keep the fast tick even when the visible skin needs no refresh.
+    #[test]
+    fn background_session_keeps_polling_on_a_fixed_skin() {
+        let mut app = App::for_test();
+        app.rt.prefs.skin_choice = 1;
+        let id = app.rt.active_id().expect("a default connection");
+        app.rt.runtime_mut(&id).status = ConnStatus::Connecting;
+        assert_eq!(app.poll_interval(), Some(Duration::from_millis(100)));
     }
 
     /// Pick-list labels are rebuilt from the active language, so switching
