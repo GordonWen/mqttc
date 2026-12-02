@@ -477,7 +477,10 @@ pub fn load_from(path: &Path) -> Result<Option<AppConfig>, String> {
             &format!("Failed to read config: {err}"),
         )
     })?;
-    let value: serde_json::Value = serde_json::from_str(&text).map_err(|err| {
+    // Notepad's "UTF-8" and PowerShell 5.1's `-Encoding UTF8` both prepend a
+    // BOM, which `serde_json` rejects at column 1. The save path never writes one.
+    let text = text.strip_prefix('\u{feff}').unwrap_or(&text);
+    let value: serde_json::Value = serde_json::from_str(text).map_err(|err| {
         crate::i18n::t(
             &format!("解析配置失败: {err}"),
             &format!("Failed to parse config: {err}"),
@@ -834,6 +837,29 @@ mod tests {
         let back = load_from(&path).expect("load").expect("present");
         assert_eq!(back.active_id, config.active_id);
         assert_eq!(back.connections.len(), 1);
+        let _ = fs::remove_dir_all(&dir);
+    }
+
+    #[test]
+    fn load_from_tolerates_utf8_bom_and_saves_without_one() {
+        let dir = std::env::temp_dir().join(format!("mqttc-cfg-bom-{}", std::process::id()));
+        let _ = fs::create_dir_all(&dir);
+        let path = dir.join("mqttc.json");
+
+        // Exactly what Notepad and `Set-Content -Encoding UTF8` write.
+        let mut bytes = vec![0xEF, 0xBB, 0xBF];
+        bytes.extend_from_slice(br#"{"language":"en","connections":[]}"#);
+        fs::write(&path, bytes).expect("write BOM config");
+
+        let loaded = load_from(&path)
+            .expect("BOM must not fail")
+            .expect("present");
+        assert_eq!(loaded.language, "en");
+
+        save_to(&path, &loaded).expect("save");
+        let raw = fs::read(&path).expect("read back");
+        assert!(!raw.starts_with(&[0xEF, 0xBB, 0xBF]));
+
         let _ = fs::remove_dir_all(&dir);
     }
 }
