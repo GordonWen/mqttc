@@ -23,13 +23,13 @@ impl App {
             let mut card_body = column![
                 row![
                     text_input(l("名称", "Name"), &preset.name)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([5, 7])
                         .width(140)
                         .style(c.input_style())
                         .on_input(move |v| Msg::PresetText(index, PresetTextField::Name, v)),
                     text_input("mqttc/mvp/hello", &preset.topic)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([5, 7])
                         .width(Length::Fill)
                         .style(c.input_style())
@@ -40,7 +40,7 @@ impl App {
                     checkbox(preset.retain)
                         .label("Retain")
                         .size(fs(15.0))
-                        .text_size(fs(12.0))
+                        .text_size(fs(14.0))
                         .style(c.checkbox_style())
                         .on_toggle(move |v| Msg::PresetRetain(index, v)),
                     pick(
@@ -58,7 +58,7 @@ impl App {
                         Msg::PresetMoveDown(index),
                         Msg::PresetMoveBottom(index),
                     ),
-                    button(text("×").size(fs(13.0)))
+                    button(text("×").size(fs(14.0)))
                         .padding([3, 7])
                         .style(c.danger_button())
                         .on_press(Msg::DelPreset(index)),
@@ -67,13 +67,13 @@ impl App {
                 .align_y(Alignment::Center),
                 row![
                     text_input(l("内容", "Payload"), &preset.payload)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([5, 7])
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::PresetText(index, PresetTextField::Payload, v)),
                     tooltip(
-                        button(text(t("发送", "Send")).size(fs(12.0)))
+                        button(text(t("发送", "Send")).size(fs(14.0)))
                             .padding([4, 8])
                             .style(c.primary_button())
                             .on_press(Msg::PublishPreset(index)),
@@ -82,7 +82,7 @@ impl App {
                                 "立即发布该条的 Topic / 内容 / QoS / Retain",
                                 "Publish this row's topic, payload, QoS and retain now"
                             ))
-                            .size(fs(11.0))
+                            .size(fs(14.0))
                             .color(c.text_primary),
                         )
                         .padding([4, 7])
@@ -99,19 +99,19 @@ impl App {
                 card_body = card_body.push(
                     row![
                         text(t("用户属性", "User props"))
-                            .size(fs(11.0))
+                            .size(fs(14.0))
                             .color(c.text_faint),
                         text_input("k=v;k2=v2", &preset.props)
-                            .size(fs(13.0))
+                            .size(fs(14.0))
                             .padding([5, 7])
                             .width(Length::Fill)
                             .style(c.input_style())
                             .on_input(move |v| Msg::PresetText(index, PresetTextField::Props, v)),
                         text(t("过期 (s)", "Expiry (s)"))
-                            .size(fs(11.0))
+                            .size(fs(14.0))
                             .color(c.text_faint),
                         text_input("0", &preset.expiry)
-                            .size(fs(12.0))
+                            .size(fs(14.0))
                             .padding([4, 6])
                             .width(70)
                             .style(c.input_style())
@@ -140,7 +140,7 @@ impl App {
                 row![
                     self.section(c, &t("预设列表", "Preset list")),
                     Space::new().width(Length::Fill),
-                    button(text(t("新增预设", "Add preset")).size(fs(12.0)))
+                    button(text(t("新增预设", "Add preset")).size(fs(14.0)))
                         .padding([5, 10])
                         .style(c.primary_button())
                         .on_press(Msg::AddPreset),

@@ -60,7 +60,7 @@ const LOG_SCROLL_ID: &str = "log-scroll";
 /// inside the editor's own fixed-height field.
 const PUB_SCROLL_ID: &str = "pub-scroll";
 /// Payload editor text size; wheel translation uses the matching line height.
-const PUB_EDITOR_TEXT_SIZE: f32 = 12.5;
+const PUB_EDITOR_TEXT_SIZE: f32 = 14.0;
 
 /// Widest share of the log list a bubble may reach. Bubbles shrink to their
 /// content below this, so short messages stay narrow while long payloads get
@@ -579,7 +579,7 @@ where
 {
     let selected = options.iter().find(|o| o.value == current).cloned();
     pick_list(options.to_vec(), selected, move |o: Opt| on(o.value))
-        .text_size(fs(13.0))
+        .text_size(fs(14.0))
         .padding([6, 8])
         .style(c.pick_list_style())
         .into()
@@ -1600,12 +1600,8 @@ impl App {
         }
         let c = Colors::from_palette(self.rt.palette());
         set_font_scale(self.rt.prefs.font_scale);
-        let divider = container(Space::new().width(1).height(Length::Fill)).style(move |_| {
-            container::Style {
-                background: Some(iced::Background::Color(c.hover_bg)),
-                ..container::Style::default()
-            }
-        });
+        let divider =
+            container(Space::new().width(1).height(Length::Fill)).style(c.divider());
         let content: El<'_> = if self.sidebar_visible {
             row![self.sidebar(&c), divider, self.main_area(&c)]
                 .width(Length::Fill)
@@ -1644,20 +1640,20 @@ impl App {
             .unwrap_or_default();
         let dialog = container(
             column![
-                text(t("删除连接？", "Delete connection?")).size(fs(16.0)).color(c.text_title),
+                text(t("删除连接？", "Delete connection?")).size(fs(18.0)).color(c.text_title),
                 text(t(
                     &format!("“{name}”及其订阅、规则和预设将从 mqttc.json 中移除。"),
                     &format!("“{name}” and its subscriptions, rules and presets will be removed from mqttc.json."),
                 ))
-                .size(fs(12.0))
+                .size(fs(14.0))
                 .color(c.text_body)
                 .wrapping(Wrapping::WordOrGlyph),
                 row![
-                    button(text(t("取消", "Cancel")).size(fs(12.0)))
+                    button(text(t("取消", "Cancel")).size(fs(14.0)))
                         .padding([6, 14])
                         .style(c.ghost_button())
                         .on_press(Msg::CancelDelete),
-                    button(text(t("删除", "Delete")).size(fs(12.0)))
+                    button(text(t("删除", "Delete")).size(fs(14.0)))
                         .padding([6, 14])
                         .style(c.danger_outline_button())
                         .on_press(Msg::ConfirmDelete),
@@ -1674,13 +1670,7 @@ impl App {
             .height(Length::Fill)
             .center_x(Length::Fill)
             .center_y(Length::Fill)
-            .style(|_| container::Style {
-                background: Some(iced::Background::Color(iced::Color {
-                    a: 0.55,
-                    ..iced::Color::BLACK
-                })),
-                ..container::Style::default()
-            });
+            .style(c.scrim());
         Stack::with_children([base, backdrop.into()])
             .width(Length::Fill)
             .height(Length::Fill)
@@ -1722,7 +1712,7 @@ impl App {
         let brand = mouse_area(
             row![
                 mark,
-                text("Mqtt Debug Client").size(fs(13.0)).color(c.text_title),
+                text("Mqtt Debug Client").size(fs(14.0)).color(c.text_title),
                 Space::new().width(Length::Fill),
             ]
             .spacing(8)
@@ -1755,7 +1745,7 @@ impl App {
                         "Show sidebar"
                     },
                 ))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_primary),
             )
             .padding([5, 8])
@@ -1784,7 +1774,7 @@ impl App {
                         "Always on top"
                     },
                 ))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_primary),
             )
             .padding([5, 8])
@@ -1899,8 +1889,8 @@ impl App {
         for conn in &self.rt.config.connections {
             let status = self.rt.status_of(&conn.id);
             let is_active = active.as_deref() == Some(conn.id.as_str());
-            let dot = text("●").size(fs(9.0)).color(rgb(status.rgb()));
-            let name = text(conn.name.as_str()).size(fs(13.0)).color(if is_active {
+            let dot = text("●").size(fs(14.0)).color(rgb(status.rgb()));
+            let name = text(conn.name.as_str()).size(fs(14.0)).color(if is_active {
                 c.text_primary
             } else {
                 c.text_body
@@ -1937,7 +1927,7 @@ impl App {
                 row![
                     IconCanvas::new(Icon::Plus, c.text_muted).widget(fs(15.0)),
                     text(t("新建连接", "New connection"))
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .color(c.text_body),
                 ]
                 .spacing(8)
@@ -1959,7 +1949,7 @@ impl App {
                 button(
                     row![
                         IconCanvas::new(icon, tint).widget(fs(15.0)),
-                        text(label).size(fs(13.0)).color(if selected {
+                        text(label).size(fs(14.0)).color(if selected {
                             c.text_primary
                         } else {
                             c.text_body
@@ -2009,13 +1999,13 @@ impl App {
 
     pub(crate) fn section(&self, c: &Colors, title: &str) -> El<'static> {
         text(title.to_string())
-            .size(fs(12.0))
+            .size(fs(14.0))
             .color(c.text_muted)
             .into()
     }
 
     pub(crate) fn hint(&self, c: &Colors, text_value: String) -> El<'static> {
-        text(text_value).size(fs(11.0)).color(c.text_faint).into()
+        text(text_value).size(fs(14.0)).color(c.text_faint).into()
     }
 
     fn settings_locked(&self) -> bool {
@@ -2029,7 +2019,7 @@ impl App {
         // A connected session owns these values; a disabled text input is the
         // only way to keep protocol switches from invalidating its labels.
         let mut widget = text_input(placeholder, field.get(&self.rt.form))
-            .size(fs(13.0))
+            .size(fs(14.0))
             .padding([7, 9])
             .width(Length::Fill)
             .style(c.input_style());
@@ -2059,24 +2049,15 @@ impl App {
             .find(|o| o.value == current)
             .map(|o| o.label.clone())
             .unwrap_or_default();
-        container(text(label).size(fs(13.0)).color(c.text_faint))
+        container(text(label).size(fs(14.0)).color(c.text_faint))
             .padding([6, 8])
-            .style(move |_| container::Style {
-                text_color: Some(c.text_faint),
-                background: Some(iced::Background::Color(c.panel_bg)),
-                border: iced::Border {
-                    color: c.hover_bg,
-                    width: 1.0,
-                    radius: 6.0.into(),
-                },
-                ..container::Style::default()
-            })
+            .style(c.disabled_field())
             .into()
     }
 
     fn labelled<'a>(&'a self, c: &Colors, label: &str, input: El<'a>) -> El<'a> {
         column![
-            text(label.to_string()).size(fs(11.0)).color(c.text_faint),
+            text(label.to_string()).size(fs(14.0)).color(c.text_faint),
             input
         ]
         .spacing(3)
@@ -2112,10 +2093,10 @@ impl App {
                     self.input(c, Field::Host, "127.0.0.1")
                 ),
                 column![
-                    text(t("端口", "Port")).size(fs(11.0)).color(c.text_faint),
+                    text(t("端口", "Port")).size(fs(14.0)).color(c.text_faint),
                     {
                         let mut port = text_input("1883", &f.port)
-                            .size(fs(13.0))
+                            .size(fs(14.0))
                             .padding([7, 9])
                             .width(120)
                             .style(c.input_style());
@@ -2136,7 +2117,7 @@ impl App {
                     self.input(c, Field::ClientId, "auto")
                 ),
                 {
-                    let generate = button(text(t("生成", "Generate")).size(fs(12.0)))
+                    let generate = button(text(t("生成", "Generate")).size(fs(14.0)))
                         .padding([7, 10])
                         .style(c.ghost_button());
                     if locked {
@@ -2157,7 +2138,7 @@ impl App {
                 self.labelled(c, &t("密码", "Password"), {
                     let mut password = text_input("", &f.password)
                         .secure(true)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([7, 9])
                         .width(Length::Fill)
                         .style(c.input_style());
@@ -2204,7 +2185,7 @@ impl App {
                     self.input(c, Field::Timeout, "10")
                 ),
                 column![
-                    text(clean_label).size(fs(11.0)).color(c.text_faint),
+                    text(clean_label).size(fs(14.0)).color(c.text_faint),
                     checkbox(f.clean_session)
                         .size(fs(15.0))
                         .style(c.checkbox_style())
@@ -2215,7 +2196,7 @@ impl App {
                 .spacing(3),
                 column![
                     text(t("自动重连", "Auto reconnect"))
-                        .size(fs(11.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     checkbox(f.auto_reconnect)
                         .size(fs(15.0))
@@ -2270,7 +2251,7 @@ impl App {
                 checkbox(f.manual_acks)
                     .label(t("手动确认 RECV", "Manual ack RECV"))
                     .size(fs(15.0))
-                    .text_size(fs(12.0))
+                    .text_size(fs(14.0))
                     .style(c.checkbox_style())
                     .on_toggle_maybe(
                         (!locked).then_some(|v| Msg::Flag(Flag::ManualAcks, v)),
@@ -2317,25 +2298,25 @@ impl App {
                 checkbox(f.ssl)
                     .label(t("启用 SSL", "Enable SSL"))
                     .size(fs(15.0))
-                    .text_size(fs(12.0))
+                    .text_size(fs(14.0))
                     .style(c.checkbox_style())
                     .on_toggle_maybe((!locked).then_some(|v| Msg::Flag(Flag::Ssl, v))),
                 checkbox(f.ssl_verify)
                     .label(t("校验服务器证书", "Verify certificate"))
                     .size(fs(15.0))
-                    .text_size(fs(12.0))
+                    .text_size(fs(14.0))
                     .style(c.checkbox_style())
                     .on_toggle_maybe((!locked).then_some(|v| Msg::Flag(Flag::SslVerify, v))),
                 checkbox(f.tls_keylog)
                     .label(t("TLS 密钥日志", "TLS key log"))
                     .size(fs(15.0))
-                    .text_size(fs(12.0))
+                    .text_size(fs(14.0))
                     .style(c.checkbox_style())
                     .on_toggle_maybe((!locked).then_some(|v| Msg::Flag(Flag::TlsKeylog, v))),
                 // Keep the current trust behaviour in sight, right next to the
                 // checkbox that controls it.
                 text(tls_note)
-                    .size(fs(11.0))
+                    .size(fs(14.0))
                     .color(c.text_muted)
                     .width(Length::Fill)
                     .wrapping(Wrapping::WordOrGlyph),
@@ -2383,7 +2364,7 @@ impl App {
                 ),
                 column![
                     text(t("Will QoS", "Will QoS"))
-                        .size(fs(11.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     self.pick_setting(c, &qos_opts(), f.will_qos, locked, |v| Msg::Num(
                         Num::WillQos,
@@ -2397,7 +2378,7 @@ impl App {
             checkbox(f.will_retain)
                 .label(t("Retain", "Retain"))
                 .size(fs(15.0))
-                .text_size(fs(12.0))
+                .text_size(fs(14.0))
                 .style(c.checkbox_style())
                 .on_toggle_maybe((!locked).then_some(|v| Msg::Flag(Flag::WillRetain, v))),
         ]
@@ -2426,17 +2407,17 @@ impl App {
                 }
                 .to_string(),
             ),
-            button(text(t("会话页", "Session")).size(fs(12.0)))
+            button(text(t("会话页", "Session")).size(fs(14.0)))
                 .padding([6, 12])
                 .style(c.ghost_button())
                 .on_press(Msg::Page(1)),
             if connected {
-                button(text(t("断开", "Disconnect")).size(fs(12.0)))
+                button(text(t("断开", "Disconnect")).size(fs(14.0)))
                     .padding([6, 12])
                     .style(c.danger_outline_button())
                     .on_press(Msg::Disconnect)
             } else {
-                button(text(t("连接", "Connect")).size(fs(12.0)))
+                button(text(t("连接", "Connect")).size(fs(14.0)))
                     .padding([6, 12])
                     .style(c.primary_button())
                     .on_press(Msg::Connect)
@@ -2480,7 +2461,7 @@ impl App {
                 &format!("重连 {attempt}/8 · {}s 后", left.as_secs().max(1)),
                 &format!("Retry {attempt}/8 · in {}s", left.as_secs().max(1)),
             ))
-            .size(fs(11.0))
+            .size(fs(14.0))
             .color(c.text_muted)
             .into(),
             None => Space::new().width(0).into(),
@@ -2493,23 +2474,23 @@ impl App {
                     .color(c.text_title)
                     .width(Length::Fill)
                     .wrapping(Wrapping::WordOrGlyph),
-                text("●").size(fs(10.0)).color(rgb(status.rgb())),
-                text(status.text()).size(fs(12.0)).color(c.text_muted),
+                text("●").size(fs(14.0)).color(rgb(status.rgb())),
+                text(status.text()).size(fs(14.0)).color(c.text_muted),
                 text(format!("{}:{}", conn.host, conn.port))
-                    .size(fs(12.0))
+                    .size(fs(14.0))
                     .color(c.text_faint),
                 retry_note,
-                button(text(t("编辑", "Edit")).size(fs(12.0)))
+                button(text(t("编辑", "Edit")).size(fs(14.0)))
                     .padding([6, 12])
                     .style(c.ghost_button())
                     .on_press(Msg::Page(0)),
                 if connected || connecting {
-                    button(text(t("断开", "Disconnect")).size(fs(12.0)))
+                    button(text(t("断开", "Disconnect")).size(fs(14.0)))
                         .padding([6, 12])
                         .style(c.danger_outline_button())
                         .on_press(Msg::Disconnect)
                 } else {
-                    button(text(t("连接", "Connect")).size(fs(12.0)))
+                    button(text(t("连接", "Connect")).size(fs(14.0)))
                         .padding([6, 12])
                         .style(c.primary_button())
                         .on_press(Msg::Connect)
@@ -2528,7 +2509,7 @@ impl App {
                 &format!("收 · {recv_count}"),
                 &format!("In · {recv_count}"),
             ))
-            .size(fs(12.0))
+            .size(fs(14.0))
             .color(c.recv_topic),
         )
         .padding([6, 12])
@@ -2538,7 +2519,7 @@ impl App {
                 &format!("发 · {send_count}"),
                 &format!("Out · {send_count}"),
             ))
-            .size(fs(12.0))
+            .size(fs(14.0))
             .color(c.send_topic),
         )
         .padding([6, 12])
@@ -2566,7 +2547,7 @@ impl App {
             Space::new().width(Length::Fill),
             recv_chip,
             send_chip,
-            button(text(t("计数清零", "Reset counts")).size(fs(12.0)))
+            button(text(t("计数清零", "Reset counts")).size(fs(14.0)))
                 .padding([6, 12])
                 .style(c.ghost_button())
                 .on_press(Msg::ResetCounts),
@@ -2609,7 +2590,7 @@ impl App {
             Some(n) if n > 0 => format!("{label} · {n}"),
             _ => label,
         };
-        button(text(caption).size(fs(12.0)))
+        button(text(caption).size(fs(14.0)))
             .padding([6, 12])
             .style(c.button_kind(if self.session_tab == tab {
                 ButtonKind::Selected
@@ -2628,7 +2609,7 @@ impl App {
                 &format!("已暂停 · 丢弃 {} 条", self.rt.paused_dropped()),
                 &format!("Paused · {} dropped", self.rt.paused_dropped()),
             ))
-            .size(fs(11.0))
+            .size(fs(14.0))
             .color(c.err_text)
             .into()
         } else {
@@ -2645,7 +2626,7 @@ impl App {
                     &format!("筛选：{sub_filter}  ×"),
                     &format!("Filter: {sub_filter}  ×"),
                 ))
-                .size(fs(11.0)),
+                .size(fs(14.0)),
             )
             .padding([3, 8])
             .style(c.button_kind(ButtonKind::Selected))
@@ -2663,7 +2644,7 @@ impl App {
                     &prefs.log_filter
                 )
                 .id(iced::widget::Id::new("log-search"))
-                .size(fs(13.0))
+                .size(fs(14.0))
                 .padding([5, 7])
                 .width(Length::Fill)
                 .style(c.input_style())
@@ -2673,7 +2654,7 @@ impl App {
                 checkbox(prefs.auto_scroll)
                     .label(t("自动滚动", "Auto-scroll"))
                     .size(fs(15.0))
-                    .text_size(fs(12.0))
+                    .text_size(fs(14.0))
                     .style(c.checkbox_style())
                     .on_toggle(Msg::AutoScroll),
             ]
@@ -2684,7 +2665,7 @@ impl App {
                 pause_label,
                 Space::new().width(Length::Fill),
                 copy_note,
-                button(text(t("复制最新记录", "Copy latest record")).size(fs(11.0)))
+                button(text(t("复制最新记录", "Copy latest record")).size(fs(14.0)))
                     .padding([4, 9])
                     .style(c.ghost_button())
                     .on_press(Msg::CopyRow),
@@ -2694,7 +2675,7 @@ impl App {
                     } else {
                         t("暂停", "Pause")
                     })
-                    .size(fs(12.0))
+                    .size(fs(14.0))
                 )
                 .padding([5, 10])
                 .style(c.button_kind(if paused {
@@ -2703,15 +2684,15 @@ impl App {
                     ButtonKind::Ghost
                 }))
                 .on_press(Msg::TogglePause),
-                button(text(t("保存", "Save")).size(fs(12.0)))
+                button(text(t("保存", "Save")).size(fs(14.0)))
                     .padding([5, 10])
                     .style(c.ghost_button())
                     .on_press(Msg::SaveLogs),
-                button(text(t("存筛选", "Save view")).size(fs(12.0)))
+                button(text(t("存筛选", "Save view")).size(fs(14.0)))
                     .padding([5, 10])
                     .style(c.ghost_button())
                     .on_press(Msg::SaveVisibleLogs),
-                button(text(t("清空", "Clear")).size(fs(12.0)))
+                button(text(t("清空", "Clear")).size(fs(14.0)))
                     .padding([5, 10])
                     .style(c.ghost_button())
                     .on_press(Msg::ClearLogs),
@@ -2761,7 +2742,7 @@ impl App {
                                 &format!("Showing {shown} of {range_total}"),
                             ),
                         ),
-                        button(text(t("显示更早", "Show older")).size(fs(11.0)))
+                        button(text(t("显示更早", "Show older")).size(fs(14.0)))
                             .padding([3, 8])
                             .style(c.ghost_button())
                             .on_press(Msg::ShowOlderLogs),
@@ -2789,7 +2770,7 @@ impl App {
                                 ),
                             ),
                         ),
-                        button(text(t("回到最新", "Jump to latest")).size(fs(11.0)))
+                        button(text(t("回到最新", "Jump to latest")).size(fs(14.0)))
                             .padding([3, 8])
                             .style(c.ghost_button())
                             .on_press(Msg::AutoScroll(true)),
@@ -2924,7 +2905,7 @@ impl App {
         // Right-click copies just the topic; the payload body below copies the
         // message itself. Left-click behaviour and wheel scrolling stay as-is.
         let topic_text = text(topic_line)
-            .size(fs(10.5))
+            .size(fs(14.0))
             .color(topic_color)
             .wrapping(Wrapping::WordOrGlyph);
         let topic_el: El<'_> = if log.topic.is_empty() {
@@ -2938,9 +2919,9 @@ impl App {
         let mut header = row![topic_el].spacing(6).align_y(Alignment::Center);
         header = header
             .push(Space::new().width(10.0))
-            .push(text(bytes).size(fs(10.0)).color(c.text_faint))
+            .push(text(bytes).size(fs(14.0)).color(c.text_faint))
             .push(
-                button(text(detail_label).size(fs(10.0)))
+                button(text(detail_label).size(fs(14.0)))
                     .padding([1, 6])
                     .style(c.ghost_button())
                     .on_press(Msg::OpenLog(seq)),
@@ -2951,7 +2932,7 @@ impl App {
             .is_some_and(|ack| ack.state == AckState::PendingAck)
         {
             header = header.push(
-                button(text(t("确认", "Ack")).size(fs(10.0)))
+                button(text(t("确认", "Ack")).size(fs(14.0)))
                     .padding([1, 6])
                     .style(c.primary_button())
                     .on_press(Msg::Ack(seq)),
@@ -2959,12 +2940,12 @@ impl App {
         }
         let mut content = column![header].spacing(2);
         if let Some(meta) = meta_line {
-            content = content.push(text(meta).size(fs(10.0)).color(c.text_faint));
+            content = content.push(text(meta).size(fs(14.0)).color(c.text_faint));
         }
         content = content.push(
             mouse_area(
                 text(body)
-                    .size(fs(12.5))
+                    .size(fs(14.0))
                     .font(mono_font())
                     .color(body_color)
                     .wrapping(Wrapping::WordOrGlyph),
@@ -2998,14 +2979,14 @@ impl App {
                     CopyFlash::Payload => t("已复制 Payload", "Payload copied"),
                     CopyFlash::Message => t("已复制整条", "Message copied"),
                 };
-                text(label).size(fs(11.0)).color(c.accent).into()
+                text(label).size(fs(14.0)).color(c.accent).into()
             }
             _ => Space::new().width(0).into(),
         }
     }
 
     fn detail_back(&self, c: &Colors) -> El<'static> {
-        button(text(t("← 返回日志", "← Back to logs")).size(fs(12.0)))
+        button(text(t("← 返回日志", "← Back to logs")).size(fs(14.0)))
             .padding([4, 8])
             .style(c.ghost_button())
             .on_press(Msg::CloseLog)
@@ -3044,27 +3025,27 @@ impl App {
         let mut header = row![
             self.detail_back(c),
             text(format!("{} · {}", log.time, log.kind))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_faint),
             text(topic)
-                .size(fs(12.0))
+                .size(fs(14.0))
                 .color(c.text_body)
                 .width(Length::Fill)
                 .wrapping(Wrapping::WordOrGlyph),
             text(human_bytes(log.payload.len()))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_faint),
-            text(t("格式", "Format")).size(fs(11.0)).color(c.text_faint),
+            text(t("格式", "Format")).size(fs(14.0)).color(c.text_faint),
             pick(c, &format_opts(), self.detail_format, Msg::DetailFormat),
-            button(text(t("复制Topic", "Copy topic")).size(fs(11.0)))
+            button(text(t("复制Topic", "Copy topic")).size(fs(14.0)))
                 .padding([3, 8])
                 .style(c.ghost_button())
                 .on_press(Msg::CopyTopic(log.seq)),
-            button(text(t("复制Payload", "Copy payload")).size(fs(11.0)))
+            button(text(t("复制Payload", "Copy payload")).size(fs(14.0)))
                 .padding([3, 8])
                 .style(c.ghost_button())
                 .on_press(Msg::CopyLog(log.seq, self.detail_format)),
-            button(text(t("复制整条Msg", "Copy message")).size(fs(11.0)))
+            button(text(t("复制整条Msg", "Copy message")).size(fs(14.0)))
                 .padding([3, 8])
                 .style(c.ghost_button())
                 .on_press(Msg::CopyDetailRow),
@@ -3077,7 +3058,7 @@ impl App {
             .is_some_and(|ack| ack.state == AckState::PendingAck)
         {
             header = header.push(
-                button(text(t("确认", "Ack")).size(fs(11.0)))
+                button(text(t("确认", "Ack")).size(fs(14.0)))
                     .padding([3, 8])
                     .style(c.primary_button())
                     .on_press(Msg::Ack(log.seq)),
@@ -3097,7 +3078,7 @@ impl App {
                 meta.push_str(&props);
             }
             text(payload::sanitize_display_text(&meta).into_owned())
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_faint)
                 .into()
         };
@@ -3115,7 +3096,7 @@ impl App {
             scrollable(
                 container(
                     text(body)
-                        .size(fs(12.5))
+                        .size(fs(14.0))
                         .font(mono_font())
                         .color(c.text_body)
                         .wrapping(Wrapping::WordOrGlyph),
@@ -3151,7 +3132,7 @@ impl App {
     fn preset_button(&self, c: &Colors, index: usize, max_units: usize) -> El<'_> {
         let preset = &self.rt.form.presets[index];
         let (caption, full) = preset_caption(preset, index, max_units);
-        let sized = button(text(caption).size(fs(12.0)))
+        let sized = button(text(caption).size(fs(14.0)))
             .padding([5, 8])
             .width(Length::Shrink)
             .style(c.ghost_button())
@@ -3159,7 +3140,7 @@ impl App {
         match full {
             Some(full) => tooltip(
                 sized,
-                container(text(full).size(fs(11.0)).color(c.text_primary))
+                container(text(full).size(fs(14.0)).color(c.text_primary))
                     .padding([5, 8])
                     .style(c.inset()),
                 tooltip::Position::Top,
@@ -3199,7 +3180,7 @@ impl App {
                 t("更多预设 ▸", "More presets ▸")
             };
             strip = strip.push(
-                button(text(label).size(fs(12.0)))
+                button(text(label).size(fs(14.0)))
                     .padding([4, 10])
                     .style(c.ghost_button())
                     .on_press(Msg::TogglePresetPalette),
@@ -3271,7 +3252,7 @@ impl App {
 
         let topic_row = row![
             text_input("mqttc/mvp/hello", &f.pub_topic)
-                .size(fs(13.0))
+                .size(fs(14.0))
                 .padding([5, 7])
                 .width(Length::Fill)
                 .style(c.input_style())
@@ -3280,14 +3261,14 @@ impl App {
             checkbox(f.pub_retain)
                 .label("Retain")
                 .size(fs(15.0))
-                .text_size(fs(12.0))
+                .text_size(fs(14.0))
                 .style(c.checkbox_style())
                 .on_toggle(|v| Msg::Flag(Flag::PubRetain, v)),
             pick(c, &format_opts(), f.pub_format, |v| Msg::Num(
                 Num::PubFormat,
                 v
             )),
-            button(text(t("美化", "Pretty")).size(fs(12.0)))
+            button(text(t("美化", "Pretty")).size(fs(14.0)))
                 .padding([4, 8])
                 .style(c.ghost_button())
                 .on_press(Msg::Format),
@@ -3297,19 +3278,19 @@ impl App {
 
         let props_row = row![
             text(t("用户属性", "User props"))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_faint),
             text_input("k=v;k2=v2", &f.pub_props)
-                .size(fs(12.0))
+                .size(fs(14.0))
                 .padding([4, 7])
                 .width(Length::Fill)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::PubProps, v)),
             text(t("过期 (s)", "Expiry (s)"))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_faint),
             text_input("0", &f.pub_expiry)
-                .size(fs(12.0))
+                .size(fs(14.0))
                 .padding([4, 7])
                 .width(70)
                 .style(c.input_style())
@@ -3321,13 +3302,13 @@ impl App {
 
         let timed_row = row![
             text_input("5", &f.timed_interval)
-                .size(fs(13.0))
+                .size(fs(14.0))
                 .padding([5, 7])
                 .width(70)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::TimedInterval, v)),
             text(t("秒一次", "sec interval"))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_faint),
             button(
                 text(if timed {
@@ -3335,11 +3316,11 @@ impl App {
                 } else {
                     t("开始定时", "Start timed")
                 })
-                .size(fs(12.0))
+                .size(fs(14.0))
             )
             .padding([5, 12])
             .style(c.button_kind(if timed {
-                ButtonKind::Danger
+                ButtonKind::DangerOutline
             } else {
                 ButtonKind::Ghost
             }))
@@ -3348,7 +3329,7 @@ impl App {
             // The shortcut hint sits beside Publish instead of on its own
             // row, leaving the log area that much taller.
             self.hint(c, t("Ctrl+Enter 发布", "Ctrl+Enter publishes").to_string(),),
-            button(text(t("发布", "Publish")).size(fs(12.0)))
+            button(text(t("发布", "Publish")).size(fs(14.0)))
                 .padding([5, 14])
                 .style(c.primary_button())
                 .on_press(Msg::Publish),
@@ -3457,17 +3438,17 @@ impl App {
                 .style(c.swatch_button(active, self.swatch_field == Some(field)))
                 .on_press(Msg::SwatchPanel(Some(field))),
             text(t(zh, en))
-                .size(fs(12.0))
+                .size(fs(14.0))
                 .color(c.text_body)
                 .width(Length::Fill),
             text_input("", &value)
-                .size(fs(12.0))
+                .size(fs(14.0))
                 .font(mono_font())
                 .padding([4, 7])
                 .width(110)
                 .style(c.input_style())
                 .on_input(move |v| Msg::CustomColor(field, v)),
-            button(text("↺").size(fs(12.0)))
+            button(text("↺").size(fs(14.0)))
                 .padding([3, 7])
                 .style(c.ghost_button())
                 .on_press(Msg::ResetCustomColor(field)),
@@ -3498,11 +3479,11 @@ impl App {
             column![
                 row![
                     text(t("选择颜色", "Pick a colour"))
-                        .size(fs(12.0))
+                        .size(fs(14.0))
                         .color(c.text_title),
-                    text(t(zh, en)).size(fs(11.0)).color(c.text_faint),
+                    text(t(zh, en)).size(fs(14.0)).color(c.text_faint),
                     Space::new().width(Length::Fill),
-                    button(text("×").size(fs(12.0)))
+                    button(text("×").size(fs(14.0)))
                         .padding([1, 6])
                         .style(c.ghost_button())
                         .on_press(Msg::SwatchPanel(None)),
@@ -3547,8 +3528,8 @@ impl App {
         };
         let toggle = button(
             row![
-                text(glyph).size(fs(11.0)).color(c.text_muted),
-                text(more_label).size(fs(12.0)),
+                text(glyph).size(fs(14.0)).color(c.text_muted),
+                text(more_label).size(fs(14.0)),
                 Space::new().width(Length::Fill),
             ]
             .spacing(6)
@@ -3563,12 +3544,12 @@ impl App {
         let mut body = column![
             row![
                 text(t("自定义配色", "Custom palette"))
-                    .size(fs(13.0))
+                    .size(fs(14.0))
                     .color(c.text_title),
                 Space::new().width(Length::Fill),
-                text(t("基础皮肤", "Base skin")).size(fs(11.0)).color(c.text_faint),
+                text(t("基础皮肤", "Base skin")).size(fs(14.0)).color(c.text_faint),
                 pick(c, &base_skin_opts(), base, Msg::CustomBase),
-                button(text(t("按基础重置", "Reset to base")).size(fs(11.0)))
+                button(text(t("按基础重置", "Reset to base")).size(fs(14.0)))
                     .padding([5, 9])
                     .style(c.ghost_button())
                     .on_press(Msg::RefillCustom),
@@ -3593,10 +3574,15 @@ impl App {
     }
 
     fn page_settings(&self, c: &Colors) -> El<'_> {
+        let header = text(t("设置", "Settings"))
+            .size(fs(18.0))
+            .color(c.text_title)
+            .width(Length::Fill)
+            .wrapping(Wrapping::WordOrGlyph);
         let mut body = column![
             self.section(c, &t("外观", "Appearance")),
             row![
-                text(t("皮肤", "Skin")).size(fs(13.0)).color(c.text_body),
+                text(t("皮肤", "Skin")).size(fs(14.0)).color(c.text_body),
                 pick(c, &skin_opts(), self.rt.prefs.skin_choice, Msg::Skin),
             ]
             .spacing(12)
@@ -3609,13 +3595,13 @@ impl App {
                 )
             ),
             row![
-                text(t("语言", "Language")).size(fs(13.0)).color(c.text_body),
+                text(t("语言", "Language")).size(fs(14.0)).color(c.text_body),
                 pick(c, &lang_opts(), self.rt.prefs.language, Msg::Language),
             ]
             .spacing(12)
             .align_y(Alignment::Center),
             row![
-                text(t("字号", "Text size")).size(fs(13.0)).color(c.text_body),
+                text(t("字号", "Text size")).size(fs(14.0)).color(c.text_body),
                 pick(
                     c,
                     &font_opts(),
@@ -3645,7 +3631,7 @@ impl App {
             .push(
                 row![
                     text(t("历史上限", "History limit"))
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .color(c.text_body),
                     pick(
                         c,
@@ -3687,10 +3673,17 @@ impl App {
                 ),
             ));
 
-        container(scrollable(body.padding(8)).height(Length::Fill))
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .into()
+        container(
+            column![
+                header,
+                scrollable(body).height(Length::Fill),
+            ]
+            .spacing(8),
+        )
+        .padding(8)
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .into()
     }
 }
 
@@ -3838,10 +3831,10 @@ mod tests {
             app.page = page;
             let _page = app.view();
         }
-        assert_eq!(fs(13.0), 13.0 * FONT_SCALE_MAX);
+        assert_eq!(fs(14.0), 14.0 * FONT_SCALE_MAX);
         app.rt.prefs.font_scale = 1.0;
         let _ = app.view();
-        assert_eq!(fs(13.0), 13.0);
+        assert_eq!(fs(14.0), 14.0);
     }
 
     /// Each session tab has its own body builder; exercise all of them with

@@ -22,6 +22,37 @@ fn blend(base: Color, accent: Color, t: f32) -> Color {
     }
 }
 
+/// Background, border and text colors shared by text inputs and editors.
+fn field(c: Colors, focused: bool, disabled: bool) -> (Background, Border, Color, Color) {
+    (
+        Background::Color(if disabled { c.panel_bg } else { c.inset_bg }),
+        c.line(focused),
+        c.text_faint,
+        if disabled { c.text_faint } else { c.text_body },
+    )
+}
+
+/// Filled/outlined surface shared by cards, wells, chips and log bubbles.
+fn frame(
+    c: Colors,
+    background: Option<Color>,
+    line: Color,
+    width: f32,
+    radius: f32,
+) -> container::Style {
+    container::Style {
+        text_color: Some(c.text_body),
+        background: background.map(Background::Color),
+        border: Border {
+            color: line,
+            width,
+            radius: radius.into(),
+        },
+        shadow: Shadow::default(),
+        snap: true,
+    }
+}
+
 #[derive(Clone, Copy, Debug)]
 pub struct Colors {
     pub window_bg: Color,
@@ -97,12 +128,13 @@ impl Colors {
         move |_, status| {
             let focused = matches!(status, text_input::Status::Focused { .. });
             let disabled = matches!(status, text_input::Status::Disabled);
+            let (background, border, placeholder, value) = field(c, focused, disabled);
             text_input::Style {
-                background: Background::Color(if disabled { c.panel_bg } else { c.inset_bg }),
-                border: c.line(focused),
+                background,
+                border,
                 icon: c.text_muted,
-                placeholder: c.text_faint,
-                value: if disabled { c.text_faint } else { c.text_body },
+                placeholder,
+                value,
                 selection: c.selected_bg,
             }
         }
@@ -114,30 +146,28 @@ impl Colors {
         let c = *self;
         move |_, status| {
             let focused = matches!(status, text_editor::Status::Focused { .. });
+            let (background, border, placeholder, value) = field(c, focused, false);
             text_editor::Style {
-                background: Background::Color(c.inset_bg),
-                border: c.line(focused),
-                placeholder: c.text_faint,
-                value: c.text_body,
+                background,
+                border,
+                placeholder,
+                value,
                 selection: c.selected_bg,
             }
         }
     }
 
     pub fn primary_button(&self) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
-        let c = *self;
-        move |_, status| primary_style(c, status)
+        self.button_kind(ButtonKind::Primary)
     }
 
     pub fn ghost_button(&self) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
-        let c = *self;
-        move |_, status| ghost_style(c, status)
+        self.button_kind(ButtonKind::Ghost)
     }
 
     /// Inline text link (About page): no frame at rest, soft tint on hover.
     pub fn link_button(&self) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
-        let c = *self;
-        move |_, status| link_style(c, status)
+        self.button_kind(ButtonKind::Link)
     }
 
     /// One entry point for conditional styles: `if/else` branches over two
@@ -146,25 +176,19 @@ impl Colors {
         &self,
         kind: ButtonKind,
     ) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
-        let c = *self;
-        move |_, status| match kind {
-            ButtonKind::Ghost => ghost_style(c, status),
-            ButtonKind::Danger => danger_outline_style(c, status),
-            ButtonKind::Selected => selected_style(c, status),
-        }
+        let spec = button_spec(*self, kind);
+        move |_, status| button_look(spec, status)
     }
 
     pub fn danger_button(&self) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
-        let c = *self;
-        move |_, status| danger_style(c, status)
+        self.button_kind(ButtonKind::Danger)
     }
 
     /// Minimize / maximize / close buttons in the custom title strip. They
     /// share one flat cell style: full-height hover tint, no rounding, so the
     /// group reads as native window chrome.
     pub fn caption_button(&self) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
-        let c = *self;
-        move |_, status| caption_style(c, status)
+        self.button_kind(ButtonKind::Caption)
     }
 
     /// Outlined danger action (e.g. disconnect): a visible red frame that
@@ -172,8 +196,7 @@ impl Colors {
     pub fn danger_outline_button(
         &self,
     ) -> impl Fn(&Theme, button::Status) -> button::Style + 'static {
-        let c = *self;
-        move |_, status| danger_outline_style(c, status)
+        self.button_kind(ButtonKind::DangerOutline)
     }
 
     /// Flat colour chip for the custom-palette picker. `ring` marks the value
@@ -300,17 +323,7 @@ impl Colors {
     /// Filled card used for the sidebar, log panel and editor sections.
     pub fn card(&self) -> impl Fn(&Theme) -> container::Style + 'static {
         let c = *self;
-        move |_| container::Style {
-            text_color: Some(c.text_body),
-            background: Some(Background::Color(c.panel_bg)),
-            border: Border {
-                color: c.hover_bg,
-                width: 1.0,
-                radius: 8.0.into(),
-            },
-            shadow: Shadow::default(),
-            snap: true,
-        }
+        move |_| frame(c, Some(c.panel_bg), c.hover_bg, 1.0, 8.0)
     }
 
     /// Display-only chip with the same frame as a resting ghost button.
@@ -318,47 +331,52 @@ impl Colors {
     /// respond to clicks, so they must still read as one of its controls.
     pub fn chip(&self) -> impl Fn(&Theme) -> container::Style + 'static {
         let c = *self;
-        move |_| container::Style {
-            text_color: Some(c.text_body),
-            background: None,
-            border: Border {
-                color: c.hover_bg,
-                width: 1.0,
-                radius: 6.0.into(),
-            },
-            shadow: Shadow::default(),
-            snap: true,
-        }
+        move |_| frame(c, None, c.hover_bg, 1.0, 6.0)
     }
 
     /// Inset area inside a card (input wells, log background).
     pub fn inset(&self) -> impl Fn(&Theme) -> container::Style + 'static {
         let c = *self;
+        move |_| frame(c, Some(c.inset_bg), c.hover_bg, 1.0, 6.0)
+    }
+
+    pub fn bubble(&self, background: Color) -> impl Fn(&Theme) -> container::Style + 'static {
+        let c = *self;
+        move |_| frame(c, Some(background), background, 0.0, 8.0)
+    }
+
+    /// Hairline separator between the sidebar and the main area.
+    pub fn divider(&self) -> impl Fn(&Theme) -> container::Style + 'static {
+        let c = *self;
         move |_| container::Style {
-            text_color: Some(c.text_body),
-            background: Some(Background::Color(c.inset_bg)),
+            background: Some(Background::Color(c.hover_bg)),
+            ..container::Style::default()
+        }
+    }
+
+    /// Dimmed backdrop behind modal dialogs.
+    pub fn scrim(&self) -> impl Fn(&Theme) -> container::Style + 'static {
+        move |_| container::Style {
+            background: Some(Background::Color(Color {
+                a: 0.55,
+                ..Color::BLACK
+            })),
+            ..container::Style::default()
+        }
+    }
+
+    /// Read-only stand-in for a pick list while settings are locked.
+    pub fn disabled_field(&self) -> impl Fn(&Theme) -> container::Style + 'static {
+        let c = *self;
+        move |_| container::Style {
+            text_color: Some(c.text_faint),
+            background: Some(Background::Color(c.panel_bg)),
             border: Border {
                 color: c.hover_bg,
                 width: 1.0,
                 radius: 6.0.into(),
             },
-            shadow: Shadow::default(),
-            snap: true,
-        }
-    }
-
-    pub fn bubble(&self, background: Color) -> impl Fn(&Theme) -> container::Style + 'static {
-        let c = *self;
-        move |_| container::Style {
-            text_color: Some(c.text_body),
-            background: Some(Background::Color(background)),
-            border: Border {
-                color: background,
-                width: 0.0,
-                radius: 8.0.into(),
-            },
-            shadow: Shadow::default(),
-            snap: true,
+            ..container::Style::default()
         }
     }
 
@@ -380,147 +398,102 @@ impl Colors {
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum ButtonKind {
+    Primary,
     Ghost,
+    Link,
     Danger,
+    DangerOutline,
+    Caption,
     Selected,
 }
 
-fn primary_style(c: Colors, status: button::Status) -> button::Style {
-    let (bg, text_color) = match status {
-        button::Status::Active | button::Status::Pressed => (c.accent, c.accent_fg),
-        button::Status::Hovered => (c.selected_bg, c.text_primary),
-        button::Status::Disabled => (c.badge_bg, c.text_faint),
-    };
-    button::Style {
-        background: Some(Background::Color(bg)),
-        text_color,
-        border: Border {
-            color: bg,
-            width: 1.0,
-            radius: 6.0.into(),
-        },
-        shadow: Shadow::default(),
-        snap: true,
-    }
+#[derive(Clone, Copy)]
+struct ButtonSpec {
+    active: (Option<Color>, Color, Color),
+    hover: (Option<Color>, Color, Color),
+    disabled: (Option<Color>, Color, Color),
+    radius: f32,
+    border_width: f32,
+    pressed_like_hover: bool,
 }
 
-fn ghost_style(c: Colors, status: button::Status) -> button::Style {
-    let (bg, text_color, line) = match status {
-        button::Status::Active => (None, c.text_body, c.hover_bg),
-        button::Status::Hovered | button::Status::Pressed => {
-            (Some(c.hover_bg), c.text_primary, c.hover_bg)
-        }
-        button::Status::Disabled => (None, c.text_faint, c.panel_bg),
-    };
-    button::Style {
-        background: bg.map(Background::Color),
-        text_color,
-        border: Border {
-            color: line,
-            width: 1.0,
-            radius: 6.0.into(),
-        },
-        shadow: Shadow::default(),
-        snap: true,
-    }
-}
-
-fn link_style(c: Colors, status: button::Status) -> button::Style {
-    let (bg, text_color) = match status {
-        button::Status::Active => (None, c.accent),
-        button::Status::Hovered | button::Status::Pressed => (Some(c.selected_bg), c.accent),
-        button::Status::Disabled => (None, c.text_faint),
-    };
-    button::Style {
-        background: bg.map(Background::Color),
-        text_color,
-        border: Border {
-            color: c.panel_bg,
-            width: 0.0,
-            radius: 4.0.into(),
-        },
-        shadow: Shadow::default(),
-        snap: true,
-    }
-}
-
-fn selected_style(c: Colors, status: button::Status) -> button::Style {
-    let (bg, text_color) = match status {
-        button::Status::Active | button::Status::Pressed => (c.selected_bg, c.text_primary),
-        button::Status::Hovered => (c.hover_bg, c.text_primary),
-        button::Status::Disabled => (c.badge_bg, c.text_faint),
-    };
-    button::Style {
-        background: Some(Background::Color(bg)),
-        text_color,
-        border: Border {
-            color: bg,
-            width: 1.0,
-            radius: 6.0.into(),
-        },
-        shadow: Shadow::default(),
-        snap: true,
-    }
-}
-
-fn danger_style(c: Colors, status: button::Status) -> button::Style {
-    let (bg, text_color) = match status {
-        button::Status::Active => (None, c.danger),
-        button::Status::Hovered | button::Status::Pressed => (Some(c.danger), c.accent_fg),
-        button::Status::Disabled => (None, c.text_faint),
-    };
-    button::Style {
-        background: bg.map(Background::Color),
-        text_color,
-        border: Border {
-            color: if bg.is_some() { c.danger } else { c.panel_bg },
-            width: 1.0,
-            radius: 6.0.into(),
-        },
-        shadow: Shadow::default(),
-        snap: true,
-    }
-}
-
-/// Borderless chrome for the custom title strip's window buttons.
-fn caption_style(c: Colors, status: button::Status) -> button::Style {
-    let (bg, text_color) = match status {
-        button::Status::Active => (None, c.text_muted),
-        button::Status::Hovered | button::Status::Pressed => (Some(c.selected_bg), c.text_primary),
-        button::Status::Disabled => (None, c.text_faint),
-    };
-    button::Style {
-        background: bg.map(Background::Color),
-        text_color,
-        border: Border {
-            color: c.panel_bg,
-            width: 0.0,
-            radius: 0.0.into(),
-        },
-        shadow: Shadow::default(),
-        snap: true,
-    }
-}
-
-fn danger_outline_style(c: Colors, status: button::Status) -> button::Style {
-    let (bg, text_color, line) = match status {
-        button::Status::Active => (
-            Some(blend(c.panel_bg, c.danger, 0.07)),
-            c.danger,
-            blend(c.panel_bg, c.danger, 0.55),
+fn button_spec(c: Colors, kind: ButtonKind) -> ButtonSpec {
+    let (active, hover, disabled) = match kind {
+        ButtonKind::Primary => (
+            (Some(c.accent), c.accent_fg, c.accent),
+            (Some(c.selected_bg), c.text_primary, c.selected_bg),
+            (Some(c.badge_bg), c.text_faint, c.badge_bg),
         ),
-        button::Status::Hovered | button::Status::Pressed => {
-            (Some(c.danger), c.accent_fg, c.danger)
+        ButtonKind::Ghost => (
+            (None, c.text_body, c.hover_bg),
+            (Some(c.hover_bg), c.text_primary, c.hover_bg),
+            (None, c.text_faint, c.panel_bg),
+        ),
+        ButtonKind::Link => (
+            (None, c.accent, c.panel_bg),
+            (Some(c.selected_bg), c.accent, c.panel_bg),
+            (None, c.text_faint, c.panel_bg),
+        ),
+        ButtonKind::Danger => (
+            (None, c.danger, c.panel_bg),
+            (Some(c.danger), c.accent_fg, c.danger),
+            (None, c.text_faint, c.panel_bg),
+        ),
+        ButtonKind::DangerOutline => (
+            (
+                Some(blend(c.panel_bg, c.danger, 0.07)),
+                c.danger,
+                blend(c.panel_bg, c.danger, 0.55),
+            ),
+            (Some(c.danger), c.accent_fg, c.danger),
+            (None, c.text_faint, c.panel_bg),
+        ),
+        ButtonKind::Caption => (
+            (None, c.text_muted, c.panel_bg),
+            (Some(c.selected_bg), c.text_primary, c.panel_bg),
+            (None, c.text_faint, c.panel_bg),
+        ),
+        ButtonKind::Selected => (
+            (Some(c.selected_bg), c.text_primary, c.selected_bg),
+            (Some(c.hover_bg), c.text_primary, c.hover_bg),
+            (Some(c.badge_bg), c.text_faint, c.badge_bg),
+        ),
+    };
+    let (radius, border_width) = match kind {
+        ButtonKind::Link => (4.0, 0.0),
+        ButtonKind::Caption => (0.0, 0.0),
+        _ => (6.0, 1.0),
+    };
+    ButtonSpec {
+        active,
+        hover,
+        disabled,
+        radius,
+        border_width,
+        pressed_like_hover: !matches!(kind, ButtonKind::Primary | ButtonKind::Selected),
+    }
+}
+
+fn button_look(spec: ButtonSpec, status: button::Status) -> button::Style {
+    let (bg, text_color, line) = match status {
+        button::Status::Active => spec.active,
+        button::Status::Hovered => spec.hover,
+        button::Status::Pressed => {
+            if spec.pressed_like_hover {
+                spec.hover
+            } else {
+                spec.active
+            }
         }
-        button::Status::Disabled => (None, c.text_faint, c.panel_bg),
+        button::Status::Disabled => spec.disabled,
     };
     button::Style {
         background: bg.map(Background::Color),
         text_color,
         border: Border {
             color: line,
-            width: 1.0,
-            radius: 6.0.into(),
+            width: spec.border_width,
+            radius: spec.radius.into(),
         },
         shadow: Shadow::default(),
         snap: true,

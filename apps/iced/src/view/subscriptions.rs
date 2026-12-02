@@ -18,7 +18,7 @@ impl App {
         let mut list = column![].spacing(3);
         for (index, sub) in subs.iter().enumerate() {
             let selected = !active.is_empty() && active == sub.topic;
-            let label = text(sub.topic.as_str()).size(fs(13.0)).color(if selected {
+            let label = text(sub.topic.as_str()).size(fs(14.0)).color(if selected {
                 c.text_primary
             } else {
                 c.text_body
@@ -33,9 +33,9 @@ impl App {
                 }))
                 .on_press(Msg::ToggleSub(sub.topic.clone()));
             let qos = text(format!("QoS {}", sub.qos))
-                .size(fs(11.0))
+                .size(fs(14.0))
                 .color(c.text_faint);
-            let nl = button(text("NL").size(fs(10.0)))
+            let nl = button(text("NL").size(fs(14.0)))
                 .padding([2, 6])
                 .style(c.button_kind(if sub.no_local {
                     ButtonKind::Selected
@@ -43,7 +43,7 @@ impl App {
                     ButtonKind::Ghost
                 }))
                 .on_press(Msg::FlipSubOption(index, true));
-            let rap = button(text("RAP").size(fs(10.0)))
+            let rap = button(text("RAP").size(fs(14.0)))
                 .padding([2, 6])
                 .style(c.button_kind(if sub.retain_as_published {
                     ButtonKind::Selected
@@ -65,7 +65,7 @@ impl App {
             list = list.push(self.hint(c, t("尚未订阅", "No subscriptions yet")));
         }
 
-        let subscribe = button(text(t("订阅", "Subscribe")).size(fs(12.0)))
+        let subscribe = button(text(t("订阅", "Subscribe")).size(fs(14.0)))
             .padding([6, 16])
             .style(c.primary_button())
             .on_press_maybe(connected.then_some(Msg::Subscribe));
@@ -84,7 +84,7 @@ impl App {
                 row![
                     self.section(c, &t("订阅", "Subscriptions")),
                     text(subs.len().to_string())
-                        .size(fs(11.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     Space::new().width(Length::Fill),
                     self.hint(c, status_hint),
@@ -93,7 +93,7 @@ impl App {
                 .align_y(Alignment::Center),
                 row![
                     text_input("mqttc/mvp/#", &self.rt.form.sub_topic)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([7, 9])
                         .width(Length::Fill)
                         .style(c.input_style())
@@ -110,13 +110,13 @@ impl App {
                     checkbox(self.rt.form.sub_no_local)
                         .label("No Local")
                         .size(fs(14.0))
-                        .text_size(fs(11.0))
+                        .text_size(fs(14.0))
                         .style(c.checkbox_style())
                         .on_toggle(|v| Msg::Flag(Flag::SubNoLocal, v)),
                     checkbox(self.rt.form.sub_retain_as_published)
                         .label(t("保留发布标志", "Retain as published"))
                         .size(fs(14.0))
-                        .text_size(fs(11.0))
+                        .text_size(fs(14.0))
                         .style(c.checkbox_style())
                         .on_toggle(|v| Msg::Flag(Flag::SubRap, v)),
                     self.hint(

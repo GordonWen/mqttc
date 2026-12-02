@@ -57,7 +57,7 @@ fn reorder_text_button<'a>(
     } else {
         c.text_faint
     };
-    let button = button(text(glyph).size(fs(12.0)).color(color))
+    let button = button(text(glyph).size(fs(14.0)).color(color))
         .padding([2, 5])
         .style(c.button_kind(ButtonKind::Ghost));
     let button = if enabled {
@@ -67,7 +67,7 @@ fn reorder_text_button<'a>(
     };
     tooltip(
         button,
-        container(text(t(tip.0, tip.1)).size(fs(11.0)).color(c.text_primary))
+        container(text(t(tip.0, tip.1)).size(fs(14.0)).color(c.text_primary))
             .padding([4, 7])
             .style(c.inset()),
         tooltip::Position::Top,

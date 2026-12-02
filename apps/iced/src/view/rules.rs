@@ -27,23 +27,23 @@ impl App {
                     checkbox(rule.enabled)
                         .label(t("启用", "Enabled"))
                         .size(fs(15.0))
-                        .text_size(fs(12.0))
+                        .text_size(fs(14.0))
                         .style(c.checkbox_style())
                         .on_toggle(move |v| Msg::RuleEnabled(index, v)),
                     text(t("匹配 Topic", "Match topic"))
-                        .size(fs(11.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     text_input("mqttc/in/#", &rule.match_topic)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([5, 7])
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::MatchTopic, v)),
                     text(t("间隔 s", "Every s"))
-                        .size(fs(10.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     text_input("0", &rule.min_interval_secs)
-                        .size(fs(12.0))
+                        .size(fs(14.0))
                         .padding([4, 6])
                         .width(56)
                         .style(c.input_style())
@@ -52,7 +52,7 @@ impl App {
                         &format!("命中 {hit_count}"),
                         &format!("{hit_count} hits"),
                     ))
-                    .size(fs(10.0))
+                    .size(fs(14.0))
                     .color(c.text_faint),
                     reorder_controls(
                         c,
@@ -63,7 +63,7 @@ impl App {
                         Msg::MoveRule(index, 1),
                         Msg::MoveRuleTo(index, total.saturating_sub(1)),
                     ),
-                    button(text("×").size(fs(13.0)))
+                    button(text("×").size(fs(14.0)))
                         .padding([3, 7])
                         .style(c.danger_button())
                         .on_press(Msg::DelRule(index)),
@@ -72,19 +72,19 @@ impl App {
                 .align_y(Alignment::Center),
                 row![
                     text(t("包含文本", "Contains"))
-                        .size(fs(11.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     text_input("", &rule.payload_contains)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([5, 7])
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::Contains, v)),
                     text(t("回复 Topic", "Reply topic"))
-                        .size(fs(11.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     text_input("", &rule.reply_topic)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([5, 7])
                         .width(Length::Fill)
                         .style(c.input_style())
@@ -94,10 +94,10 @@ impl App {
                 .align_y(Alignment::Center),
                 row![
                     text(t("回复内容", "Reply payload"))
-                        .size(fs(11.0))
+                        .size(fs(14.0))
                         .color(c.text_faint),
                     text_input("", &rule.reply_payload)
-                        .size(fs(13.0))
+                        .size(fs(14.0))
                         .padding([5, 7])
                         .width(Length::Fill)
                         .style(c.input_style())
@@ -106,7 +106,7 @@ impl App {
                     checkbox(rule.retain)
                         .label("Retain")
                         .size(fs(15.0))
-                        .text_size(fs(12.0))
+                        .text_size(fs(14.0))
                         .style(c.checkbox_style())
                         .on_toggle(move |v| Msg::RuleRetain(index, v)),
                     pick(c, &format_opts(), rule.format, move |v| Msg::RuleFormat(
@@ -121,19 +121,19 @@ impl App {
                 card_body = card_body.push(
                     row![
                         text(t("用户属性", "User props"))
-                            .size(fs(11.0))
+                            .size(fs(14.0))
                             .color(c.text_faint),
                         text_input("k=v;k2=v2", &rule.props)
-                            .size(fs(13.0))
+                            .size(fs(14.0))
                             .padding([5, 7])
                             .width(Length::Fill)
                             .style(c.input_style())
                             .on_input(move |v| Msg::RuleText(index, RuleTextField::Props, v)),
                         text(t("过期 (s)", "Expiry (s)"))
-                            .size(fs(11.0))
+                            .size(fs(14.0))
                             .color(c.text_faint),
                         text_input("0", &rule.expiry)
-                            .size(fs(12.0))
+                            .size(fs(14.0))
                             .padding([4, 6])
                             .width(70)
                             .style(c.input_style())
@@ -142,7 +142,7 @@ impl App {
                             checkbox(rule.reply_to_response_topic)
                                 .label(t("跟随响应 Topic", "Follow response topic"))
                                 .size(fs(15.0))
-                                .text_size(fs(12.0))
+                                .text_size(fs(14.0))
                                 .style(c.checkbox_style())
                                 .on_toggle(move |v| Msg::RuleResponseTopic(index, v)),
                             container(
@@ -150,7 +150,7 @@ impl App {
                                     "请求带 Response Topic 时回复到该 Topic，并原样回传 Correlation Data；否则用上面的回复 Topic",
                                     "Reply to the request's Response Topic and echo its Correlation Data when present; otherwise use the reply topic above"
                                 ))
-                                .size(fs(11.0))
+                                .size(fs(14.0))
                                 .color(c.text_primary),
                             )
                             .padding([4, 7])
@@ -179,15 +179,15 @@ impl App {
                 row![
                     self.section(c, &t("自动回复", "Auto reply")),
                     Space::new().width(Length::Fill),
-                    text(t("自身回投", "Own echo")).size(fs(11.0)).color(c.text_faint),
+                    text(t("自身回投", "Own echo")).size(fs(14.0)).color(c.text_faint),
                     pick(c, &echo_opts(), self.rt.form.auto_reply_echo, |v| {
                         Msg::Num(Num::Echo, v)
                     }),
-                    button(text(t("重置计数", "Reset hits")).size(fs(11.0)))
+                    button(text(t("重置计数", "Reset hits")).size(fs(14.0)))
                         .padding([5, 9])
                         .style(c.ghost_button())
                         .on_press(Msg::ResetRuleStats),
-                    button(text(t("新增规则", "Add rule")).size(fs(12.0)))
+                    button(text(t("新增规则", "Add rule")).size(fs(14.0)))
                         .padding([5, 10])
                         .style(c.primary_button())
                         .on_press(Msg::AddRule),
