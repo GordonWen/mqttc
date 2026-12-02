@@ -264,8 +264,16 @@ historical document.
   S4 also timed-published against 1883 and absorbed those 200 retained messages on the way.
   The script now writes BOM-free UTF-8 (`[IO.File]::WriteAllText` +
   `UTF8Encoding($false)`), verified by an actual run in which the program read the fixture
-  (`status=Connected`, `recv=20`). Until S3 / S4 are re-measured with the fixed script,
-  treat those two columns as historical only: do not mix or compare them with new data.
+  (`status=Connected`, `recv=20`).
+  **A re-measurement was evaluated and dropped, and is no longer tracked as a TODO:**
+  `archive/egui` and `archive/gpui` depend on core through `path = "../../core"`, so
+  rebuilding them today links the current core (v1.4.1) rather than the v0.2.0 core the
+  original numbers came from, and iced itself moved to windowed log rendering in v1.1.0 — the
+  original measurement conditions can no longer be reproduced. Re-running iced alone would
+  yield a column that cannot sit beside the other rows in this table. The S3 / S4 columns
+  therefore stay as historical data permanently: do not mix or compare them with new data.
+  For the current version's streaming behaviour see the
+  [v1.1.0 release notes](release-notes/v1.1.0.md).
 
 ## 7. External server verification
 

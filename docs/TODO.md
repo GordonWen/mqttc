@@ -15,19 +15,6 @@
   的 locale 探测，与 `detect_dark()` 同样的三平台结构）、发行包默认配置。
 - 备注：皮肤已经有「跟随系统」这一档，语言目前没有对应能力；两处口径值得保持一致。
 
-## 用修好的 run-all.ps1 重跑 S3 / S4 基准
-
-- 现状：采集时 `run-all.ps1` 写的场景夹具带 UTF-8 BOM，程序解析失败后回退到内置默认连接
-  （`127.0.0.1:1883`、订阅 `mqttc/mvp/#`）。S1 不连接不受影响，S2 恰好连到同一台带
-  200 条 retained 的 Broker，S3 实测到的是 retained 突发而不是 1885 上的 10 msg/s 持续流，
-  S4 也在 1883 上定时发布并顺带收下那 200 条。脚本已改为写无 BOM UTF-8，并实测确认程序
-  读到了夹具（`status=Connected`、`recv=20`）。
-- 期望：用修好的脚本重跑 S3 / S4（若还要 egui / gpui 对照，需先在 `archive/` 下各自构建），
-  用新数据替换 `docs/BENCHMARK.md` §3 对应两列，然后删掉 §6 里那条采集缺陷说明。
-- 涉及：`tools/bench/run-all.ps1`、`bench/out/summary.csv`、`docs/BENCHMARK.md`、
-  `docs/BENCHMARK.en.md`。
-- 备注：重跑前加 `-Reset` 把旧 `summary.csv` 归档，避免新旧数据混进同一张中位数表。
-
 ## 配置文件是否容忍 UTF-8 BOM
 
 - 现状：`core/src/config.rs` 的 `load_from` 直接 `fs::read_to_string` + `serde_json::from_str`，

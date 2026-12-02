@@ -218,8 +218,13 @@ dumpbin /dependents target\release\mqttc-egui.exe
   Broker，数据可用；S3 连的是 1883 而不是 1885 的流式 Broker，实测到的是 retained 突发
   而非 10 msg/s 持续流；S4 也在 1883 上定时发布，并顺带收下了那 200 条 retained。
   脚本现已改写为无 BOM 的 UTF-8（`[IO.File]::WriteAllText` + `UTF8Encoding($false)`），
-  并实测确认程序读到夹具（`status=Connected`、`recv=20`）。S3 / S4 两列在用修好的脚本
-  重跑之前只作历史参考，不要与新数据混排或相减。
+  并实测确认程序读到夹具（`status=Connected`、`recv=20`）。
+  **重跑已评估后放弃，不再列为待办**：`archive/egui`、`archive/gpui` 以
+  `path = "../../core"` 依赖 core，今天重建它们链到的是当前版本（v1.4.1）而不是 v0.2.0 的
+  core，iced 自身也在 v1.1.0 改为窗口化日志渲染，原测量条件已无法复现；只重跑 iced 又会得到
+  一列不能与本表其余行并列的数字。因此 S3 / S4 两列永久保留为历史数据，
+  不要与新数据混排或相减。当前版本的流式接收表现另见
+  [v1.1.0 发布说明](release-notes/v1.1.0.md)。
 
 ## 7. 外部服务器验证
 
