@@ -1,4 +1,4 @@
-//! OS integration with no UI dependency: dark-mode detection and default fonts.
+//! OS integration with no UI dependency: dark-mode detection, UI locale and default fonts.
 //!
 //! Windows reads the registry directly (cheap, refreshed every second). macOS and
 //! Linux shell out to `defaults` / `gsettings`, so their result is cached 30s to
@@ -99,6 +99,90 @@ fn detect_dark() -> bool {
     false
 }
 
+/// First-launch UI language, `"zh"` or `"en"`, derived from the OS locale.
+///
+/// Resolved once per process: the settings page overrides it and the user's
+/// pick is persisted, so this only decides what a fresh install starts with.
+pub fn system_language() -> &'static str {
+    static LANGUAGE: OnceLock<&'static str> = OnceLock::new();
+    LANGUAGE.get_or_init(|| {
+        if primary_subtag(&detect_locale()).eq_ignore_ascii_case("zh") {
+            "zh"
+        } else {
+            "en"
+        }
+    })
+}
+
+/// `zh_CN.UTF-8`, `zh-Hans-CN` and plain `zh` all reduce to `zh`.
+fn primary_subtag(tag: &str) -> &str {
+    tag.split(['.', '@'])
+        .next()
+        .unwrap_or_default()
+        .split(['_', '-'])
+        .next()
+        .unwrap_or_default()
+}
+
+/// Windows: the user's regional locale name under the International key
+/// (`zh-CN`, `en-US`), the same value the Settings app shows.
+#[cfg(windows)]
+fn detect_locale() -> String {
+    use windows_sys::Win32::Foundation::ERROR_SUCCESS;
+    use windows_sys::Win32::System::Registry::{RegGetValueW, HKEY_CURRENT_USER, RRF_RT_REG_SZ};
+
+    fn wide(text: &str) -> Vec<u16> {
+        text.encode_utf16().chain(std::iter::once(0)).collect()
+    }
+
+    let subkey = wide("Control Panel\\International");
+    let value = wide("LocaleName");
+    let mut buf = [0u16; 128];
+    let mut size = std::mem::size_of_val(&buf) as u32;
+    let status = unsafe {
+        RegGetValueW(
+            HKEY_CURRENT_USER,
+            subkey.as_ptr(),
+            value.as_ptr(),
+            RRF_RT_REG_SZ,
+            std::ptr::null_mut(),
+            buf.as_mut_ptr() as *mut _,
+            &mut size,
+        )
+    };
+    if status != ERROR_SUCCESS {
+        return String::new();
+    }
+    let len = buf.iter().position(|&unit| unit == 0).unwrap_or(buf.len());
+    String::from_utf16_lossy(&buf[..len])
+}
+
+/// macOS keeps the regional locale in `AppleLocale` (`en_US`, `zh_CN`).
+#[cfg(target_os = "macos")]
+fn detect_locale() -> String {
+    use std::process::Command;
+    Command::new("defaults")
+        .args(["read", "-g", "AppleLocale"])
+        .output()
+        .map(|out| String::from_utf8_lossy(&out.stdout).trim().to_string())
+        .unwrap_or_default()
+}
+
+/// Linux: the POSIX locale environment, most specific variable first.
+#[cfg(all(unix, not(target_os = "macos")))]
+fn detect_locale() -> String {
+    ["LC_ALL", "LC_MESSAGES", "LANG"]
+        .iter()
+        .filter_map(|key| std::env::var(key).ok())
+        .find(|value| !value.is_empty())
+        .unwrap_or_default()
+}
+
+#[cfg(not(any(windows, unix)))]
+fn detect_locale() -> String {
+    String::new()
+}
+
 /// `(ui, mono)` families. Every shell relies on system font fallback for CJK.
 pub fn platform_fonts() -> (&'static str, &'static str) {
     #[cfg(target_os = "macos")]
@@ -145,5 +229,24 @@ mod tests {
     fn skin_options_cover_every_skin() {
         assert_eq!(skin_options().len(), crate::model::Skin::ALL.len());
         assert_eq!(crate::model::Skin::ALL.len(), 7);
+    }
+
+    #[test]
+    fn locale_primary_subtag_reduces_platform_tags() {
+        assert_eq!(primary_subtag("zh_CN.UTF-8"), "zh");
+        assert_eq!(primary_subtag("zh-Hans-CN"), "zh");
+        assert_eq!(primary_subtag("zh"), "zh");
+        assert_eq!(primary_subtag("en_US.UTF-8"), "en");
+        assert_eq!(primary_subtag("C.UTF-8"), "C");
+        assert_eq!(primary_subtag(""), "");
+    }
+
+    #[test]
+    fn system_language_is_supported() {
+        let detected = system_language();
+        assert!(
+            matches!(detected, "zh" | "en"),
+            "unexpected language tag: {detected}"
+        );
     }
 }

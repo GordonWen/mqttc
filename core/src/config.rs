@@ -315,8 +315,10 @@ fn default_skin() -> String {
     "black".to_string()
 }
 
+/// First launch and hand-written configs without a `language` key follow the
+/// OS locale; a language the user picked is always stored and wins on reload.
 fn default_language() -> String {
-    "zh".to_string()
+    crate::platform::system_language().to_string()
 }
 
 fn default_font_scale() -> f32 {
@@ -815,7 +817,7 @@ mod tests {
         assert_eq!(conn.auto_reply_rules[0].format, "text");
         assert_eq!(conn.auto_reply_echo, "skip");
         assert_eq!(config.skin, "black");
-        assert_eq!(config.language, "zh");
+        assert_eq!(config.language, crate::platform::system_language());
         assert_eq!(config.log_kind_filter, 3);
     }
 

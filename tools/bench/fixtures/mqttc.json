@@ -6,7 +6,6 @@
   "log_filter": "",
   "log_kind_filter": 0,
   "skin": "black",
-  "language": "zh",
   "connections": [
     {
       "id": "bench-local",
