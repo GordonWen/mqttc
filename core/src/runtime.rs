@@ -278,6 +278,17 @@ fn matching_subscription_count(config: &AppConfig, conn_id: &str, topic: &str) -
     let Some(conn) = config.connections.iter().find(|conn| conn.id == conn_id) else {
         return 1;
     };
+    // Copies only exist with at least two saved filters; with fewer the answer
+    // is always 1, so the per-message receive path skips wildcard matching.
+    if conn
+        .subscriptions
+        .iter()
+        .filter(|sub| !sub.topic.trim().is_empty())
+        .count()
+        <= 1
+    {
+        return 1;
+    }
     let mut count = 0;
     for (index, sub) in conn.subscriptions.iter().enumerate() {
         let filter = sub.topic.trim();

@@ -8,22 +8,24 @@ pub fn topic_matches_filter(topic: &str, filter: &str) -> bool {
     if filter.is_empty() || topic == filter {
         return true;
     }
-    let topic_parts: Vec<&str> = topic.split('/').collect();
-    let filter_parts: Vec<&str> = filter.split('/').collect();
-    let mut ti = 0;
-    for (fi, part) in filter_parts.iter().enumerate() {
-        if *part == "#" {
-            return fi == filter_parts.len() - 1;
-        }
-        if ti >= topic_parts.len() {
-            return false;
-        }
-        if *part != "+" && *part != topic_parts[ti] {
-            return false;
-        }
-        ti += 1;
+    // Without wildcards a match means equality, already ruled out above.
+    if !filter.contains('+') && !filter.contains('#') {
+        return false;
     }
-    ti == topic_parts.len()
+    let mut topic_parts = topic.split('/');
+    let mut filter_parts = filter.split('/').peekable();
+    while let Some(part) = filter_parts.next() {
+        if part == "#" {
+            return filter_parts.peek().is_none();
+        }
+        let Some(topic_part) = topic_parts.next() else {
+            return false;
+        };
+        if part != "+" && part != topic_part {
+            return false;
+        }
+    }
+    topic_parts.next().is_none()
 }
 
 pub fn kind_matches(kind: &str, filter: i32) -> bool {
@@ -95,7 +97,9 @@ mod tests {
         assert!(topic_matches_filter("a/b/c", "a/#"));
         assert!(topic_matches_filter("a/b/c", "a/+/c"));
         assert!(topic_matches_filter("a/b", "a/+"));
+        assert!(topic_matches_filter("a", "a/#"));
         assert!(!topic_matches_filter("a/b/c", "a/+"));
+        assert!(!topic_matches_filter("a/b", "a/c"));
         assert!(!topic_matches_filter("a/b/c", "b/#"));
         assert!(topic_matches_filter("anything", ""));
         assert!(topic_matches_filter("a/b", "a/b"));
