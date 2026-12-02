@@ -20,7 +20,6 @@ iced = { version = "0.14", default-features = false, features = [
     "canvas",
     "crisp",
     "image-without-codecs",
-    "thread-pool",
     "smol",
     "x11",
     "wayland",
