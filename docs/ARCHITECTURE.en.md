@@ -169,9 +169,13 @@ first check before a release is still the local `cargo test --workspace` (step 2
 - If the executable directory is not writable: the error goes to stderr and the UI stays
   usable (no crash).
 - Release packages contain only the executable + a sample `mqttc.json` + a brief README;
-  no registry or user-profile writes. Windows / Linux can be unzipped into any directory;
-  on macOS the config lives in `mqttc.app/Contents/MacOS/`, which still means "next to the
-  executable".
+  Linux additionally ships a `.desktop` entry, hicolor icons and an optional `install.sh`.
+  The application itself writes no registry or user-profile data. Windows / Linux can be
+  unzipped into any directory; on macOS the config lives in `mqttc.app/Contents/MacOS/`,
+  which still means "next to the executable".
+- The Linux window app id (X11 `WM_CLASS`) is fixed to `mqttc`, matching the `.desktop`
+  basename; Wayland compositors use it to associate the window with the desktop entry for
+  dock/task-bar icons. The window's `settings.icon` is ignored on Wayland.
 - Verified: unzip into a directory with spaces and Chinese characters
   (`portable test 中文`), run directly, and read/write the config in the same directory.
 - Linux artifacts are built on Ubuntu 22.04 (glibc 2.35+); macOS artifacts are

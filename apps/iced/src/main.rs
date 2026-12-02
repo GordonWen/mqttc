@@ -70,6 +70,13 @@ fn main() -> iced::Result {
     if let Some(icon) = load_icon() {
         settings.icon = Some(icon);
     }
+    #[cfg(target_os = "linux")]
+    {
+        // Wayland compositors ignore the window icon; they match the window to
+        // an installed .desktop entry by app id (X11: WM_CLASS), so keep this
+        // equal to the basename of share/applications/mqttc.desktop.
+        settings.platform_specific.application_id = "mqttc".to_owned();
+    }
 
     iced::application(app::App::boot, app::App::update, app::App::view)
         .title("MQTTC")

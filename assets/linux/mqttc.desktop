@@ -1,0 +1,12 @@
+[Desktop Entry]
+Type=Application
+Version=1.5
+Name=mqttc
+Comment=Lightweight, cross-platform MQTT debugging client
+Exec=mqttc
+TryExec=mqttc
+Icon=mqttc
+Terminal=false
+Categories=Development;Network;
+Keywords=MQTT;broker;subscribe;publish;
+StartupWMClass=mqttc

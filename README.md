@@ -13,7 +13,7 @@
 | 平台 | 文件 | 说明 |
 |---|---|---|
 | Windows 10/11 x64 | `mqttc-v1.4.1-windows-x64.zip` | 解压运行 `mqttc.exe` |
-| Linux x64 | `mqttc-v1.4.1-linux-x64.tar.gz` | 需要 glibc 2.35+、libxkbcommon、Wayland 或 X11 |
+| Linux x64 | `mqttc-v1.4.1-linux-x64.tar.gz` | 解压后运行 `mqttc`；可选 `./install.sh` 注册桌面图标 |
 | macOS 11+ | `mqttc-v1.4.1-macos-universal.zip` | Apple Silicon + Intel 通用；未签名 |
 
 配置 `mqttc.json` 与导出的 `logs/` 都在可执行文件同目录，不写注册表、不写用户目录，
@@ -25,6 +25,12 @@ macOS 构建未签名，首次打开请右键 `mqttc.app` → 打开，或执行
 ```bash
 xattr -dr com.apple.quarantine mqttc.app
 ```
+
+Linux 运行需要 glibc 2.35+ 与 libxkbcommon，Wayland 或 X11 均可。桌面图标不再依赖
+单独安装：包内 `mqttc/install.sh` 会把程序装到 `~/.local`，并注册应用菜单项和
+16–512px 全套 hicolor 图标；`PREFIX=/usr/local sudo ./install.sh` 为全系统安装，
+`./install.sh --uninstall` 可移除。不执行该脚本也能直接运行解压出的二进制，只是
+桌面环境没有可关联的图标与菜单项。
 
 ## 功能
 

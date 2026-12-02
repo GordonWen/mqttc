@@ -141,9 +141,13 @@ CI 侧有兜底：推送 `v*` tag 时 `release.yml` 的 `test` job 会跑一遍 
 
 - `config::config_path()` = 可执行文件所在目录 / `mqttc.json`；`log_dir()` = 同目录 / `logs/`。
 - 不存在可执行目录写权限时：错误写 stderr，UI 继续可用（不闪退）。
-- 发布包只含可执行文件 + 示例 `mqttc.json` + 简短说明；不写注册表、不写用户目录。
+- 发布包只含可执行文件 + 示例 `mqttc.json` + 简短说明；Linux 另含 `.desktop`、
+  hicolor 多尺寸图标与可选的 `install.sh`。应用本身不写注册表、不写用户目录。
   Windows / Linux 解压到任意目录；macOS 的配置放在 `mqttc.app/Contents/MacOS/`，
   语义仍是“与可执行文件同目录”。
+- Linux 窗口的 app id（X11 的 `WM_CLASS`）固定为 `mqttc`，与 `.desktop` 文件名一致；
+  Wayland 合成器靠这个匹配桌面项来显示任务栏 / 坞站图标，窗口自带的 `settings.icon`
+  在 Wayland 下不生效。
 - 已实测：从含空格与中文的目录（`portable test 中文`）解压后直接运行、读取并写入同目录配置。
 - Linux 产物在 Ubuntu 22.04 上构建（glibc 2.35+），macOS 产物为 arm64 + x86_64 universal，
   均未签名。

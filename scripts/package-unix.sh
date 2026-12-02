@@ -38,11 +38,17 @@ $(printf '=%.0s' $(seq 1 40))
 2. Run the mqttc binary (macOS: open mqttc.app).
 3. Configuration and exported logs are written next to the executable:
    mqttc.json and logs/.
-4. No installer, no registry entries, no files in your home directory.
+4. Plain extraction runs as-is: no registry entries, no required installer.
 
 Linux runtime packages (Debian/Ubuntu): libxkbcommon0, libwayland-client0,
 libx11-6, libxcb1, libfontconfig1, libfreetype6. The binary is built on
 Ubuntu 22.04 and needs glibc 2.35+.
+
+Linux desktop icon (optional): ./install.sh copies mqttc to ~/.local/bin and
+installs the launcher entry plus hicolor icons, so the app shows its icon in
+the menu, dock and task bar. Use PREFIX=/usr/local sudo ./install.sh for a
+system-wide install, or ./install.sh --uninstall to remove it again. Without
+this step the binary still runs, but the desktop shell has no icon to show.
 
 macOS: the build is unsigned. On first launch, right-click mqttc.app ->
 Open, or run: xattr -dr com.apple.quarantine mqttc.app
@@ -84,11 +90,22 @@ PLIST
         (cd "$STAGE" && zip -qry "$(basename "$ASSET")" "mqttc.app")
     fi
 else
-    mkdir -p "$STAGE/mqttc"
+    mkdir -p "$STAGE/mqttc/share/applications" "$STAGE/mqttc/share/icons/hicolor"
     cp "$BIN" "$STAGE/mqttc/mqttc"
     chmod +x "$STAGE/mqttc/mqttc"
     cp "$CONFIG" "$STAGE/mqttc/mqttc.json"
     cp "$STAGE/$README" "$STAGE/mqttc/READ-ME.txt"
+    # Desktop entry + icon theme so `./install.sh` can register the launcher;
+    # the icon sizes mirror assets/icons/mqttc-<size>.png.
+    cp assets/linux/mqttc.desktop "$STAGE/mqttc/share/applications/mqttc.desktop"
+    for png in assets/icons/mqttc-*.png; do
+        size="${png##*mqttc-}"
+        size="${size%.png}"
+        mkdir -p "$STAGE/mqttc/share/icons/hicolor/${size}x${size}/apps"
+        cp "$png" "$STAGE/mqttc/share/icons/hicolor/${size}x${size}/apps/mqttc.png"
+    done
+    cp assets/linux/install.sh "$STAGE/mqttc/install.sh"
+    chmod +x "$STAGE/mqttc/install.sh"
     ASSET="$OUT/mqttc-v$VERSION-$PLATFORM.tar.gz"
     rm -f "$ASSET"
     tar -czf "$ASSET" -C "$STAGE" mqttc

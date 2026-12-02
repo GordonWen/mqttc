@@ -13,7 +13,7 @@ Get the latest build from [Releases](https://github.com/GordonWen/mqttc/releases
 | Platform | File | Notes |
 |---|---|---|
 | Windows 10/11 x64 | `mqttc-v1.4.1-windows-x64.zip` | Unzip and run `mqttc.exe` |
-| Linux x64 | `mqttc-v1.4.1-linux-x64.tar.gz` | Requires glibc 2.35+, libxkbcommon, Wayland or X11 |
+| Linux x64 | `mqttc-v1.4.1-linux-x64.tar.gz` | Run `mqttc` after extracting; optional `./install.sh` registers the desktop icon |
 | macOS 11+ | `mqttc-v1.4.1-macos-universal.zip` | Universal (Apple Silicon + Intel); unsigned |
 
 `mqttc.json` and exported `logs/` live next to the executable. Nothing is written to the
@@ -26,6 +26,12 @@ The macOS build is unsigned. On first launch, right-click `mqttc.app` → Open, 
 ```bash
 xattr -dr com.apple.quarantine mqttc.app
 ```
+
+Linux needs glibc 2.35+ and libxkbcommon, on Wayland or X11. The desktop icon ships
+inside the archive: `mqttc/install.sh` copies the program to `~/.local` and registers a
+menu entry with the full 16–512px hicolor icon set; `PREFIX=/usr/local sudo ./install.sh`
+installs system-wide and `./install.sh --uninstall` removes it. Without the script the
+extracted binary still runs, but the desktop shell has no icon or menu entry to match.
 
 ## Features
 

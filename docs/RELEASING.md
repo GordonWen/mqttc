@@ -112,7 +112,7 @@ GitHub 端的一次性设置与首次仓库重建分别见文末附录 A / 附�
 | 平台 | 产物 | 运行要求 |
 |---|---|---|
 | Windows x64 | zip（`mqttc.exe` + `mqttc.json` + READ-ME） | Win10 1809+ / Win11；VC++ 运行库 |
-| Linux x64 | tar.gz（`mqttc/`） | glibc 2.35+；libxkbcommon、Wayland/X11、fontconfig |
+| Linux x64 | tar.gz（`mqttc/`） | glibc 2.35+；libxkbcommon、Wayland/X11、fontconfig；包内含 `.desktop` + hicolor 图标 + 可选 `install.sh` |
 | macOS universal | zip（`mqttc.app`） | macOS 11+；未签名，首次右键→打开 |
 
 - Linux 在 Ubuntu 22.04 上构建，以兼容较老的 glibc。

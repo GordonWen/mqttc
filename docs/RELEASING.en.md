@@ -125,7 +125,7 @@ at the end. Both were completed on 2026-11-20 and are not part of a normal relea
 | Platform | Artifact | Requirements |
 |---|---|---|
 | Windows x64 | zip (`mqttc.exe` + `mqttc.json` + READ-ME) | Win10 1809+ / Win11; VC++ runtime |
-| Linux x64 | tar.gz (`mqttc/`) | glibc 2.35+; libxkbcommon, Wayland/X11, fontconfig |
+| Linux x64 | tar.gz (`mqttc/`) | glibc 2.35+; libxkbcommon, Wayland/X11, fontconfig; includes `.desktop` + hicolor icons + optional `install.sh` |
 | macOS universal | zip (`mqttc.app`) | macOS 11+; unsigned, first launch via right-click → Open |
 
 - Linux is built on Ubuntu 22.04 for compatibility with older glibc.
