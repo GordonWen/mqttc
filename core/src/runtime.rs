@@ -6,7 +6,7 @@
 
 use std::cell::RefCell;
 use std::collections::{HashMap, VecDeque};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::{Arc, Mutex};
 use std::thread;
@@ -18,7 +18,6 @@ use crate::config::{
     self, clamp_font_scale, normalize_auto_reply_echo, AppConfig, AutoReplyRule, ConnectionConfig,
     SubscriptionConfig,
 };
-use crate::export;
 use crate::filter::log_matches;
 use crate::form::FormState;
 use crate::i18n::{self, Lang};
@@ -2467,7 +2466,7 @@ impl AppRuntime {
         self.runtimes.get(&id)?.logs.iter().next_back().cloned()
     }
 
-    fn push_log_active(&mut self, kind: &str, topic: &str, payload: Vec<u8>) {
+    pub fn push_log_active(&mut self, kind: &str, topic: &str, payload: Vec<u8>) {
         if let Some(id) = self.active_id() {
             self.push_log(&id, kind, topic, payload);
         }
@@ -2546,17 +2545,10 @@ impl AppRuntime {
         }
     }
 
-    /// Save every buffered row of the active connection.
-    pub fn save_logs(&mut self) -> Result<PathBuf, String> {
-        self.save_logs_scoped(false)
-    }
-
-    /// Save only the rows that pass the current keyword / kind / topic filters.
-    pub fn save_visible_logs(&mut self) -> Result<PathBuf, String> {
-        self.save_logs_scoped(true)
-    }
-
-    fn save_logs_scoped(&mut self, only_visible: bool) -> Result<PathBuf, String> {
+    /// Copy the rows the shell asked to export. The caller writes the file —
+    /// exports can hold the full 16 MB budget, so the UI thread only snapshots
+    /// (payloads stay shared `Arc`s) and hands the rest to a background task.
+    pub fn export_snapshot(&self, only_visible: bool) -> Result<LogExport, String> {
         let Some(id) = self.active_id() else {
             return Err(i18n::t("当前没有可保存的日志", "No logs to save"));
         };
@@ -2573,38 +2565,44 @@ impl AppRuntime {
                 .unwrap_or_default()
         };
         if logs.is_empty() {
-            let err = if only_visible {
+            return Err(if only_visible {
                 i18n::t(
                     "当前筛选没有日志，清空搜索或切换筛选后再试",
                     "No logs match the filter; clear the search or switch filters",
                 )
             } else {
                 i18n::t("当前没有可保存的日志", "No logs to save")
-            };
-            self.push_log(&id, "ERR", "", err.clone().into_bytes());
-            return Err(err);
+            });
         }
-        let format = PayloadFormat::from_index(self.prefs.log_format);
-        match export::save_logs_to_file_named(&logs, format, &name) {
-            Ok(path) => {
-                self.push_log(
-                    &id,
-                    "SYS",
-                    "",
-                    i18n::t(
-                        &format!("日志已保存到 {}", path.display()),
-                        &format!("Logs saved to {}", path.display()),
-                    )
-                    .into_bytes(),
-                );
-                Ok(path)
-            }
-            Err(err) => {
-                self.push_log(&id, "ERR", "", err.clone().into_bytes());
-                Err(err)
-            }
+        Ok(LogExport {
+            conn_id: id,
+            logs,
+            format: PayloadFormat::from_index(self.prefs.log_format),
+            name,
+        })
+    }
+
+    /// Report the result of a background export on the connection it came
+    /// from, unless that session was deleted while the task was running.
+    pub fn note_known(&mut self, conn_id: &str, kind: &str, payload: Vec<u8>) {
+        if self
+            .config
+            .connections
+            .iter()
+            .any(|conn| conn.id == conn_id)
+        {
+            self.push_log(conn_id, kind, "", payload);
         }
     }
+}
+
+/// Snapshot handed to the background log exporter.
+pub struct LogExport {
+    pub conn_id: String,
+    pub logs: Vec<LogRecord>,
+    pub format: PayloadFormat,
+    /// Connection name, used as the file-name label.
+    pub name: String,
 }
 
 /// Reject obviously wrong cert paths before spawning the worker. The TLS builder
@@ -3498,13 +3496,17 @@ mod tests {
     }
 
     #[test]
-    fn save_logs_requires_entries() {
+    fn export_snapshot_requires_entries() {
         let mut rt = runtime_with_conn();
-        assert!(rt.save_logs().is_err());
-        // The failed attempt appended an ERR row; clear it before checking the
-        // filtered export path (otherwise that row is visible and gets saved).
-        rt.clear_logs();
-        assert!(rt.save_visible_logs().is_err());
+        assert!(rt.export_snapshot(false).is_err());
+        assert!(rt.export_snapshot(true).is_err());
+
+        let id = rt.active_id().unwrap();
+        rt.push_log(&id, "RECV", "a", b"one".to_vec());
+        let export = rt.export_snapshot(false).unwrap();
+        assert_eq!(export.conn_id, id);
+        assert_eq!(export.logs.len(), 1);
+        assert_eq!(export.logs[0].payload.as_ref(), b"one");
     }
 
     #[test]

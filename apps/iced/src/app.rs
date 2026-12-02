@@ -23,7 +23,7 @@ use mqttc_core::form::{FormState, PresetRow};
 use mqttc_core::i18n::{is_en, t};
 use mqttc_core::model::{default_client_id, AckState, ConnStatus, LogRecord, PayloadFormat, Skin};
 use mqttc_core::payload;
-use mqttc_core::runtime::AppRuntime;
+use mqttc_core::runtime::{AppRuntime, LogExport};
 use mqttc_core::theme::{to_hex, PaletteField, Rgb};
 
 use crate::icons::{Icon, IconCanvas};
@@ -271,6 +271,8 @@ pub enum Msg {
     GenId,
     SaveLogs,
     SaveVisibleLogs,
+    /// Background log export finished for this connection.
+    LogsSaved(String, Result<PathBuf, String>),
     TogglePause,
     LogLimit(i32),
     /// Manual ack for one inbound QoS 1/2 row.
@@ -803,6 +805,31 @@ impl App {
         self.editor = text_editor::Content::with_text(&self.rt.form.pub_payload);
     }
 
+    /// Snapshot on the UI thread, write the file on the executor: an export can
+    /// hold the full log budget and must not block input.
+    fn start_log_export(&mut self, only_visible: bool) -> Task<Msg> {
+        match self.rt.export_snapshot(only_visible) {
+            Ok(export) => {
+                let LogExport {
+                    conn_id,
+                    logs,
+                    format,
+                    name,
+                } = export;
+                Task::perform(
+                    async move {
+                        mqttc_core::export::save_logs_to_file_named(&logs, format, &name)
+                    },
+                    move |result| Msg::LogsSaved(conn_id.clone(), result),
+                )
+            }
+            Err(err) => {
+                self.rt.push_log_active("ERR", "", err.into_bytes());
+                Task::none()
+            }
+        }
+    }
+
     /// Whether the payload caret sits at the very end of the text.
     fn editor_at_end(&self) -> bool {
         let cursor = self.editor.cursor();
@@ -1118,12 +1145,20 @@ impl App {
                 self.rt.form.client_id = default_client_id();
                 return self.touched();
             }
-            Msg::SaveLogs => {
-                let _ = self.rt.save_logs();
-            }
-            Msg::SaveVisibleLogs => {
-                let _ = self.rt.save_visible_logs();
-            }
+            Msg::SaveLogs => return self.start_log_export(false),
+            Msg::SaveVisibleLogs => return self.start_log_export(true),
+            Msg::LogsSaved(conn_id, result) => match result {
+                Ok(path) => self.rt.note_known(
+                    &conn_id,
+                    "SYS",
+                    t(
+                        &format!("日志已保存到 {}", path.display()),
+                        &format!("Logs saved to {}", path.display()),
+                    )
+                    .into_bytes(),
+                ),
+                Err(err) => self.rt.note_known(&conn_id, "ERR", err.into_bytes()),
+            },
             Msg::TogglePause => {
                 self.rt.toggle_logs_pause();
             }
