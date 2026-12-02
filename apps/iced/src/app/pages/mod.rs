@@ -45,7 +45,7 @@ fn reorder_controls<'a>(
         reorder_text_button(c, "↓", can_down, ("下移一位", "Move down"), down),
         reorder_text_button(c, "↓↓", can_down, ("移动到最低", "Move to bottom"), bottom),
     ]
-    .spacing(2)
+    .spacing(4)
     .align_y(Alignment::Center)
     .into()
 }
@@ -64,7 +64,7 @@ fn reorder_text_button<'a>(
         c.text_faint
     };
     let button = button(text(glyph).size(fs(14.0)).color(color))
-        .padding([2, 5])
+        .padding(4)
         .style(c.button_kind(ButtonKind::Ghost));
     let button = if enabled {
         button.on_press(msg)
@@ -74,7 +74,7 @@ fn reorder_text_button<'a>(
     tooltip(
         button,
         container(text(t(tip.0, tip.1)).size(fs(14.0)).color(c.text_primary))
-            .padding([4, 7])
+            .padding(4)
             .style(c.inset()),
         tooltip::Position::Top,
     )

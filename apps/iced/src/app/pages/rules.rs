@@ -15,7 +15,7 @@ use crate::style::Colors;
 
 impl App {
     pub(crate) fn page_rules(&self, c: &Colors) -> El<'_> {
-        let mut list = column![].spacing(8);
+        let mut list = column![].spacing(4);
         let hits = self.rt.active_rule_hits();
         let total = self.rt.form.rules.len();
         // Publish properties exist only on 5.0; hide the whole line on 3.1.1.
@@ -35,7 +35,7 @@ impl App {
                         .color(c.text_faint),
                     text_input("mqttc/in/#", &rule.match_topic)
                         .size(fs(14.0))
-                        .padding([5, 7])
+                        .padding(4)
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::MatchTopic, v)),
@@ -44,7 +44,7 @@ impl App {
                         .color(c.text_faint),
                     text_input("0", &rule.min_interval_secs)
                         .size(fs(14.0))
-                        .padding([4, 6])
+                        .padding(4)
                         .width(56)
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleInterval(index, v)),
@@ -64,11 +64,11 @@ impl App {
                         Msg::MoveRuleTo(index, total.saturating_sub(1)),
                     ),
                     button(text("×").size(fs(14.0)))
-                        .padding([3, 7])
+                        .padding(4)
                         .style(c.danger_button())
                         .on_press(Msg::DelRule(index)),
                 ]
-                .spacing(6)
+                .spacing(4)
                 .align_y(Alignment::Center),
                 row![
                     text(t("包含文本", "Contains"))
@@ -76,7 +76,7 @@ impl App {
                         .color(c.text_faint),
                     text_input("", &rule.payload_contains)
                         .size(fs(14.0))
-                        .padding([5, 7])
+                        .padding(4)
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::Contains, v)),
@@ -85,12 +85,12 @@ impl App {
                         .color(c.text_faint),
                     text_input("", &rule.reply_topic)
                         .size(fs(14.0))
-                        .padding([5, 7])
+                        .padding(4)
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyTopic, v)),
                 ]
-                .spacing(6)
+                .spacing(4)
                 .align_y(Alignment::Center),
                 row![
                     text(t("回复内容", "Reply payload"))
@@ -98,7 +98,7 @@ impl App {
                         .color(c.text_faint),
                     text_input("", &rule.reply_payload)
                         .size(fs(14.0))
-                        .padding([5, 7])
+                        .padding(4)
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::ReplyPayload, v)),
@@ -113,10 +113,10 @@ impl App {
                         index, v
                     )),
                 ]
-                .spacing(6)
+                .spacing(4)
                 .align_y(Alignment::Center),
             ]
-            .spacing(6);
+            .spacing(4);
             if v5 {
                 card_body = card_body.push(
                     row![
@@ -125,7 +125,7 @@ impl App {
                             .color(c.text_faint),
                         text_input("k=v;k2=v2", &rule.props)
                             .size(fs(14.0))
-                            .padding([5, 7])
+                            .padding(4)
                             .width(Length::Fill)
                             .style(c.input_style())
                             .on_input(move |v| Msg::RuleText(index, RuleTextField::Props, v)),
@@ -134,7 +134,7 @@ impl App {
                             .color(c.text_faint),
                         text_input("0", &rule.expiry)
                             .size(fs(14.0))
-                            .padding([4, 6])
+                            .padding(4)
                             .width(70)
                             .style(c.input_style())
                             .on_input(move |v| Msg::RuleText(index, RuleTextField::Expiry, v)),
@@ -153,18 +153,18 @@ impl App {
                                 .size(fs(14.0))
                                 .color(c.text_primary),
                             )
-                            .padding([4, 7])
+                            .padding(4)
                             .style(c.inset()),
                             tooltip::Position::Top,
                         )
                         .delay(Duration::from_millis(300)),
                         self.hint(c, t("仅 MQTT 5", "MQTT 5 only")),
                     ]
-                    .spacing(6)
+                    .spacing(4)
                     .align_y(Alignment::Center),
                 );
             }
-            let card = container(card_body).padding(10).style(c.inset());
+            let card = container(card_body).padding(4).style(c.inset());
             list = list.push(card);
         }
         if self.rt.form.rules.is_empty() {
@@ -184,15 +184,15 @@ impl App {
                         Msg::Num(Num::Echo, v)
                     }),
                     button(text(t("重置计数", "Reset hits")).size(fs(14.0)))
-                        .padding([5, 9])
+                        .padding(4)
                         .style(c.ghost_button())
                         .on_press(Msg::ResetRuleStats),
                     button(text(t("新增规则", "Add rule")).size(fs(14.0)))
-                        .padding([5, 10])
+                        .padding(4)
                         .style(c.primary_button())
                         .on_press(Msg::AddRule),
                 ]
-                .spacing(8)
+                .spacing(4)
                 .align_y(Alignment::Center),
                 list,
                 self.hint(
@@ -203,8 +203,8 @@ impl App {
                     )
                 ),
             ]
-            .spacing(10)
-            .padding(0),
+            .spacing(4)
+            .padding(4),
         )
         .height(Length::Fill)
         .into()

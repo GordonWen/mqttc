@@ -8,7 +8,6 @@ use iced::widget::{
     button, column, container, mouse_area, row, scrollable, text, tooltip, Space, Stack,
 };
 use iced::{Alignment, Length};
-use iced_widget::image::Image;
 
 use mqttc_core::i18n::t;
 
@@ -76,19 +75,19 @@ impl App {
                 .wrapping(Wrapping::WordOrGlyph),
                 row![
                     button(text(t("取消", "Cancel")).size(fs(14.0)))
-                        .padding([6, 14])
+                        .padding(4)
                         .style(c.ghost_button())
                         .on_press(Msg::CancelDelete),
                     button(text(t("删除", "Delete")).size(fs(14.0)))
-                        .padding([6, 14])
+                        .padding(4)
                         .style(c.danger_outline_button())
                         .on_press(Msg::ConfirmDelete),
                 ]
-                .spacing(8),
+                .spacing(4),
             ]
-            .spacing(12),
+            .spacing(4),
         )
-        .padding(18)
+        .padding(4)
         .width(380)
         .style(c.card());
         // A stack only stops event propagation at a widget that captures it, so
@@ -121,58 +120,39 @@ impl App {
     /// Custom title strip: brand on the left (doubles as the drag handle),
     /// window buttons on the right. Replaces the OS caption bar.
     fn title_bar(&self, c: &Colors) -> El<'_> {
-        /// One caption cell: identical box for every glyph, so the three
-        /// controls read as a set (VSCode/Qoder style) instead of tracking the
-        /// glyph's own width.
-        fn control<'a, S>(icon: Icon, color: iced::Color, style: S, msg: Msg) -> El<'a>
-        where
-            S: Fn(&iced::Theme, button::Status) -> button::Style + 'static,
-        {
+        /// One caption cell: identical box and hover for every title-strip
+        /// button, so the whole set reads as native chrome. Glyph and cell
+        /// height follow the title font size.
+        fn control<'a>(c: &Colors, icon: Icon, color: iced::Color, msg: Msg) -> El<'a> {
             button(
-                container(IconCanvas::new(icon, color).widget(15.0))
+                container(IconCanvas::new(icon, color).widget(fs(22.0)))
                     .width(Length::Fixed(46.0))
-                    .height(Length::Fixed(34.0))
+                    .height(Length::Fixed(fs(23.0)))
                     .align_x(Alignment::Center)
                     .align_y(Alignment::Center),
             )
-            .padding(0)
-            .style(style)
+            // Vertical padding is zero so the strip stays two-thirds as tall;
+            // horizontal padding matches the shared 4px rhythm.
+            .padding([0, 4])
+            .style(c.caption_button())
             .on_press(msg)
             .into()
         }
 
-        let mark: El<'_> = match &self.icon {
-            Some(handle) => Image::new(handle.clone())
-                .width(18)
-                .height(18)
-                .content_fit(iced::ContentFit::Contain)
-                .into(),
-            None => Space::new().width(0).into(),
-        };
-
         let brand = mouse_area(
-            row![
-                mark,
-                text("Mqtt Debug Client").size(fs(14.0)).color(c.text_title),
-                Space::new().width(Length::Fill),
-            ]
-            .spacing(8)
-            .align_y(Alignment::Center)
-            .width(Length::Fill),
+            Space::new()
+                .width(Length::Fill)
+                .height(Length::Fixed(fs(23.0))),
         )
         .on_press(Msg::DragWindow)
         .on_double_click(Msg::ToggleMaximize);
         let toggle = tooltip(
-            button(
-                container(IconCanvas::new(Icon::Panel, c.text_muted).widget(16.0))
-                    .width(Length::Fixed(28.0))
-                    .height(Length::Fixed(26.0))
-                    .align_x(Alignment::Center)
-                    .align_y(Alignment::Center),
-            )
-            .padding(0)
-            .style(c.button_kind(ButtonKind::Ghost))
-            .on_press(Msg::ToggleSidebar),
+            control(
+                c,
+                Icon::Panel,
+                c.text_muted,
+                Msg::ToggleSidebar,
+            ),
             container(
                 text(t(
                     if self.sidebar_visible {
@@ -189,7 +169,7 @@ impl App {
                 .size(fs(14.0))
                 .color(c.text_primary),
             )
-            .padding([5, 8])
+            .padding(4)
             .style(c.inset()),
             tooltip::Position::Bottom,
         )
@@ -197,9 +177,9 @@ impl App {
         let pinned = self.rt.prefs.always_on_top;
         let pin = tooltip(
             control(
+                c,
                 if pinned { Icon::PinDown } else { Icon::Pin },
                 if pinned { c.accent } else { c.text_muted },
-                c.caption_button(),
                 Msg::ToggleAlwaysOnTop,
             ),
             container(
@@ -218,44 +198,24 @@ impl App {
                 .size(fs(14.0))
                 .color(c.text_primary),
             )
-            .padding([5, 8])
+            .padding(4)
             .style(c.inset()),
             tooltip::Position::Bottom,
         )
         .delay(Duration::from_millis(300));
         let controls = row![
             pin,
-            Space::new().width(4),
-            control(
-                Icon::Minus,
-                c.text_muted,
-                c.caption_button(),
-                Msg::MinimizeWindow
-            ),
-            control(
-                Icon::Square,
-                c.text_muted,
-                c.caption_button(),
-                Msg::ToggleMaximize
-            ),
-            control(
-                Icon::Close,
-                c.text_muted,
-                c.caption_button(),
-                Msg::CloseWindow
-            ),
+            control(c, Icon::Minus, c.text_muted, Msg::MinimizeWindow),
+            control(c, Icon::Square, c.text_muted, Msg::ToggleMaximize),
+            control(c, Icon::Close, c.text_muted, Msg::CloseWindow),
         ];
         container(
             row![toggle, brand, controls]
-                .spacing(8)
-                .align_y(Alignment::Center),
+                .spacing(4)
+                .align_y(Alignment::Center)
+                .width(Length::Fill),
         )
-        .padding(iced::Padding {
-            top: 0.0,
-            right: 0.0,
-            bottom: 0.0,
-            left: 10.0,
-        })
+        .padding(4)
         .width(Length::Fill)
         .into()
     }
@@ -325,7 +285,7 @@ impl App {
     }
 
     fn sidebar(&self, c: &Colors) -> El<'_> {
-        let mut list = column![].spacing(3);
+        let mut list = column![].spacing(4);
         let active = self.rt.active_id();
         for conn in &self.rt.config.connections {
             let status = self.rt.status_of(&conn.id);
@@ -337,12 +297,12 @@ impl App {
                 c.text_body
             });
             let label = row![dot, name]
-                .spacing(6)
+                .spacing(4)
                 .align_y(Alignment::Center)
                 .width(Length::Fill);
             let pick = button(label)
                 .width(Length::Fill)
-                .padding([6, 8])
+                .padding(4)
                 .style(c.button_kind(if is_active {
                     ButtonKind::Selected
                 } else {
@@ -350,17 +310,17 @@ impl App {
                 }))
                 .on_press(Msg::Select(conn.id.clone()));
             let del = button(text("×").size(fs(14.0)))
-                .padding([3, 5])
+                .padding(4)
                 .style(c.danger_button())
                 .on_press(Msg::Delete(conn.id.clone()));
-            list = list.push(row![pick, del].spacing(2));
+            list = list.push(row![pick, del].spacing(4));
         }
 
         let nav = [
             (2, t("设置", "Settings"), Icon::Gear),
             (5, t("关于", "About"), Icon::Info),
         ];
-        let mut links = column![].spacing(2);
+        let mut links = column![].spacing(4);
         // New connection heads the same block as the page links, so the three
         // actions line up on one baseline grid at the bottom of the sidebar.
         links = links.push(
@@ -371,11 +331,11 @@ impl App {
                         .size(fs(14.0))
                         .color(c.text_body),
                 ]
-                .spacing(8)
+                .spacing(4)
                 .align_y(Alignment::Center),
             )
             .width(Length::Fill)
-            .padding([5, 8])
+            .padding(4)
             .style(c.ghost_button())
             .on_press(Msg::New),
         );
@@ -396,11 +356,11 @@ impl App {
                             c.text_body
                         }),
                     ]
-                    .spacing(8)
+                    .spacing(4)
                     .align_y(Alignment::Center),
                 )
                 .width(Length::Fill)
-                .padding([5, 8])
+                .padding(4)
                 .style(c.button_kind(if selected {
                     ButtonKind::Selected
                 } else {
@@ -416,8 +376,8 @@ impl App {
                 Space::new().height(6),
                 links,
             ]
-            .spacing(5)
-            .padding(8)
+            .spacing(4)
+            .padding(4)
             .height(Length::Fill),
         )
         .width(SIDEBAR_WIDTH)

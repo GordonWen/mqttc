@@ -6,7 +6,7 @@ use iced::widget::text::Wrapping;
 use iced::widget::{
     button, checkbox, column, container, mouse_area, row, scrollable, text, text_input, Space,
 };
-use iced::{Alignment, Length, Padding};
+use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
 use mqttc_core::model::{AckState, LogRecord, PayloadFormat};
@@ -48,7 +48,7 @@ impl App {
                 ))
                 .size(fs(14.0)),
             )
-            .padding([3, 8])
+            .padding(4)
             .style(c.button_kind(ButtonKind::Selected))
             .on_press(Msg::ClearSubFilter)
             .into()
@@ -65,7 +65,7 @@ impl App {
                 )
                 .id(iced::widget::Id::new("log-search"))
                 .size(fs(14.0))
-                .padding([5, 7])
+                .padding(4)
                 .width(Length::Fill)
                 .style(c.input_style())
                 .on_input(Msg::LogFilter),
@@ -78,7 +78,7 @@ impl App {
                     .style(c.checkbox_style())
                     .on_toggle(Msg::AutoScroll),
             ]
-            .spacing(6)
+            .spacing(4)
             .align_y(Alignment::Center),
             row![
                 filter_chip,
@@ -86,7 +86,7 @@ impl App {
                 Space::new().width(Length::Fill),
                 copy_note,
                 button(text(t("复制最新记录", "Copy latest record")).size(fs(14.0)))
-                    .padding([4, 9])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::CopyRow),
                 button(
@@ -97,7 +97,7 @@ impl App {
                     })
                     .size(fs(14.0))
                 )
-                .padding([5, 10])
+                .padding(4)
                 .style(c.button_kind(if paused {
                     ButtonKind::Selected
                 } else {
@@ -105,22 +105,22 @@ impl App {
                 }))
                 .on_press(Msg::TogglePause),
                 button(text(t("保存", "Save")).size(fs(14.0)))
-                    .padding([5, 10])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::SaveLogs),
                 button(text(t("存筛选", "Save view")).size(fs(14.0)))
-                    .padding([5, 10])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::SaveVisibleLogs),
                 button(text(t("清空", "Clear")).size(fs(14.0)))
-                    .padding([5, 10])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::ClearLogs),
             ]
-            .spacing(6)
+            .spacing(4)
             .align_y(Alignment::Center),
         ]
-        .spacing(5);
+        .spacing(4);
 
         let logs = self.rt.visible_logs();
         let total = logs.len();
@@ -144,11 +144,11 @@ impl App {
             (total.saturating_sub(shown), 0)
         };
         let range_total = hidden_before + shown + hidden_after;
-        let mut list = column![].spacing(5);
+        let mut list = column![].spacing(4);
         if rows.is_empty() {
             list = list.push(
                 container(self.hint(c, t("还没有日志", "No logs yet")))
-                    .padding(12)
+                    .padding(4)
                     .center_x(Length::Fill),
             );
         } else {
@@ -163,11 +163,11 @@ impl App {
                             ),
                         ),
                         button(text(t("显示更早", "Show older")).size(fs(14.0)))
-                            .padding([3, 8])
+                            .padding(4)
                             .style(c.ghost_button())
                             .on_press(Msg::ShowOlderLogs),
                     ]
-                    .spacing(8)
+                    .spacing(4)
                     .align_y(Alignment::Center),
                 );
             }
@@ -191,11 +191,11 @@ impl App {
                             ),
                         ),
                         button(text(t("回到最新", "Jump to latest")).size(fs(14.0)))
-                            .padding([3, 8])
+                            .padding(4)
                             .style(c.ghost_button())
                             .on_press(Msg::AutoScroll(true)),
                     ]
-                    .spacing(8)
+                    .spacing(4)
                     .align_y(Alignment::Center),
                 );
             }
@@ -205,14 +205,8 @@ impl App {
         // list are inset instead, so the bar keeps clear of SEND bubbles,
         // which sit on their row's right edge. The list needs a little more
         // than the bar is wide (10 px) so there is a visible gap.
-        let toolbar = container(toolbar).width(Length::Fill).padding(Padding {
-            right: 8.0,
-            ..Padding::default()
-        });
-        let list = container(list).width(Length::Fill).padding(Padding {
-            right: 14.0,
-            ..Padding::default()
-        });
+        let toolbar = container(toolbar).width(Length::Fill).padding(4);
+        let list = container(list).width(Length::Fill).padding(4);
         container(
             column![
                 toolbar,
@@ -223,15 +217,10 @@ impl App {
                     .auto_scroll(prefs.auto_scroll && !paused)
                     .on_scroll(|viewport| Msg::LogScrolled(viewport.absolute_offset().y)),
             ]
-            .spacing(6)
+            .spacing(4)
             .height(Length::Fill),
         )
-        .padding(Padding {
-            top: 10.0,
-            right: 2.0,
-            bottom: 10.0,
-            left: 10.0,
-        })
+        .padding(4)
         .height(Length::FillPortion(3))
         .style(c.inset())
         .into()
@@ -325,13 +314,13 @@ impl App {
                 .interaction(iced::mouse::Interaction::Pointer)
                 .into()
         };
-        let mut header = row![topic_el].spacing(6).align_y(Alignment::Center);
+        let mut header = row![topic_el].spacing(4).align_y(Alignment::Center);
         header = header
             .push(Space::new().width(10.0))
             .push(text(bytes).size(fs(14.0)).color(c.text_faint))
             .push(
                 button(text(detail_label).size(fs(14.0)))
-                    .padding([1, 6])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::OpenLog(seq)),
             );
@@ -342,12 +331,12 @@ impl App {
         {
             header = header.push(
                 button(text(t("确认", "Ack")).size(fs(14.0)))
-                    .padding([1, 6])
+                    .padding(4)
                     .style(c.primary_button())
                     .on_press(Msg::Ack(seq)),
             );
         }
-        let mut content = column![header].spacing(2);
+        let mut content = column![header].spacing(4);
         if let Some(meta) = meta_line {
             content = content.push(text(meta).size(fs(14.0)).color(c.text_faint));
         }
@@ -363,7 +352,7 @@ impl App {
             .interaction(iced::mouse::Interaction::Pointer),
         );
         let bubble = max_width::max_width(
-            container(content).padding([7, 9]).style(c.bubble(bg)),
+            container(content).padding(4).style(c.bubble(bg)),
             LOG_BUBBLE_MAX,
             180.0,
         );
@@ -396,7 +385,7 @@ impl App {
 
     fn detail_back(&self, c: &Colors) -> El<'static> {
         button(text(t("← 返回日志", "← Back to logs")).size(fs(14.0)))
-            .padding([4, 8])
+            .padding(4)
             .style(c.ghost_button())
             .on_press(Msg::CloseLog)
             .into()
@@ -415,9 +404,9 @@ impl App {
                         t("该条日志已滚出缓冲区", "This entry is no longer buffered").to_string()
                     ),
                 ]
-                .spacing(10),
+                .spacing(4),
             )
-            .padding(12)
+            .padding(4)
             .height(Length::Fill)
             .style(c.inset())
             .into();
@@ -447,19 +436,19 @@ impl App {
             text(t("格式", "Format")).size(fs(14.0)).color(c.text_faint),
             pick(c, &format_opts(), self.detail_format, Msg::DetailFormat),
             button(text(t("复制Topic", "Copy topic")).size(fs(14.0)))
-                .padding([3, 8])
+                .padding(4)
                 .style(c.ghost_button())
                 .on_press(Msg::CopyTopic(log.seq)),
             button(text(t("复制Payload", "Copy payload")).size(fs(14.0)))
-                .padding([3, 8])
+                .padding(4)
                 .style(c.ghost_button())
                 .on_press(Msg::CopyLog(log.seq, self.detail_format)),
             button(text(t("复制整条Msg", "Copy message")).size(fs(14.0)))
-                .padding([3, 8])
+                .padding(4)
                 .style(c.ghost_button())
                 .on_press(Msg::CopyDetailRow),
         ]
-        .spacing(8)
+        .spacing(4)
         .align_y(Alignment::Center);
         if log
             .ack
@@ -468,7 +457,7 @@ impl App {
         {
             header = header.push(
                 button(text(t("确认", "Ack")).size(fs(14.0)))
-                    .padding([3, 8])
+                    .padding(4)
                     .style(c.primary_button())
                     .on_press(Msg::Ack(log.seq)),
             );
@@ -496,7 +485,7 @@ impl App {
             Space::new().width(Length::Fill),
             self.copy_note(c)
         ]
-        .spacing(8)
+        .spacing(4)
         .align_y(Alignment::Center);
 
         let mut panel = column![
@@ -510,11 +499,11 @@ impl App {
                         .color(c.text_body)
                         .wrapping(Wrapping::WordOrGlyph),
                 )
-                .padding([2, 4])
+                .padding(4)
             )
             .height(Length::Fill),
         ]
-        .spacing(8)
+        .spacing(4)
         .height(Length::Fill);
         if cut {
             panel = panel.push(
@@ -529,7 +518,7 @@ impl App {
             );
         }
         container(panel)
-            .padding(12)
+            .padding(4)
             .height(Length::Fill)
             .style(c.inset())
             .into()

@@ -17,7 +17,7 @@ impl App {
         // only way to keep protocol switches from invalidating its labels.
         let mut widget = text_input(placeholder, field.get(&self.rt.form))
             .size(fs(14.0))
-            .padding([7, 9])
+            .padding(4)
             .width(Length::Fill)
             .style(c.input_style());
         if !self.settings_locked() {
@@ -47,7 +47,7 @@ impl App {
             .map(|o| o.label.clone())
             .unwrap_or_default();
         container(text(label).size(fs(14.0)).color(c.text_faint))
-            .padding([6, 8])
+            .padding(4)
             .style(c.disabled_field())
             .into()
     }
@@ -57,7 +57,7 @@ impl App {
             text(label.to_string()).size(fs(14.0)).color(c.text_faint),
             input
         ]
-        .spacing(3)
+        .spacing(4)
         .into()
     }
 
@@ -82,7 +82,7 @@ impl App {
                     ))
                 ),
             ]
-            .spacing(10),
+            .spacing(4),
             row![
                 self.labelled(
                     c,
@@ -94,7 +94,7 @@ impl App {
                     {
                         let mut port = text_input("1883", &f.port)
                             .size(fs(14.0))
-                            .padding([7, 9])
+                            .padding(4)
                             .width(120)
                             .style(c.input_style());
                         if !locked {
@@ -103,10 +103,10 @@ impl App {
                         port
                     },
                 ]
-                .spacing(3)
+                .spacing(4)
                 .width(120),
             ]
-            .spacing(10),
+            .spacing(4),
             row![
                 self.labelled(
                     c,
@@ -115,7 +115,7 @@ impl App {
                 ),
                 {
                     let generate = button(text(t("生成", "Generate")).size(fs(14.0)))
-                        .padding([7, 10])
+                        .padding(4)
                         .style(c.ghost_button());
                     if locked {
                         generate
@@ -124,7 +124,7 @@ impl App {
                     }
                 },
             ]
-            .spacing(8)
+            .spacing(4)
             .align_y(Alignment::End),
             row![
                 self.labelled(
@@ -136,7 +136,7 @@ impl App {
                     let mut password = text_input("", &f.password)
                         .secure(true)
                         .size(fs(14.0))
-                        .padding([7, 9])
+                        .padding(4)
                         .width(Length::Fill)
                         .style(c.input_style());
                     if !locked {
@@ -145,9 +145,9 @@ impl App {
                     password.into()
                 }),
             ]
-            .spacing(10),
+            .spacing(4),
         ]
-        .spacing(10);
+        .spacing(4);
 
         // MQTT 5 exposes CONNECT properties that 3.1.1 has no field for; the
         // form hides them entirely so the same page cannot send ignored options.
@@ -190,7 +190,7 @@ impl App {
                             (!locked).then_some(|v| Msg::Flag(Flag::CleanSession, v)),
                         ),
                 ]
-                .spacing(3),
+                .spacing(4),
                 column![
                     text(t("自动重连", "Auto reconnect"))
                         .size(fs(14.0))
@@ -202,12 +202,12 @@ impl App {
                             (!locked).then_some(|v| Msg::Flag(Flag::AutoReconnect, v)),
                         ),
                 ]
-                .spacing(3),
+                .spacing(4),
             ]
-            .spacing(10),
+            .spacing(4),
             self.hint(c, clean_hint.to_string()),
         ]
-        .spacing(10);
+        .spacing(4);
         if v5 {
             advanced = advanced.push(
                 row![
@@ -232,7 +232,7 @@ impl App {
                         self.input(c, Field::TopicAlias, "0"),
                     ),
                 ]
-                .spacing(10),
+                .spacing(4),
             );
             advanced = advanced.push(self.hint(
                 c,
@@ -262,7 +262,7 @@ impl App {
                     .to_string(),
                 ),
             ]
-            .spacing(12)
+            .spacing(4)
             .align_y(Alignment::Center),
         );
         let advanced = advanced;
@@ -318,7 +318,7 @@ impl App {
                     .width(Length::Fill)
                     .wrapping(Wrapping::WordOrGlyph),
             ]
-            .spacing(14)
+            .spacing(4)
             .align_y(Alignment::Center)
             .width(Length::Fill),
             self.hint(
@@ -334,7 +334,7 @@ impl App {
                 self.labelled(c, &t("客户端证书", "Client certificate"), self.input(c, Field::Cert, "path/to/cert.pem")),
                 self.labelled(c, &t("客户端私钥", "Client key"), self.input(c, Field::Key, "path/to/key.pem")),
             ]
-            .spacing(10),
+            .spacing(4),
             self.hint(
                 c,
                 t(
@@ -344,7 +344,7 @@ impl App {
                 .to_string(),
             ),
         ]
-        .spacing(10);
+        .spacing(4);
 
         let will = column![
             self.section(c, &t("遗嘱消息", "Last will")),
@@ -368,10 +368,10 @@ impl App {
                         v
                     )),
                 ]
-                .spacing(3)
+                .spacing(4)
                 .width(100),
             ]
-            .spacing(10),
+            .spacing(4),
             checkbox(f.will_retain)
                 .label(t("Retain", "Retain"))
                 .size(fs(15.0))
@@ -379,7 +379,7 @@ impl App {
                 .style(c.checkbox_style())
                 .on_toggle_maybe((!locked).then_some(|v| Msg::Flag(Flag::WillRetain, v))),
         ]
-        .spacing(10);
+        .spacing(4);
 
         // Page title, note and actions share one header row, matching the
         // session page; the scrolling form below carries fields only.
@@ -405,32 +405,32 @@ impl App {
                 .to_string(),
             ),
             button(text(t("会话页", "Session")).size(fs(14.0)))
-                .padding([6, 12])
+                .padding(4)
                 .style(c.ghost_button())
                 .on_press(Msg::Page(1)),
             if connected {
                 button(text(t("断开", "Disconnect")).size(fs(14.0)))
-                    .padding([6, 12])
+                    .padding(4)
                     .style(c.danger_outline_button())
                     .on_press(Msg::Disconnect)
             } else {
                 button(text(t("连接", "Connect")).size(fs(14.0)))
-                    .padding([6, 12])
+                    .padding(4)
                     .style(c.primary_button())
                     .on_press(Msg::Connect)
             },
         ]
-        .spacing(10)
+        .spacing(4)
         .align_y(Alignment::Center);
 
         container(
             column![
                 header,
-                scrollable(column![general, advanced, ssl, will].spacing(12)).height(Length::Fill),
+                scrollable(column![general, advanced, ssl, will].spacing(4)).height(Length::Fill),
             ]
-            .spacing(8),
+            .spacing(4),
         )
-        .padding(8)
+        .padding(4)
         .width(Length::Fill)
         .height(Length::Fill)
         .into()

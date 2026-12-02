@@ -12,7 +12,7 @@ use crate::style::Colors;
 impl App {
     pub(crate) fn page_about(&self, c: &Colors) -> El<'_> {
         let link = button(text("github.com/GordonWen/mqttc").size(fs(14.0)))
-            .padding([2, 4])
+            .padding(4)
             .style(c.link_button())
             .on_press(Msg::OpenRepo);
 
@@ -52,7 +52,7 @@ impl App {
                     text("GitHub").size(fs(14.0)).color(c.text_faint),
                     link,
                 ]
-                .spacing(6)
+                .spacing(4)
                 .align_y(Alignment::Center),
                 self.hint(
                     c,
@@ -65,8 +65,8 @@ impl App {
                 Space::new().height(4),
                 self.hint(c, "License: MIT".to_string()),
             ]
-            .spacing(8)
-            .padding(8),
+            .spacing(4)
+            .padding(4),
         )
         .width(Length::Fill)
         .height(Length::Fill)

@@ -26,7 +26,7 @@ impl App {
             button(Space::new())
                 .width(22)
                 .height(22)
-                .padding(0)
+                .padding(4)
                 .style(c.swatch_button(active, self.swatch_field == Some(field)))
                 .on_press(Msg::SwatchPanel(Some(field))),
             text(t(zh, en))
@@ -36,16 +36,16 @@ impl App {
             text_input("", &value)
                 .size(fs(14.0))
                 .font(mono_font())
-                .padding([4, 7])
+                .padding(4)
                 .width(110)
                 .style(c.input_style())
                 .on_input(move |v| Msg::CustomColor(field, v)),
             button(text("↺").size(fs(14.0)))
-                .padding([3, 7])
+                .padding(4)
                 .style(c.ghost_button())
                 .on_press(Msg::ResetCustomColor(field)),
         ]
-        .spacing(8)
+        .spacing(4)
         .align_y(Alignment::Center)
         .into()
     }
@@ -55,13 +55,13 @@ impl App {
     fn swatch_panel(&self, c: &Colors, field: PaletteField) -> El<'_> {
         let (zh, en) = field.label();
         let active = field.get(&self.rt.palette());
-        let mut chips = row![].spacing(5);
+        let mut chips = row![].spacing(4);
         for color in SWATCHES {
             chips = chips.push(
                 button(Space::new())
                     .width(20)
                     .height(20)
-                    .padding(0)
+                    .padding(4)
                     .style(c.swatch_button(color, color == active))
                     .on_press(Msg::PickSwatch(color)),
             );
@@ -76,17 +76,17 @@ impl App {
                     text(t(zh, en)).size(fs(14.0)).color(c.text_faint),
                     Space::new().width(Length::Fill),
                     button(text("×").size(fs(14.0)))
-                        .padding([1, 6])
+                        .padding(4)
                         .style(c.ghost_button())
                         .on_press(Msg::SwatchPanel(None)),
                 ]
-                .spacing(8)
+                .spacing(4)
                 .align_y(Alignment::Center),
                 chips,
             ]
-            .spacing(8),
+            .spacing(4),
         )
-        .padding(10)
+        .padding(4)
         .style(c.inset())
         .into()
     }
@@ -124,12 +124,12 @@ impl App {
                 text(more_label).size(fs(14.0)),
                 Space::new().width(Length::Fill),
             ]
-            .spacing(6)
+            .spacing(4)
             .width(Length::Fill)
             .align_y(Alignment::Center),
         )
         .width(Length::Fill)
-        .padding([6, 9])
+        .padding(4)
         .style(c.disclosure_button(self.more_colors))
         .on_press(Msg::ToggleMoreColors);
 
@@ -142,11 +142,11 @@ impl App {
                 text(t("基础皮肤", "Base skin")).size(fs(14.0)).color(c.text_faint),
                 pick(c, &base_skin_opts(), base, Msg::CustomBase),
                 button(text(t("按基础重置", "Reset to base")).size(fs(14.0)))
-                    .padding([5, 9])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::RefillCustom),
             ]
-            .spacing(8)
+            .spacing(4)
             .align_y(Alignment::Center),
             self.hint(
                 c,
@@ -158,11 +158,11 @@ impl App {
             self.color_rows(c, &PaletteField::COMMON),
             toggle,
         ]
-        .spacing(8);
+        .spacing(4);
         if self.more_colors {
             body = body.push(self.color_rows(c, &PaletteField::MORE));
         }
-        container(body).padding(10).style(c.inset()).into()
+        container(body).padding(4).style(c.inset()).into()
     }
 
     pub(super) fn page_settings(&self, c: &Colors) -> El<'_> {
@@ -177,7 +177,7 @@ impl App {
                 text(t("皮肤", "Skin")).size(fs(14.0)).color(c.text_body),
                 pick(c, &skin_opts(), self.rt.prefs.skin_choice, Msg::Skin),
             ]
-            .spacing(12)
+            .spacing(4)
             .align_y(Alignment::Center),
             self.hint(
                 c,
@@ -190,7 +190,7 @@ impl App {
                 text(t("语言", "Language")).size(fs(14.0)).color(c.text_body),
                 pick(c, &lang_opts(), self.rt.prefs.language, Msg::Language),
             ]
-            .spacing(12)
+            .spacing(4)
             .align_y(Alignment::Center),
             row![
                 text(t("字号", "Text size")).size(fs(14.0)).color(c.text_body),
@@ -201,7 +201,7 @@ impl App {
                     |index| Msg::FontScale(FONT_CHOICES[index as usize].0),
                 ),
             ]
-            .spacing(12)
+            .spacing(4)
             .align_y(Alignment::Center),
             self.hint(
                 c,
@@ -211,7 +211,7 @@ impl App {
                 )
             ),
         ]
-        .spacing(12);
+        .spacing(4);
 
         if self.rt.skin() == Skin::Custom {
             body = body.push(self.custom_palette_section(c));
@@ -245,7 +245,7 @@ impl App {
                         )
                     ),
                 ]
-                .spacing(12)
+                .spacing(4)
                 .align_y(Alignment::Center),
             )
             .push(self.hint(
@@ -270,9 +270,9 @@ impl App {
                 header,
                 scrollable(body).height(Length::Fill),
             ]
-            .spacing(8),
+            .spacing(4),
         )
-        .padding(8)
+        .padding(4)
         .width(Length::Fill)
         .height(Length::Fill)
         .into()

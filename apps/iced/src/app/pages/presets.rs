@@ -15,7 +15,7 @@ use crate::style::Colors;
 
 impl App {
     pub(crate) fn page_presets(&self, c: &Colors) -> El<'_> {
-        let mut list = column![].spacing(8);
+        let mut list = column![].spacing(4);
         let count = self.rt.form.presets.len();
         // Publish properties exist only on 5.0; hide the whole line on 3.1.1.
         let v5 = self.rt.form.protocol == 1;
@@ -24,13 +24,13 @@ impl App {
                 row![
                     text_input(l("名称", "Name"), &preset.name)
                         .size(fs(14.0))
-                        .padding([5, 7])
+                        .padding(4)
                         .width(140)
                         .style(c.input_style())
                         .on_input(move |v| Msg::PresetText(index, PresetTextField::Name, v)),
                     text_input("mqttc/mvp/hello", &preset.topic)
                         .size(fs(14.0))
-                        .padding([5, 7])
+                        .padding(4)
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::PresetText(index, PresetTextField::Topic, v)),
@@ -59,22 +59,22 @@ impl App {
                         Msg::PresetMoveBottom(index),
                     ),
                     button(text("×").size(fs(14.0)))
-                        .padding([3, 7])
+                        .padding(4)
                         .style(c.danger_button())
                         .on_press(Msg::DelPreset(index)),
                 ]
-                .spacing(5)
+                .spacing(4)
                 .align_y(Alignment::Center),
                 row![
                     text_input(l("内容", "Payload"), &preset.payload)
                         .size(fs(14.0))
-                        .padding([5, 7])
+                        .padding(4)
                         .width(Length::Fill)
                         .style(c.input_style())
                         .on_input(move |v| Msg::PresetText(index, PresetTextField::Payload, v)),
                     tooltip(
                         button(text(t("发送", "Send")).size(fs(14.0)))
-                            .padding([4, 8])
+                            .padding(4)
                             .style(c.primary_button())
                             .on_press(Msg::PublishPreset(index)),
                         container(
@@ -85,16 +85,16 @@ impl App {
                             .size(fs(14.0))
                             .color(c.text_primary),
                         )
-                        .padding([4, 7])
+                        .padding(4)
                         .style(c.inset()),
                         tooltip::Position::Top,
                     )
                     .delay(Duration::from_millis(300)),
                 ]
-                .spacing(5)
+                .spacing(4)
                 .align_y(Alignment::Center),
             ]
-            .spacing(5);
+            .spacing(4);
             if v5 {
                 card_body = card_body.push(
                     row![
@@ -103,7 +103,7 @@ impl App {
                             .color(c.text_faint),
                         text_input("k=v;k2=v2", &preset.props)
                             .size(fs(14.0))
-                            .padding([5, 7])
+                            .padding(4)
                             .width(Length::Fill)
                             .style(c.input_style())
                             .on_input(move |v| Msg::PresetText(index, PresetTextField::Props, v)),
@@ -112,17 +112,17 @@ impl App {
                             .color(c.text_faint),
                         text_input("0", &preset.expiry)
                             .size(fs(14.0))
-                            .padding([4, 6])
+                            .padding(4)
                             .width(70)
                             .style(c.input_style())
                             .on_input(move |v| Msg::PresetText(index, PresetTextField::Expiry, v)),
                         self.hint(c, t("仅 MQTT 5", "MQTT 5 only")),
                     ]
-                    .spacing(5)
+                    .spacing(4)
                     .align_y(Alignment::Center),
                 );
             }
-            let card = container(card_body).padding(10).style(c.inset());
+            let card = container(card_body).padding(4).style(c.inset());
             list = list.push(card);
         }
         if self.rt.form.presets.is_empty() {
@@ -141,11 +141,11 @@ impl App {
                     self.section(c, &t("预设列表", "Preset list")),
                     Space::new().width(Length::Fill),
                     button(text(t("新增预设", "Add preset")).size(fs(14.0)))
-                        .padding([5, 10])
+                        .padding(4)
                         .style(c.primary_button())
                         .on_press(Msg::AddPreset),
                 ]
-                .spacing(8)
+                .spacing(4)
                 .align_y(Alignment::Center),
                 list,
                 self.hint(
@@ -156,8 +156,8 @@ impl App {
                     )
                 ),
             ]
-            .spacing(10)
-            .padding(0),
+            .spacing(4)
+            .padding(4),
         )
         .height(Length::Fill)
         .into()

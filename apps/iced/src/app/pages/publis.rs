@@ -7,7 +7,7 @@ use iced::widget::{
     button, checkbox, column, container, responsive, row, scrollable, text, text_editor,
     text_input, tooltip, Space, Stack,
 };
-use iced::{Alignment, Length, Padding};
+use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
 
@@ -28,7 +28,7 @@ impl App {
         let preset = &self.rt.form.presets[index];
         let (caption, full) = preset_caption(preset, index, max_units);
         let sized = button(text(caption).size(fs(14.0)))
-            .padding([5, 8])
+            .padding(4)
             .width(Length::Shrink)
             .style(c.ghost_button())
             .on_press(Msg::PublishPreset(index));
@@ -36,7 +36,7 @@ impl App {
             Some(full) => tooltip(
                 sized,
                 container(text(full).size(fs(14.0)).color(c.text_primary))
-                    .padding([5, 8])
+                    .padding(4)
                     .style(c.inset()),
                 tooltip::Position::Top,
             )
@@ -64,7 +64,7 @@ impl App {
         } else {
             pack_button_count(&widths, available - fold_button_width() - PRESET_BUTTON_GAP)
         };
-        let mut strip = row![].spacing(PRESET_BUTTON_GAP).align_y(Alignment::Center);
+        let mut strip = row![].spacing(4).align_y(Alignment::Center);
         for &index in order.iter().take(shown) {
             strip = strip.push(self.preset_button(c, index, 18));
         }
@@ -76,7 +76,7 @@ impl App {
             };
             strip = strip.push(
                 button(text(label).size(fs(14.0)))
-                    .padding([4, 10])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::TogglePresetPalette),
             );
@@ -99,8 +99,8 @@ impl App {
         let grid = responsive(move |size| {
             // Pack whole buttons greedily, wrapping once the next natural
             // width no longer fits the current row.
-            let mut rows = column![].spacing(6);
-            let mut current = row![].spacing(PRESET_BUTTON_GAP);
+            let mut rows = column![].spacing(4);
+            let mut current = row![].spacing(4);
             let mut used = 0.0f32;
             for &(index, width) in &widths {
                 let add = if used > 0.0 {
@@ -110,7 +110,7 @@ impl App {
                 };
                 if used > 0.0 && used + add > size.width {
                     rows = rows.push(current);
-                    current = row![].spacing(PRESET_BUTTON_GAP);
+                    current = row![].spacing(4);
                     used = width;
                 } else {
                     used += add;
@@ -133,10 +133,10 @@ impl App {
                 .to_string(),
             ),
             container(scrollable(grid).height(Length::Fixed(168.0)))
-                .padding(8)
+                .padding(4)
                 .style(c.inset()),
         ]
-        .spacing(6)
+        .spacing(4)
         .into()
     }
 
@@ -148,7 +148,7 @@ impl App {
         let topic_row = row![
             text_input("mqttc/mvp/hello", &f.pub_topic)
                 .size(fs(14.0))
-                .padding([5, 7])
+                .padding(4)
                 .width(Length::Fill)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::PubTopic, v)),
@@ -164,11 +164,11 @@ impl App {
                 v
             )),
             button(text(t("美化", "Pretty")).size(fs(14.0)))
-                .padding([4, 8])
+                .padding(4)
                 .style(c.ghost_button())
                 .on_press(Msg::Format),
         ]
-        .spacing(5)
+        .spacing(4)
         .align_y(Alignment::Center);
 
         let props_row = row![
@@ -177,7 +177,7 @@ impl App {
                 .color(c.text_faint),
             text_input("k=v;k2=v2", &f.pub_props)
                 .size(fs(14.0))
-                .padding([4, 7])
+                .padding(4)
                 .width(Length::Fill)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::PubProps, v)),
@@ -186,19 +186,19 @@ impl App {
                 .color(c.text_faint),
             text_input("0", &f.pub_expiry)
                 .size(fs(14.0))
-                .padding([4, 7])
+                .padding(4)
                 .width(70)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::PubExpiry, v)),
             self.hint(c, t("JSON 自动带 content-type", "JSON adds content-type"),),
         ]
-        .spacing(6)
+        .spacing(4)
         .align_y(Alignment::Center);
 
         let timed_row = row![
             text_input("5", &f.timed_interval)
                 .size(fs(14.0))
-                .padding([5, 7])
+                .padding(4)
                 .width(70)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::TimedInterval, v)),
@@ -213,7 +213,7 @@ impl App {
                 })
                 .size(fs(14.0))
             )
-            .padding([5, 12])
+            .padding(4)
             .style(c.button_kind(if timed {
                 ButtonKind::DangerOutline
             } else {
@@ -225,32 +225,26 @@ impl App {
             // row, leaving the log area that much taller.
             self.hint(c, t("Ctrl+Enter 发布", "Ctrl+Enter publishes").to_string(),),
             button(text(t("发布", "Publish")).size(fs(14.0)))
-                .padding([5, 14])
+                .padding(4)
                 .style(c.primary_button())
                 .on_press(Msg::Publish),
         ]
-        .spacing(6)
+        .spacing(4)
         .align_y(Alignment::Center)
         .width(Length::Fill);
 
         let body: El<'_> = if palette_open {
             container(self.preset_palette(c))
                 .width(Length::Fill)
-                .padding(Padding {
-                    right: 8.0,
-                    ..Padding::default()
-                })
+                .padding(4)
                 .into()
         } else {
             // MQTT 5-only properties stay out of the way on 3.1.1.
-            let mut stack = column![topic_row].spacing(6);
+            let mut stack = column![topic_row].spacing(4);
             if f.protocol == 1 {
                 stack = stack.push(props_row);
             }
-            let rows = container(stack).width(Length::Fill).padding(Padding {
-                right: 8.0,
-                ..Padding::default()
-            });
+            let rows = container(stack).width(Length::Fill).padding(4);
             // The viewport keeps four text lines (81 = 2 * 8 padding + 4 *
             // 16.25 line height at 12.5 pt). A `Stack` holds that height as a
             // backdrop instead of passing it to the scrollable as a minimum:
@@ -264,12 +258,7 @@ impl App {
                 scrollable(
                     text_editor(&self.editor)
                         .wrapping(Wrapping::WordOrGlyph)
-                        .padding(Padding {
-                            top: 8.0,
-                            right: 14.0,
-                            bottom: 8.0,
-                            left: 8.0,
-                        })
+                        .padding(4)
                         .min_height(65.0)
                         .size(fs(PUB_EDITOR_TEXT_SIZE))
                         .font(mono_font())
@@ -280,11 +269,8 @@ impl App {
                 .height(Length::Shrink)
                 .into(),
             ]);
-            let timed = container(timed_row).width(Length::Fill).padding(Padding {
-                right: 8.0,
-                ..Padding::default()
-            });
-            column![rows, editor, timed].spacing(6).into()
+            let timed = container(timed_row).width(Length::Fill).padding(4);
+            column![rows, editor, timed].spacing(4).into()
         };
 
         let colors = *c;
@@ -302,20 +288,12 @@ impl App {
             row![self.section(c, &t("发布", "Publish")), quick,].align_y(Alignment::Center),
         )
         .width(Length::Fill)
-        .padding(Padding {
-            right: 8.0,
-            ..Padding::default()
-        });
+        .padding(4);
 
-        container(column![header, body].spacing(6))
+        container(column![header, body].spacing(4))
             // Same asymmetric padding as the log card, so both scrollbars hug
             // the card border at the same x position.
-            .padding(Padding {
-                top: 10.0,
-                right: 2.0,
-                bottom: 10.0,
-                left: 10.0,
-            })
+            .padding(4)
             .style(c.inset())
             .into()
     }

@@ -21,7 +21,7 @@ impl App {
                     "No connection yet — create one first",
                 ),
             ))
-            .padding(8)
+            .padding(4)
             .width(Length::Fill)
             .height(Length::Fill)
             .into();
@@ -54,25 +54,25 @@ impl App {
                     .color(c.text_faint),
                 retry_note,
                 button(text(t("编辑", "Edit")).size(fs(14.0)))
-                    .padding([6, 12])
+                    .padding(4)
                     .style(c.ghost_button())
                     .on_press(Msg::Page(0)),
                 if connected || connecting {
                     button(text(t("断开", "Disconnect")).size(fs(14.0)))
-                        .padding([6, 12])
+                        .padding(4)
                         .style(c.danger_outline_button())
                         .on_press(Msg::Disconnect)
                 } else {
                     button(text(t("连接", "Connect")).size(fs(14.0)))
-                        .padding([6, 12])
+                        .padding(4)
                         .style(c.primary_button())
                         .on_press(Msg::Connect)
                 },
             ]
-            .spacing(10)
+            .spacing(4)
             .align_y(Alignment::Center),
         )
-        .padding([2, 2]);
+        .padding(4);
 
         let (recv_count, send_count) = self.rt.active_counts();
         // Counters and reset share the tab buttons' frame and type size so the
@@ -85,7 +85,7 @@ impl App {
             .size(fs(14.0))
             .color(c.recv_topic),
         )
-        .padding([6, 12])
+        .padding(4)
         .style(c.chip());
         let send_chip = container(
             text(t(
@@ -95,7 +95,7 @@ impl App {
             .size(fs(14.0))
             .color(c.send_topic),
         )
-        .padding([6, 12])
+        .padding(4)
         .style(c.chip());
         let tabs = row![
             self.tab_button(c, SessionTab::Logs, t("日志", "Logs"), None),
@@ -121,11 +121,11 @@ impl App {
             recv_chip,
             send_chip,
             button(text(t("计数清零", "Reset counts")).size(fs(14.0)))
-                .padding([6, 12])
+                .padding(4)
                 .style(c.ghost_button())
                 .on_press(Msg::ResetCounts),
         ]
-        .spacing(6)
+        .spacing(4)
         .align_y(Alignment::Center)
         .width(Length::Fill);
 
@@ -135,7 +135,7 @@ impl App {
                     self.log_detail(c)
                 } else {
                     column![self.logs_card(c), self.publish_card(c)]
-                        .spacing(6)
+                        .spacing(4)
                         .height(Length::Fill)
                         .into()
                 }
@@ -145,8 +145,8 @@ impl App {
             SessionTab::Presets => self.page_presets(c),
         };
 
-        container(column![header, tabs, body].spacing(8).height(Length::Fill))
-            .padding(8)
+        container(column![header, tabs, body].spacing(4).height(Length::Fill))
+            .padding(4)
             .width(Length::Fill)
             .height(Length::Fill)
             .into()
@@ -164,7 +164,7 @@ impl App {
             _ => label,
         };
         button(text(caption).size(fs(14.0)))
-            .padding([6, 12])
+            .padding(4)
             .style(c.button_kind(if self.session_tab == tab {
                 ButtonKind::Selected
             } else {
