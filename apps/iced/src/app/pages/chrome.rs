@@ -126,7 +126,7 @@ impl App {
         fn control<'a>(c: &Colors, icon: Icon, color: iced::Color, msg: Msg) -> El<'a> {
             button(
                 container(IconCanvas::new(icon, color).widget(fs(22.0)))
-                    .width(Length::Fixed(46.0))
+                    .width(Length::Fixed(fs(30.0)))
                     .height(Length::Fixed(fs(23.0)))
                     .align_x(Alignment::Center)
                     .align_y(Alignment::Center),
