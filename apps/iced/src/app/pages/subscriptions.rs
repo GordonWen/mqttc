@@ -33,7 +33,7 @@ impl App {
                 }))
                 .on_press(Msg::ToggleSub(sub.topic.clone()));
             let qos = text(format!("QoS {}", sub.qos))
-                .size(fs(14.0))
+                .size(fs(12.0))
                 .color(c.text_faint);
             let nl = button(text("NL").size(fs(14.0)))
                 .padding(4)
@@ -84,7 +84,7 @@ impl App {
                 row![
                     self.section(c, &t("订阅", "Subscriptions")),
                     text(subs.len().to_string())
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     Space::new().width(Length::Fill),
                     self.hint(c, status_hint),

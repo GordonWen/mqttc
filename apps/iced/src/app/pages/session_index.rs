@@ -50,7 +50,7 @@ impl App {
                 text("●").size(fs(14.0)).color(rgb(status.rgb())),
                 text(status.text()).size(fs(14.0)).color(c.text_muted),
                 text(format!("{}:{}", conn.host, conn.port))
-                    .size(fs(14.0))
+                    .size(fs(12.0))
                     .color(c.text_faint),
                 retry_note,
                 button(text(t("编辑", "Edit")).size(fs(14.0)))

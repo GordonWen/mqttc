@@ -860,7 +860,7 @@ impl App {
     }
 
     pub(crate) fn hint(&self, c: &Colors, text_value: String) -> El<'static> {
-        text(text_value).size(fs(14.0)).color(c.text_faint).into()
+        text(text_value).size(fs(12.0)).color(c.text_faint).into()
     }
 
     fn settings_locked(&self) -> bool {

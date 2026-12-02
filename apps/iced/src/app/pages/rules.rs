@@ -31,7 +31,7 @@ impl App {
                         .style(c.checkbox_style())
                         .on_toggle(move |v| Msg::RuleEnabled(index, v)),
                     text(t("匹配 Topic", "Match topic"))
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     text_input("mqttc/in/#", &rule.match_topic)
                         .size(fs(14.0))
@@ -40,7 +40,7 @@ impl App {
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::MatchTopic, v)),
                     text(t("间隔 s", "Every s"))
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     text_input("0", &rule.min_interval_secs)
                         .size(fs(14.0))
@@ -52,7 +52,7 @@ impl App {
                         &format!("命中 {hit_count}"),
                         &format!("{hit_count} hits"),
                     ))
-                    .size(fs(14.0))
+                    .size(fs(12.0))
                     .color(c.text_faint),
                     reorder_controls(
                         c,
@@ -72,7 +72,7 @@ impl App {
                 .align_y(Alignment::Center),
                 row![
                     text(t("包含文本", "Contains"))
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     text_input("", &rule.payload_contains)
                         .size(fs(14.0))
@@ -81,7 +81,7 @@ impl App {
                         .style(c.input_style())
                         .on_input(move |v| Msg::RuleText(index, RuleTextField::Contains, v)),
                     text(t("回复 Topic", "Reply topic"))
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     text_input("", &rule.reply_topic)
                         .size(fs(14.0))
@@ -94,7 +94,7 @@ impl App {
                 .align_y(Alignment::Center),
                 row![
                     text(t("回复内容", "Reply payload"))
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     text_input("", &rule.reply_payload)
                         .size(fs(14.0))
@@ -121,7 +121,7 @@ impl App {
                 card_body = card_body.push(
                     row![
                         text(t("用户属性", "User props"))
-                            .size(fs(14.0))
+                            .size(fs(12.0))
                             .color(c.text_faint),
                         text_input("k=v;k2=v2", &rule.props)
                             .size(fs(14.0))
@@ -130,7 +130,7 @@ impl App {
                             .style(c.input_style())
                             .on_input(move |v| Msg::RuleText(index, RuleTextField::Props, v)),
                         text(t("过期 (s)", "Expiry (s)"))
-                            .size(fs(14.0))
+                            .size(fs(12.0))
                             .color(c.text_faint),
                         text_input("0", &rule.expiry)
                             .size(fs(14.0))
@@ -179,7 +179,7 @@ impl App {
                 row![
                     self.section(c, &t("自动回复", "Auto reply")),
                     Space::new().width(Length::Fill),
-                    text(t("自身回投", "Own echo")).size(fs(14.0)).color(c.text_faint),
+                    text(t("自身回投", "Own echo")).size(fs(12.0)).color(c.text_faint),
                     pick(c, &echo_opts(), self.rt.form.auto_reply_echo, |v| {
                         Msg::Num(Num::Echo, v)
                     }),

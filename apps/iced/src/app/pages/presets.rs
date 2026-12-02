@@ -99,7 +99,7 @@ impl App {
                 card_body = card_body.push(
                     row![
                         text(t("用户属性", "User props"))
-                            .size(fs(14.0))
+                            .size(fs(12.0))
                             .color(c.text_faint),
                         text_input("k=v;k2=v2", &preset.props)
                             .size(fs(14.0))
@@ -108,7 +108,7 @@ impl App {
                             .style(c.input_style())
                             .on_input(move |v| Msg::PresetText(index, PresetTextField::Props, v)),
                         text(t("过期 (s)", "Expiry (s)"))
-                            .size(fs(14.0))
+                            .size(fs(12.0))
                             .color(c.text_faint),
                         text_input("0", &preset.expiry)
                             .size(fs(14.0))

@@ -317,7 +317,7 @@ impl App {
         let mut header = row![topic_el].spacing(4).align_y(Alignment::Center);
         header = header
             .push(Space::new().width(10.0))
-            .push(text(bytes).size(fs(14.0)).color(c.text_faint))
+            .push(text(bytes).size(fs(12.0)).color(c.text_faint))
             .push(
                 button(text(detail_label).size(fs(14.0)))
                     .padding(4)
@@ -338,7 +338,7 @@ impl App {
         }
         let mut content = column![header].spacing(4);
         if let Some(meta) = meta_line {
-            content = content.push(text(meta).size(fs(14.0)).color(c.text_faint));
+            content = content.push(text(meta).size(fs(12.0)).color(c.text_faint));
         }
         content = content.push(
             mouse_area(
@@ -423,7 +423,7 @@ impl App {
         let mut header = row![
             self.detail_back(c),
             text(format!("{} · {}", log.time, log.kind))
-                .size(fs(14.0))
+                .size(fs(12.0))
                 .color(c.text_faint),
             text(topic)
                 .size(fs(14.0))
@@ -431,9 +431,9 @@ impl App {
                 .width(Length::Fill)
                 .wrapping(Wrapping::WordOrGlyph),
             text(human_bytes(log.payload.len()))
-                .size(fs(14.0))
+                .size(fs(12.0))
                 .color(c.text_faint),
-            text(t("格式", "Format")).size(fs(14.0)).color(c.text_faint),
+            text(t("格式", "Format")).size(fs(12.0)).color(c.text_faint),
             pick(c, &format_opts(), self.detail_format, Msg::DetailFormat),
             button(text(t("复制Topic", "Copy topic")).size(fs(14.0)))
                 .padding(4)
@@ -476,7 +476,7 @@ impl App {
                 meta.push_str(&props);
             }
             text(payload::sanitize_display_text(&meta).into_owned())
-                .size(fs(14.0))
+                .size(fs(12.0))
                 .color(c.text_faint)
                 .into()
         };

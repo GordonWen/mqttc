@@ -73,7 +73,7 @@ impl App {
                     text(t("选择颜色", "Pick a colour"))
                         .size(fs(14.0))
                         .color(c.text_title),
-                    text(t(zh, en)).size(fs(14.0)).color(c.text_faint),
+                    text(t(zh, en)).size(fs(12.0)).color(c.text_faint),
                     Space::new().width(Length::Fill),
                     button(text("×").size(fs(14.0)))
                         .padding(4)
@@ -139,7 +139,7 @@ impl App {
                     .size(fs(14.0))
                     .color(c.text_title),
                 Space::new().width(Length::Fill),
-                text(t("基础皮肤", "Base skin")).size(fs(14.0)).color(c.text_faint),
+                text(t("基础皮肤", "Base skin")).size(fs(12.0)).color(c.text_faint),
                 pick(c, &base_skin_opts(), base, Msg::CustomBase),
                 button(text(t("按基础重置", "Reset to base")).size(fs(14.0)))
                     .padding(4)

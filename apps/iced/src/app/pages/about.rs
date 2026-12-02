@@ -20,7 +20,7 @@ impl App {
             column![
                 text("MQTT Debug Client").size(fs(18.0)).color(c.text_title),
                 text(format!("v{}", env!("CARGO_PKG_VERSION")))
-                    .size(fs(14.0))
+                    .size(fs(12.0))
                     .color(c.text_faint),
                 Space::new().height(8),
                 text(t(
@@ -49,7 +49,7 @@ impl App {
                 .wrapping(Wrapping::WordOrGlyph),
                 Space::new().height(8),
                 row![
-                    text("GitHub").size(fs(14.0)).color(c.text_faint),
+                    text("GitHub").size(fs(12.0)).color(c.text_faint),
                     link,
                 ]
                 .spacing(4)

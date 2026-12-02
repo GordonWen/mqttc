@@ -173,7 +173,7 @@ impl App {
 
         let props_row = row![
             text(t("用户属性", "User props"))
-                .size(fs(14.0))
+                .size(fs(12.0))
                 .color(c.text_faint),
             text_input("k=v;k2=v2", &f.pub_props)
                 .size(fs(14.0))
@@ -182,7 +182,7 @@ impl App {
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::PubProps, v)),
             text(t("过期 (s)", "Expiry (s)"))
-                .size(fs(14.0))
+                .size(fs(12.0))
                 .color(c.text_faint),
             text_input("0", &f.pub_expiry)
                 .size(fs(14.0))
@@ -203,7 +203,7 @@ impl App {
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::TimedInterval, v)),
             text(t("秒一次", "sec interval"))
-                .size(fs(14.0))
+                .size(fs(12.0))
                 .color(c.text_faint),
             button(
                 text(if timed {

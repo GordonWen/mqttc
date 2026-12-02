@@ -54,7 +54,7 @@ impl App {
 
     fn labelled<'a>(&'a self, c: &Colors, label: &str, input: El<'a>) -> El<'a> {
         column![
-            text(label.to_string()).size(fs(14.0)).color(c.text_faint),
+            text(label.to_string()).size(fs(12.0)).color(c.text_faint),
             input
         ]
         .spacing(4)
@@ -90,7 +90,7 @@ impl App {
                     self.input(c, Field::Host, "127.0.0.1")
                 ),
                 column![
-                    text(t("端口", "Port")).size(fs(14.0)).color(c.text_faint),
+                    text(t("端口", "Port")).size(fs(12.0)).color(c.text_faint),
                     {
                         let mut port = text_input("1883", &f.port)
                             .size(fs(14.0))
@@ -182,7 +182,7 @@ impl App {
                     self.input(c, Field::Timeout, "10")
                 ),
                 column![
-                    text(clean_label).size(fs(14.0)).color(c.text_faint),
+                    text(clean_label).size(fs(12.0)).color(c.text_faint),
                     checkbox(f.clean_session)
                         .size(fs(15.0))
                         .style(c.checkbox_style())
@@ -193,7 +193,7 @@ impl App {
                 .spacing(4),
                 column![
                     text(t("自动重连", "Auto reconnect"))
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     checkbox(f.auto_reconnect)
                         .size(fs(15.0))
@@ -313,7 +313,7 @@ impl App {
                 // Keep the current trust behaviour in sight, right next to the
                 // checkbox that controls it.
                 text(tls_note)
-                    .size(fs(14.0))
+                    .size(fs(12.0))
                     .color(c.text_muted)
                     .width(Length::Fill)
                     .wrapping(Wrapping::WordOrGlyph),
@@ -361,7 +361,7 @@ impl App {
                 ),
                 column![
                     text(t("Will QoS", "Will QoS"))
-                        .size(fs(14.0))
+                        .size(fs(12.0))
                         .color(c.text_faint),
                     self.pick_setting(c, &qos_opts(), f.will_qos, locked, |v| Msg::Num(
                         Num::WillQos,
