@@ -320,6 +320,8 @@ pub enum Msg {
     ResizeWindow(iced::window::Direction),
     /// The window exists and platform chrome (rounded corners) has been applied.
     WindowReady,
+    /// Consumed by the delete dialog's input guards; must never reach the page.
+    Noop,
     /// Fold the connection list away; the window shrinks by its width.
     ToggleSidebar,
     /// Open the project page in the default browser.
@@ -1243,7 +1245,7 @@ impl App {
             }
             Msg::Maximized(rect) => self.restore_rect = rect,
             Msg::CloseWindow => return window_task(iced::window::close),
-            Msg::WindowReady => {}
+            Msg::WindowReady | Msg::Noop => {}
             Msg::OpenRepo => open_url("https://github.com/GordonWen/mqttc"),
             Msg::ToggleSidebar => {
                 self.sidebar_visible = !self.sidebar_visible;
@@ -1663,13 +1665,28 @@ impl App {
         .padding(18)
         .width(380)
         .style(c.card());
-        let backdrop = container(dialog)
+        // A stack only stops event propagation at a widget that captures it, so
+        // the scrim must own the mouse: outside clicks cancel, and a guard on
+        // the dialog itself keeps its own padding/scroll from reaching the page.
+        let scrim = mouse_area(
+            container(Space::new().width(Length::Fill).height(Length::Fill))
+                .width(Length::Fill)
+                .height(Length::Fill)
+                .style(c.scrim()),
+        )
+        .on_press(Msg::CancelDelete)
+        .on_right_press(Msg::Noop)
+        .on_scroll(|_| Msg::Noop);
+        let dialog_layer = container(
+            mouse_area(dialog)
+                .on_press(Msg::Noop)
+                .on_right_press(Msg::Noop),
+        )
             .width(Length::Fill)
             .height(Length::Fill)
             .center_x(Length::Fill)
-            .center_y(Length::Fill)
-            .style(c.scrim());
-        Stack::with_children([base, backdrop.into()])
+            .center_y(Length::Fill);
+        Stack::with_children([base, scrim.into(), dialog_layer.into()])
             .width(Length::Fill)
             .height(Length::Fill)
             .into()
