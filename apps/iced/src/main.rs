@@ -12,7 +12,6 @@ mod icons;
 mod max_width;
 mod metrics;
 mod style;
-mod view;
 #[cfg(windows)]
 mod win32;
 

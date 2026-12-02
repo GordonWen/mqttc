@@ -6,8 +6,14 @@
 //! `self.rt` and the `Msg` variants they return.
 
 mod about;
+mod chrome;
+mod editor;
+mod logs;
 mod presets;
+mod publis;
 mod rules;
+mod session_index;
+mod settings;
 mod subscriptions;
 
 use std::time::Duration;
