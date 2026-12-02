@@ -2470,8 +2470,8 @@ impl AppRuntime {
 
     /// One row from the active connection, by its stable sequence number.
     pub fn active_log(&self, seq: u64) -> Option<&LogRecord> {
-        let id = self.active_id()?;
-        self.runtimes.get(&id)?.logs.find(seq)
+        let conn = self.active()?;
+        self.runtimes.get(&conn.id)?.logs.get_by_seq(seq)
     }
 
     /// Most recent row of any kind, for "copy whole row" without a selection.
