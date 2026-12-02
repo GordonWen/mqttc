@@ -694,7 +694,7 @@ mod tests {
         config.connections.push(conn);
         config.log_format = "base64".to_string();
         config.auto_scroll = false;
-        config.skin = "green".to_string();
+        config.skin = "white".to_string();
         config.language = "en".to_string();
         config.always_on_top = true;
 
@@ -754,7 +754,7 @@ mod tests {
         assert!(back.connections[0].auto_reply_rules[0].reply_to_response_topic);
         assert_eq!(back.log_format, "base64");
         assert!(!back.auto_scroll);
-        assert_eq!(back.skin, "green");
+        assert_eq!(back.skin, "white");
         assert_eq!(back.language, "en");
         assert!(back.always_on_top);
     }

@@ -386,7 +386,7 @@ impl App {
         let header = row![
             text(t("连接设置", "Connection settings"))
                 .size(fs(18.0))
-                .color(c.text_title)
+                .color(c.text_primary)
                 .width(Length::Fill)
                 .wrapping(Wrapping::WordOrGlyph),
             self.hint(

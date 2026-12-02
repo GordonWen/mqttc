@@ -72,7 +72,7 @@ impl App {
                 row![
                     text(t("选择颜色", "Pick a colour"))
                         .size(fs(14.0))
-                        .color(c.text_title),
+                        .color(c.text_primary),
                     text(t(zh, en)).size(fs(12.0)).color(c.text_faint),
                     Space::new().width(Length::Fill),
                     button(text("×").size(fs(14.0)))
@@ -137,7 +137,7 @@ impl App {
             row![
                 text(t("自定义配色", "Custom palette"))
                     .size(fs(14.0))
-                    .color(c.text_title),
+                    .color(c.text_primary),
                 Space::new().width(Length::Fill),
                 text(t("基础皮肤", "Base skin")).size(fs(12.0)).color(c.text_faint),
                 pick(c, &base_skin_opts(), base, Msg::CustomBase),
@@ -168,7 +168,7 @@ impl App {
     pub(super) fn page_settings(&self, c: &Colors) -> El<'_> {
         let header = text(t("设置", "Settings"))
             .size(fs(18.0))
-            .color(c.text_title)
+            .color(c.text_primary)
             .width(Length::Fill)
             .wrapping(Wrapping::WordOrGlyph);
         let mut body = column![

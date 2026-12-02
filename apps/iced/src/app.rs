@@ -436,9 +436,6 @@ fn skin_opts() -> Vec<Opt> {
                 Skin::System => t("跟随系统", "System"),
                 Skin::Black => t("黑", "Black"),
                 Skin::White => t("白", "White"),
-                Skin::Blue => t("蓝", "Blue"),
-                Skin::Green => t("绿", "Green"),
-                Skin::Purple => t("紫", "Purple"),
                 Skin::Custom => t("自定义", "Custom"),
             };
             opt(s.to_index(), label)
@@ -1279,13 +1276,15 @@ mod tests {
             .lock()
             .unwrap_or_else(|poison| poison.into_inner());
         set_lang(Lang::Zh);
-        assert_eq!(skin_opts()[1].label, "黑");
+        let skins: Vec<String> = skin_opts().into_iter().map(|o| o.label).collect();
+        assert_eq!(skins, ["跟随系统", "黑", "白", "自定义"]);
         assert_eq!(kind_opts()[0].label, "全部");
         assert_eq!(echo_opts()[0].label, "显示");
         assert_eq!(font_opts()[3].label, "特大");
 
         set_lang(Lang::En);
-        assert_eq!(skin_opts()[1].label, "Black");
+        let skins: Vec<String> = skin_opts().into_iter().map(|o| o.label).collect();
+        assert_eq!(skins, ["System", "Black", "White", "Custom"]);
         assert_eq!(kind_opts()[0].label, "All");
         assert_eq!(kind_opts()[4].label, "Errors");
         assert_eq!(echo_opts()[0].label, "Show");

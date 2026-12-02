@@ -18,7 +18,7 @@ impl App {
 
         container(
             column![
-                text("MQTT Debug Client").size(fs(18.0)).color(c.text_title),
+                text("MQTT Debug Client").size(fs(18.0)).color(c.text_primary),
                 text(format!("v{}", env!("CARGO_PKG_VERSION")))
                     .size(fs(12.0))
                     .color(c.text_faint),

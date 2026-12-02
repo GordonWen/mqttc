@@ -91,35 +91,18 @@ pub enum Skin {
     System,
     Black,
     White,
-    Blue,
-    Green,
-    Purple,
     /// User-defined palette stored in `mqttc.json`.
     Custom,
 }
 
 impl Skin {
-    /// Settings combo: 0=System, 1=Black, … 6=Custom.
+    /// Settings combo: 0=System, 1=Black, 2=White, 3=Custom.
     pub fn from_index(index: i32) -> Self {
         match index {
             0 => Self::System,
             1 => Self::Black,
             2 => Self::White,
-            3 => Self::Blue,
-            4 => Self::Green,
-            5 => Self::Purple,
-            6 => Self::Custom,
-            _ => Self::Black,
-        }
-    }
-
-    /// Palette index (0=Black … 4=Purple). No System slot.
-    pub fn from_visual_index(index: i32) -> Self {
-        match index {
-            1 => Self::White,
-            2 => Self::Blue,
-            3 => Self::Green,
-            4 => Self::Purple,
+            3 => Self::Custom,
             _ => Self::Black,
         }
     }
@@ -128,9 +111,6 @@ impl Skin {
         match key {
             "system" | "auto" | "follow" => Self::System,
             "white" => Self::White,
-            "blue" => Self::Blue,
-            "green" => Self::Green,
-            "purple" => Self::Purple,
             "custom" => Self::Custom,
             _ => Self::Black,
         }
@@ -141,20 +121,7 @@ impl Skin {
             Self::System => 0,
             Self::Black => 1,
             Self::White => 2,
-            Self::Blue => 3,
-            Self::Green => 4,
-            Self::Purple => 5,
-            Self::Custom => 6,
-        }
-    }
-
-    pub fn to_visual_index(self) -> i32 {
-        match self.resolve() {
-            Self::White => 1,
-            Self::Blue => 2,
-            Self::Green => 3,
-            Self::Purple => 4,
-            _ => 0,
+            Self::Custom => 3,
         }
     }
 
@@ -163,14 +130,11 @@ impl Skin {
             Self::System => "system",
             Self::Black => "black",
             Self::White => "white",
-            Self::Blue => "blue",
-            Self::Green => "green",
-            Self::Purple => "purple",
             Self::Custom => "custom",
         }
     }
 
-    /// Only Black / White follow the OS. Colored skins stay as picked.
+    /// Only System follows the OS; the rest stay as picked.
     pub fn resolve(self) -> Self {
         match self {
             Self::System => {
@@ -192,11 +156,8 @@ impl Skin {
     pub fn label(self) -> (&'static str, &'static str) {
         match self {
             Self::System => ("跟随系统", "System"),
-            Self::Black => ("黑色", "Black"),
-            Self::White => ("白色", "White"),
-            Self::Blue => ("蓝色", "Blue"),
-            Self::Green => ("绿色", "Green"),
-            Self::Purple => ("紫色", "Purple"),
+            Self::Black => ("黑", "Black"),
+            Self::White => ("白", "White"),
             Self::Custom => ("自定义", "Custom"),
         }
     }
@@ -206,15 +167,7 @@ impl Skin {
         i18n::t(zh, en)
     }
 
-    pub const ALL: [Skin; 7] = [
-        Self::System,
-        Self::Black,
-        Self::White,
-        Self::Blue,
-        Self::Green,
-        Self::Purple,
-        Self::Custom,
-    ];
+    pub const ALL: [Skin; 4] = [Self::System, Self::Black, Self::White, Self::Custom];
 }
 
 /// In-memory only. Never written to `mqttc.json`.

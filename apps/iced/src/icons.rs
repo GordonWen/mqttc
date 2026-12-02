@@ -44,14 +44,14 @@ pub(crate) struct IconCanvas {
 impl IconCanvas {
     pub(crate) fn new(icon: Icon, color: iced::Color) -> Self {
         let (stroke, radius) = match icon {
-            Icon::Minus | Icon::Square | Icon::Close => (1.4, 5.4),
+            Icon::Minus | Icon::Square | Icon::Close => (1.0, 5.4),
             Icon::Gear | Icon::Info => (1.35, 6.0),
             Icon::Plus => (1.25, 6.0),
-            Icon::Panel => (1.5, 6.2),
-            Icon::Pin => (1.05, 7.1),
+            Icon::Panel => (1.0, 6.2),
+            Icon::Pin => (0.75, 7.1),
             // Rotated to point straight down, the diagonal glyph's tip would
             // reach past the cell, so the turned variant is drawn smaller.
-            Icon::PinDown => (1.05, 6.15),
+            Icon::PinDown => (0.75, 6.15),
         };
         Self {
             icon,

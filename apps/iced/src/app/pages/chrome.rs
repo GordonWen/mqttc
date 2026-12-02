@@ -65,7 +65,7 @@ impl App {
             .unwrap_or_default();
         let dialog = container(
             column![
-                text(t("删除连接？", "Delete connection?")).size(fs(18.0)).color(c.text_title),
+                text(t("删除连接？", "Delete connection?")).size(fs(18.0)).color(c.text_primary),
                 text(t(
                     &format!("“{name}”及其订阅、规则和预设将从 mqttc.json 中移除。"),
                     &format!("“{name}” and its subscriptions, rules and presets will be removed from mqttc.json."),

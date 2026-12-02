@@ -3475,8 +3475,8 @@ mod tests {
         rt.set_auto_scroll(false);
         rt.set_log_filter("abc".into());
         rt.set_log_kind_filter(2);
-        rt.set_skin_choice(4);
-        assert_eq!(rt.config.skin, "green");
+        rt.set_skin_choice(2);
+        assert_eq!(rt.config.skin, "white");
         rt.set_language(1);
         assert_eq!(rt.config.language, "en");
         assert!(i18n::is_en());
@@ -3488,7 +3488,7 @@ mod tests {
         assert_eq!(rt.skin(), Skin::Custom);
         assert_eq!(
             PaletteField::WindowBg.get(&rt.palette()),
-            PaletteField::WindowBg.get(theme::palette(Skin::Green))
+            PaletteField::WindowBg.get(theme::palette(Skin::White))
         );
         rt.set_custom_color(PaletteField::WindowBg, "#123456".into());
         assert_eq!(rt.custom_color_text(PaletteField::WindowBg), "#123456");
@@ -3498,14 +3498,14 @@ mod tests {
         );
         assert_eq!(
             rt.custom_color_text(PaletteField::PanelBg),
-            theme::to_hex(PaletteField::PanelBg.get(theme::palette(Skin::Green)))
+            theme::to_hex(PaletteField::PanelBg.get(theme::palette(Skin::White)))
         );
         // Invalid text stays in the box but resolves to the base color.
         rt.set_custom_color(PaletteField::WindowBg, "#12".into());
         assert_eq!(rt.custom_color_text(PaletteField::WindowBg), "#12");
         assert_eq!(
             PaletteField::WindowBg.get(&rt.palette()),
-            PaletteField::WindowBg.get(theme::palette(Skin::Green))
+            PaletteField::WindowBg.get(theme::palette(Skin::White))
         );
     }
 

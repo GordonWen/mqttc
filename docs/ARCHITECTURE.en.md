@@ -43,7 +43,7 @@ differences lives in the core, with a single implementation:
 | `payload` | text / json / base64 / hex codecs, tolerant hex parsing (spaces, commas, colons, hyphens), JSON pretty-printing, log rendering |
 | `filter` | MQTT `+` / `#` wildcard matching; keyword / type / subscribed-topic filtering |
 | `i18n` | process-level `AtomicU8` language + `t(zh, en)`; callable from worker threads |
-| `theme` | 7 skins (System resolves to dark/light, Custom resolves from `custom_palette`); a `Palette` of 27 named colors, `#rrggbb` overrides that fall back per slot; each UI converts them to its own color types |
+| `theme` | 4 skins (System resolves to dark/light, Custom resolves from `custom_palette`); a `Palette` of 15 named colors, `#rrggbb` overrides that fall back per slot; each UI converts them to its own color types |
 | `platform` | system dark/light detection: Windows reads the registry (cached for 1s); macOS `defaults` / Linux `gsettings` (result cached for 30s to avoid frequent process spawning); the first-launch UI language comes from the OS locale (Windows `PreferredUILanguages` / `LocaleName`, macOS `AppleLocale`, Linux `LC_ALL` / `LC_MESSAGES` / `LANG`), resolved once per process |
 | `mqtt` | `MqttHandle`: rumqttc 0.25.1, dual 3.1.1 and 5.0 clients; generation invalidates old threads; channel capacity 32; Keep Alive / Clean / Timeout / Will; rustls custom CA, client certificate, skip verification |
 | `logs` | one `VecDeque<LogRecord>` per connection, default cap `MAX_LOGS = 200` (adjustable 50–2000 in settings); stores only raw bytes as `Arc<[u8]>` and re-renders when the display format changes |

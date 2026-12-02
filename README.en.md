@@ -64,8 +64,8 @@ extracted binary still runs, but the desktop shell has no icon or menu entry to 
   filename
 - Overlapping subscriptions log one row: a message matching several subscriptions is shown,
   counted and auto-replied once
-- Chinese and English UI; 7 skins: follow system / dark / light / blue / green / purple /
-  custom (27 adjustable color slots)
+- Chinese and English UI; 4 skins: follow system / dark / light / custom
+  (15 adjustable color slots)
 - 4 UI text sizes that scale the whole window proportionally; frameless window with a
   custom title bar, resize grips and an always-on-top pushpin
 

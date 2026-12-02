@@ -44,7 +44,7 @@ impl App {
             row![
                 text(conn.name.as_str())
                     .size(fs(18.0))
-                    .color(c.text_title)
+                    .color(c.text_primary)
                     .width(Length::Fill)
                     .wrapping(Wrapping::WordOrGlyph),
                 text("●").size(fs(14.0)).color(rgb(status.rgb())),

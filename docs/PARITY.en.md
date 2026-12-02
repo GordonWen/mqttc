@@ -34,7 +34,7 @@ compile only when built inside their own directories.
 | Log search / type filter / format switch / auto-scroll / save / clear | ✓ | ✓ | ✓ | ✓ |
 | 200 log lines retained per connection by default (adjustable up to 2000 in settings) | ✓ | ✓ | ✓ | ✓ |
 | Chinese/English switch | ✓ | ✓ | ✓ | ✓ |
-| 7 skins (including follow system / custom palette) | ✓ | ✓ | ✓ | ✓ |
+| 4 skins (including follow system / custom palette) | ✓ | ✓ | ✓ | ✓ |
 | Config persistence (`mqttc.json`, backward compatible) | ✓ | ✓ | ✓ | ✓ |
 | Window icon | ✓ | ✓ | PNG + exe ICO | ✗ (not supported by GPUI) |
 | Benchmark arguments `--bench ...` | ✗ | ✓ | ✓ | ✓ |
@@ -59,7 +59,7 @@ Both builds are feature-complete; the differences are implementation-level:
   custom-drawn title bar (brand, minimize / maximize / close, always-on-top pushpin,
   double-click to maximize, four-side resize grips), and the theme also applies to the
   title area. On Windows, maximize uses the monitor work area for high DPI.
-- **UI personalization**: Iced provides a 27-slot custom palette editor and 4 global text
+- **UI personalization**: Iced provides a 15-slot custom palette editor and 4 global text
   sizes; egui / GPUI read and apply the same `custom_palette`, but have no editor entry
   point and keep the text scale at 1.0.
 - **Dropdowns**: egui uses `ComboBox`; Iced uses `pick_list`. Interaction matches the

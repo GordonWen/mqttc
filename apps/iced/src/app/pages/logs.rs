@@ -30,7 +30,7 @@ impl App {
                 &format!("Paused · {} dropped", self.rt.paused_dropped()),
             ))
             .size(fs(14.0))
-            .color(c.err_text)
+            .color(c.danger)
             .into()
         } else {
             Space::new().width(0).into()
@@ -259,10 +259,10 @@ impl App {
         let c = *c;
         let fmt = PayloadFormat::from_index(self.rt.prefs.log_format);
         let (bg, topic_color, body_color, right) = match log.kind.as_str() {
-            "RECV" => (c.recv_bg, c.recv_topic, c.recv_payload, false),
-            "SEND" => (c.send_bg, c.send_topic, c.send_payload, true),
-            "ERR" => (c.err_bg, c.err_label, c.err_text, false),
-            _ => (c.sys_bg, c.sys_text, c.sys_text, false),
+            "RECV" => (c.recv_bg, c.recv_topic, c.text_body, false),
+            "SEND" => (c.send_bg, c.send_topic, c.text_body, true),
+            "ERR" => (c.inset_bg, c.danger, c.text_body, false),
+            _ => (c.inset_bg, c.text_body, c.text_body, false),
         };
         let (body, truncated) = self.preview_body(log, fmt);
         let topic_line = if log.topic.is_empty() {

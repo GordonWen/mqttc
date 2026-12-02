@@ -39,7 +39,7 @@ scripts/              构建、打包与发布脚本
 | `payload` | text / json / base64 / hex 编解码，hex 容错（空格、逗号、冒号、连字符），JSON 美化，日志渲染 |
 | `filter` | MQTT `+` / `#` 通配符匹配；关键字 / 类型 / 订阅主题筛选 |
 | `i18n` | 进程级 `AtomicU8` 语言 + `t(zh, en)`；工作线程也能调用 |
-| `theme` | 7 套皮肤（System 解析为黑/白，Custom 由 `custom_palette` 解析）；27 个命名颜色的 `Palette`，`#rrggbb` 覆盖逐槽回退，各 UI 转成自己的颜色类型 |
+| `theme` | 4 套皮肤（System 解析为黑/白，Custom 由 `custom_palette` 解析）；15 个命名颜色的 `Palette`，`#rrggbb` 覆盖逐槽回退，各 UI 转成自己的颜色类型 |
 | `platform` | 系统深浅色检测：Windows 读注册表（缓存 1s）；macOS `defaults` / Linux `gsettings`（结果缓存 30s，避免频繁起进程）；首次启动的界面语言取自系统 locale（Windows 读 `PreferredUILanguages` / `LocaleName`，macOS 读 `AppleLocale`，Linux 读 `LC_ALL` / `LC_MESSAGES` / `LANG`），进程内只解析一次 |
 | `mqtt` | `MqttHandle`：rumqttc 0.25.1，3.1.1 与 5.0 双客户端；generation 失效旧线程；通道容量 32；Keep Alive / Clean / Timeout / Will；rustls 自定义 CA、客户端证书、跳过校验 |
 | `logs` | 每连接 `VecDeque<LogRecord>`，默认上限 `MAX_LOGS = 200`（设置可调 50–2000）；只存原始字节 `Arc<[u8]>`，切换显示格式时重渲染 |

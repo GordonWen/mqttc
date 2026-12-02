@@ -59,10 +59,7 @@ pub struct Colors {
     pub panel_bg: Color,
     pub inset_bg: Color,
     pub hover_bg: Color,
-    pub selected_bg: Color,
-    pub badge_bg: Color,
     pub text_primary: Color,
-    pub text_title: Color,
     pub text_muted: Color,
     pub text_faint: Color,
     pub text_body: Color,
@@ -70,15 +67,8 @@ pub struct Colors {
     pub accent_fg: Color,
     pub recv_bg: Color,
     pub recv_topic: Color,
-    pub recv_payload: Color,
     pub send_bg: Color,
     pub send_topic: Color,
-    pub send_payload: Color,
-    pub sys_bg: Color,
-    pub sys_text: Color,
-    pub err_bg: Color,
-    pub err_label: Color,
-    pub err_text: Color,
     pub danger: Color,
 }
 
@@ -89,10 +79,7 @@ impl Colors {
             panel_bg: rgb(p.panel_bg),
             inset_bg: rgb(p.inset_bg),
             hover_bg: rgb(p.hover_bg),
-            selected_bg: rgb(p.selected_bg),
-            badge_bg: rgb(p.badge_bg),
             text_primary: rgb(p.text_primary),
-            text_title: rgb(p.text_title),
             text_muted: rgb(p.text_muted),
             text_faint: rgb(p.text_faint),
             text_body: rgb(p.text_body),
@@ -100,17 +87,16 @@ impl Colors {
             accent_fg: rgb(p.accent_fg),
             recv_bg: rgb(p.recv_bg),
             recv_topic: rgb(p.recv_topic),
-            recv_payload: rgb(p.recv_payload),
             send_bg: rgb(p.send_bg),
             send_topic: rgb(p.send_topic),
-            send_payload: rgb(p.send_payload),
-            sys_bg: rgb(p.sys_bg),
-            sys_text: rgb(p.sys_text),
-            err_bg: rgb(p.err_bg),
-            err_label: rgb(p.err_label),
-            err_text: rgb(p.err_text),
             danger: rgb(p.danger),
         }
+    }
+
+    /// Selection tint derived from the panel background and accent, so custom
+    /// palettes keep a matching highlight without a dedicated slot.
+    fn selected(&self) -> Color {
+        blend(self.panel_bg, self.accent, 0.18)
     }
 
     fn line(&self, focused: bool) -> Border {
@@ -135,7 +121,7 @@ impl Colors {
                 icon: c.text_muted,
                 placeholder,
                 value,
-                selection: c.selected_bg,
+                selection: c.selected(),
             }
         }
     }
@@ -152,7 +138,7 @@ impl Colors {
                 border,
                 placeholder,
                 value,
-                selection: c.selected_bg,
+                selection: c.selected(),
             }
         }
     }
@@ -421,8 +407,8 @@ fn button_spec(c: Colors, kind: ButtonKind) -> ButtonSpec {
     let (active, hover, disabled) = match kind {
         ButtonKind::Primary => (
             (Some(c.accent), c.accent_fg, c.accent),
-            (Some(c.selected_bg), c.text_primary, c.selected_bg),
-            (Some(c.badge_bg), c.text_faint, c.badge_bg),
+            (Some(c.selected()), c.text_primary, c.selected()),
+            (Some(c.inset_bg), c.text_faint, c.inset_bg),
         ),
         ButtonKind::Ghost => (
             (None, c.text_body, c.hover_bg),
@@ -431,7 +417,7 @@ fn button_spec(c: Colors, kind: ButtonKind) -> ButtonSpec {
         ),
         ButtonKind::Link => (
             (None, c.accent, c.panel_bg),
-            (Some(c.selected_bg), c.accent, c.panel_bg),
+            (Some(c.selected()), c.accent, c.panel_bg),
             (None, c.text_faint, c.panel_bg),
         ),
         ButtonKind::Danger => (
@@ -450,13 +436,13 @@ fn button_spec(c: Colors, kind: ButtonKind) -> ButtonSpec {
         ),
         ButtonKind::Caption => (
             (None, c.text_muted, c.panel_bg),
-            (Some(c.selected_bg), c.text_primary, c.panel_bg),
+            (Some(c.selected()), c.text_primary, c.panel_bg),
             (None, c.text_faint, c.panel_bg),
         ),
         ButtonKind::Selected => (
-            (Some(c.selected_bg), c.text_primary, c.selected_bg),
+            (Some(c.selected()), c.text_primary, c.selected()),
             (Some(c.hover_bg), c.text_primary, c.hover_bg),
-            (Some(c.badge_bg), c.text_faint, c.badge_bg),
+            (Some(c.inset_bg), c.text_faint, c.inset_bg),
         ),
     };
     let (radius, border_width) = match kind {
