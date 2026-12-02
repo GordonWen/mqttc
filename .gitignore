@@ -12,6 +12,7 @@ tools/bench/servers.json
 # 仅本机使用的参考实现与工具目录
 /参考实现/
 /.qoder/
+/AGENTS.md
 
 # 已归档外壳（archive/egui、archive/gpui）的独立构建产物
 archive/*/target/
