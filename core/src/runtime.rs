@@ -22,6 +22,7 @@ use crate::filter::log_matches;
 use crate::form::FormState;
 use crate::i18n::{self, Lang};
 use crate::logs::LogStore;
+use crate::sync::lock;
 use crate::model::{
     clamp_log_limit, default_client_id, parse_timed_interval, AckInfo, AckState, ConnStatus,
     LogMeta, LogRecord, PayloadFormat, Skin,
@@ -139,25 +140,25 @@ impl EventSink {
 
     /// egui: `ctx.request_repaint()`. Iced/GPUI may leave this unset and tick instead.
     pub(crate) fn set_wake(&self, wake: Option<Arc<dyn Fn() + Send + Sync>>) {
-        *self.wake.lock().expect("wake lock") = wake;
+        *lock(&self.wake) = wake;
     }
 
     pub(crate) fn push(&self, event: RuntimeEvent) {
-        let mut queue = self.queue.lock().expect("event queue");
+        let mut queue = lock(&self.queue);
         if queue.len() >= EVENT_QUEUE_CAP {
             queue.pop_front();
             self.dropped.fetch_add(1, Ordering::Relaxed);
         }
         queue.push_back(event);
         drop(queue);
-        let wake = self.wake.lock().expect("wake lock").clone();
+        let wake = lock(&self.wake).clone();
         if let Some(wake) = wake {
             wake();
         }
     }
 
     pub(crate) fn drain(&self) -> Vec<RuntimeEvent> {
-        let mut queue = self.queue.lock().expect("event queue");
+        let mut queue = lock(&self.queue);
         queue.drain(..).collect()
     }
 
@@ -1575,7 +1576,9 @@ impl AppRuntime {
 
         let sink = self.sink.clone();
         let conn_id = id.clone();
-        let gen = self.runtime(&id).expect("runtime").timed_generation.clone();
+        let Some(gen) = self.runtime(&id).map(|rt| rt.timed_generation.clone()) else {
+            return;
+        };
         let _ = thread::Builder::new()
             .name("timed-publish".to_string())
             .stack_size(128 * 1024)

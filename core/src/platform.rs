@@ -29,7 +29,7 @@ pub fn system_prefers_dark() -> bool {
     #[cfg(not(windows))]
     const TTL: Duration = Duration::from_secs(30);
 
-    let mut guard = cache().lock().expect("dark cache");
+    let mut guard = crate::sync::lock(cache());
     if guard.at.elapsed() >= TTL {
         guard.dark = detect_dark();
         guard.at = Instant::now();

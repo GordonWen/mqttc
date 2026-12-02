@@ -22,6 +22,7 @@ pub mod mqtt;
 pub mod payload;
 pub mod platform;
 pub mod runtime;
+mod sync;
 pub mod theme;
 
 pub use i18n::{t, Lang};

@@ -24,6 +24,7 @@ use std::thread;
 use std::time::Duration;
 
 use crate::i18n;
+use crate::sync::lock;
 
 /// Combo index 0 = 3.1.1, 1 = 5.0. Config keys are `"3.1.1"` / `"5.0"`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
@@ -452,7 +453,7 @@ impl MqttHandle {
     where
         F: Fn(UiEvent) + Send + 'static,
     {
-        let mut inner = self.inner.lock().expect("mqtt lock");
+        let mut inner = lock(&self.inner);
         if let Some(client) = inner.client.take() {
             client.disconnect();
         }
@@ -488,7 +489,7 @@ impl MqttHandle {
     }
 
     pub fn disconnect(&self) {
-        let mut inner = self.inner.lock().expect("mqtt lock");
+        let mut inner = lock(&self.inner);
         inner.generation += 1;
         if let Some(client) = inner.client.take() {
             client.disconnect();
@@ -507,7 +508,7 @@ impl MqttHandle {
         no_local: bool,
         retain_as_published: bool,
     ) -> Result<(), String> {
-        let inner = self.inner.lock().expect("mqtt lock");
+        let inner = lock(&self.inner);
         let client = inner
             .client
             .as_ref()
@@ -516,7 +517,7 @@ impl MqttHandle {
     }
 
     pub fn unsubscribe(&self, topic: &str) -> Result<(), String> {
-        let inner = self.inner.lock().expect("mqtt lock");
+        let inner = lock(&self.inner);
         let client = inner
             .client
             .as_ref()
@@ -543,7 +544,7 @@ impl MqttHandle {
         payload: Vec<u8>,
         options: &PublishOptions,
     ) -> Result<(), String> {
-        let inner = self.inner.lock().expect("mqtt lock");
+        let inner = lock(&self.inner);
         let client = inner
             .client
             .as_ref()
@@ -554,7 +555,7 @@ impl MqttHandle {
     /// Manual ack for an inbound PUBLISH (QoS 1 → PUBACK, QoS 2 → PUBREC).
     /// Only meaningful when the session was opened with `manual_acks`.
     pub fn ack_incoming(&self, pkid: u16, qos: u8) -> Result<(), String> {
-        let inner = self.inner.lock().expect("mqtt lock");
+        let inner = lock(&self.inner);
         let client = inner
             .client
             .as_ref()
@@ -614,7 +615,7 @@ fn start_v311<F>(
     spawn_worker("mqtt-v311", move || {
         for notification in connection.iter() {
             {
-                let inner = handle.lock().expect("mqtt lock");
+                let inner = lock(&handle);
                 if inner.generation != generation {
                     break;
                 }
@@ -698,7 +699,7 @@ fn start_v311<F>(
                 _ => {}
             }
         }
-        let mut inner = handle.lock().expect("mqtt lock");
+        let mut inner = lock(&handle);
         if inner.generation == generation {
             inner.client = None;
         }
@@ -813,7 +814,7 @@ fn start_v5<F>(
     spawn_worker("mqtt-v5", move || {
         for notification in connection.iter() {
             {
-                let inner = handle.lock().expect("mqtt lock");
+                let inner = lock(&handle);
                 if inner.generation != generation {
                     break;
                 }
@@ -968,7 +969,7 @@ fn start_v5<F>(
                 _ => {}
             }
         }
-        let mut inner = handle.lock().expect("mqtt lock");
+        let mut inner = lock(&handle);
         if inner.generation == generation {
             inner.client = None;
         }
