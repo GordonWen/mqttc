@@ -490,6 +490,9 @@ impl App {
             header,
             topic_line,
             meta_row,
+            // Scrollable defaults to `Shrink`, which would pin the scrollbar to
+            // the text's right edge instead of the panel's when the payload
+            // renders narrow (e.g. pretty-printed JSON).
             scrollable(
                 container(
                     text(body)
@@ -500,6 +503,7 @@ impl App {
                 )
                 .padding(4)
             )
+            .width(Length::Fill)
             .height(Length::Fill),
         ]
         .spacing(4)
