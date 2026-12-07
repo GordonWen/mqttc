@@ -199,6 +199,7 @@ impl App {
                 .size(fs(14.0))
                 .padding(4)
                 .width(70)
+                .align_x(Alignment::Center)
                 .style(c.input_style())
                 .on_input(|v| Msg::Field(Field::TimedInterval, v)),
             text(t("秒一次", "sec interval"))
