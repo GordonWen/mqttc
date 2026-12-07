@@ -181,9 +181,7 @@ impl App {
                     name,
                 } = export;
                 Task::perform(
-                    async move {
-                        mqttc_core::export::save_logs_to_file_named(&logs, format, &name)
-                    },
+                    async move { mqttc_core::export::save_logs_to_file_named(&logs, format, &name) },
                     move |result| Msg::LogsSaved(conn_id.clone(), result),
                 )
             }

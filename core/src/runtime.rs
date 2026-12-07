@@ -22,7 +22,6 @@ use crate::filter::log_matches;
 use crate::form::FormState;
 use crate::i18n::{self, Lang};
 use crate::logs::LogStore;
-use crate::sync::lock;
 use crate::model::{
     clamp_log_limit, default_client_id, parse_timed_interval, AckInfo, AckState, ConnStatus,
     LogMeta, LogRecord, PayloadFormat, Skin,
@@ -32,6 +31,7 @@ use crate::mqtt::{
     UiEvent,
 };
 use crate::payload;
+use crate::sync::lock;
 use crate::theme::{self, CustomPalette, Palette, PaletteField};
 
 const PERSIST_DEBOUNCE: Duration = Duration::from_millis(400);

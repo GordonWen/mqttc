@@ -38,13 +38,9 @@ pub(super) fn compact_button<'a>(
     style: impl Fn(&iced::Theme, button::Status) -> button::Style + 'a,
     on_press: Option<Msg>,
 ) -> El<'a> {
-    let widget = button(
-        text(label.into())
-            .size(fs(14.0))
-            .wrapping(Wrapping::None),
-    )
-    .padding(ACTION_PAD)
-    .style(style);
+    let widget = button(text(label.into()).size(fs(14.0)).wrapping(Wrapping::None))
+        .padding(ACTION_PAD)
+        .style(style);
     match on_press {
         Some(msg) => widget.on_press(msg),
         None => widget,

@@ -251,8 +251,6 @@ impl App {
         (body, truncated)
     }
 
-
-
     fn log_bubble(&self, c: &Colors, log: &LogRecord) -> El<'_> {
         let c = *c;
         let fmt = PayloadFormat::from_index(self.rt.prefs.log_format);
@@ -316,17 +314,21 @@ impl App {
         header = header
             .push(Space::new().width(10.0))
             .push(text(bytes).size(fs(12.0)).color(c.text_faint))
-            .push(
-                compact_button(detail_label, c.ghost_button(), Some(Msg::OpenLog(seq))),
-            );
+            .push(compact_button(
+                detail_label,
+                c.ghost_button(),
+                Some(Msg::OpenLog(seq)),
+            ));
         if log
             .ack
             .as_ref()
             .is_some_and(|ack| ack.state == AckState::PendingAck)
         {
-            header = header.push(
-                compact_button(t("确认", "Ack"), c.primary_button(), Some(Msg::Ack(seq))),
-            );
+            header = header.push(compact_button(
+                t("确认", "Ack"),
+                c.primary_button(),
+                Some(Msg::Ack(seq)),
+            ));
         }
         let mut content = column![header].spacing(4);
         if let Some(meta) = meta_line {
@@ -450,13 +452,11 @@ impl App {
             .as_ref()
             .is_some_and(|ack| ack.state == AckState::PendingAck)
         {
-            header = header.push(
-                compact_button(
-                    t("确认", "Ack"),
-                    c.primary_button(),
-                    Some(Msg::Ack(log.seq)),
-                ),
-            );
+            header = header.push(compact_button(
+                t("确认", "Ack"),
+                c.primary_button(),
+                Some(Msg::Ack(log.seq)),
+            ));
         }
 
         let flags = log.flags();

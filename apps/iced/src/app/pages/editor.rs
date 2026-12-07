@@ -1,9 +1,7 @@
 //! Connection editor page: profile fields, TLS and will settings.
 
 use iced::widget::text::Wrapping;
-use iced::widget::{
-    checkbox, column, container, row, scrollable, text, text_input,
-};
+use iced::widget::{checkbox, column, container, row, scrollable, text, text_input};
 use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
@@ -429,5 +427,4 @@ impl App {
         .height(Length::Fill)
         .into()
     }
-
 }

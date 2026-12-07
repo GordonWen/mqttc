@@ -8,9 +8,7 @@ use iced::Task;
 
 use mqttc_core::i18n::t;
 
-use crate::app::{
-    fs, App, EnterUndo, Msg, PresetTextField, PUB_EDITOR_TEXT_SIZE, PUB_SCROLL_ID,
-};
+use crate::app::{fs, App, EnterUndo, Msg, PresetTextField, PUB_EDITOR_TEXT_SIZE, PUB_SCROLL_ID};
 
 impl App {
     pub(super) fn editor_msg(&mut self, msg: Msg) -> Task<Msg> {

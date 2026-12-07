@@ -4,9 +4,7 @@
 use crate::win32;
 use iced::{Size, Task};
 
-use crate::app::{
-    window_task, App, Msg, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, SIDEBAR_WIDTH,
-};
+use crate::app::{window_task, App, Msg, MIN_WINDOW_HEIGHT, MIN_WINDOW_WIDTH, SIDEBAR_WIDTH};
 
 impl App {
     pub(super) fn window_msg(&mut self, msg: Msg) -> Task<Msg> {

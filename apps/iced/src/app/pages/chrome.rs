@@ -27,8 +27,7 @@ impl App {
         }
         let c = Colors::from_palette(self.rt.palette());
         set_font_scale(self.rt.prefs.font_scale);
-        let divider =
-            container(Space::new().width(1).height(Length::Fill)).style(c.divider());
+        let divider = container(Space::new().width(1).height(Length::Fill)).style(c.divider());
         let content: El<'_> = if self.sidebar_visible {
             row![self.sidebar(&c), divider, self.main_area(&c)]
                 .width(Length::Fill)
@@ -113,10 +112,10 @@ impl App {
                 .on_press(Msg::Noop)
                 .on_right_press(Msg::Noop),
         )
-            .width(Length::Fill)
-            .height(Length::Fill)
-            .center_x(Length::Fill)
-            .center_y(Length::Fill);
+        .width(Length::Fill)
+        .height(Length::Fill)
+        .center_x(Length::Fill)
+        .center_y(Length::Fill);
         Stack::with_children([base, scrim.into(), dialog_layer.into()])
             .width(Length::Fill)
             .height(Length::Fill)
@@ -155,12 +154,7 @@ impl App {
         .on_press(Msg::DragWindow)
         .on_double_click(Msg::ToggleMaximize);
         let toggle = tooltip(
-            control(
-                c,
-                Icon::Panel,
-                c.text_muted,
-                Msg::ToggleSidebar,
-            ),
+            control(c, Icon::Panel, c.text_muted, Msg::ToggleSidebar),
             container(
                 text(t(
                     if self.sidebar_visible {
@@ -405,5 +399,4 @@ impl App {
             .height(Length::Fill)
             .into()
     }
-
 }

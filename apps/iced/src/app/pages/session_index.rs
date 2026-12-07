@@ -170,5 +170,4 @@ impl App {
             Some(Msg::SessionTab(tab)),
         )
     }
-
 }

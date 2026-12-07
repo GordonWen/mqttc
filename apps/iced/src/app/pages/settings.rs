@@ -1,9 +1,7 @@
 //! Settings page: skin and palette editing, language and font scale.
 
 use iced::widget::text::Wrapping;
-use iced::widget::{
-    button, column, container, row, scrollable, text, text_input, Space,
-};
+use iced::widget::{button, column, container, row, scrollable, text, text_input, Space};
 use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
@@ -265,16 +263,10 @@ impl App {
                 ),
             ));
 
-        container(
-            column![
-                header,
-                scrollable(body).height(Length::Fill),
-            ]
-            .spacing(4),
-        )
-        .padding(4)
-        .width(Length::Fill)
-        .height(Length::Fill)
-        .into()
+        container(column![header, scrollable(body).height(Length::Fill),].spacing(4))
+            .padding(4)
+            .width(Length::Fill)
+            .height(Length::Fill)
+            .into()
     }
 }
