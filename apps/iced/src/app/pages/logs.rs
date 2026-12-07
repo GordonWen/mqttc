@@ -419,11 +419,7 @@ impl App {
             text(format!("{} · {}", log.time, log.kind))
                 .size(fs(12.0))
                 .color(c.text_faint),
-            text(topic)
-                .size(fs(14.0))
-                .color(c.text_body)
-                .width(Length::Fill)
-                .wrapping(Wrapping::WordOrGlyph),
+            Space::new().width(Length::Fill),
             text(human_bytes(log.payload.len()))
                 .size(fs(12.0))
                 .color(c.text_faint),
@@ -484,8 +480,15 @@ impl App {
         .spacing(4)
         .align_y(Alignment::Center);
 
+        let topic_line = text(topic)
+            .size(fs(14.0))
+            .color(c.text_body)
+            .width(Length::Fill)
+            .wrapping(Wrapping::WordOrGlyph);
+
         let mut panel = column![
             header,
+            topic_line,
             meta_row,
             scrollable(
                 container(
