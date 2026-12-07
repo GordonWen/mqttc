@@ -18,6 +18,7 @@ mod subscriptions;
 
 use std::time::Duration;
 
+use iced::widget::text::Wrapping;
 use iced::widget::{button, container, row, text, tooltip};
 use iced::Alignment;
 
@@ -25,6 +26,31 @@ use mqttc_core::i18n::t;
 
 use crate::app::{fs, El, Msg};
 use crate::style::{ButtonKind, Colors};
+
+/// Padding shared by the compact text buttons and the tab-row chips beside
+/// them, so both read as one control row.
+pub(super) const ACTION_PAD: [u16; 2] = [4, 8];
+
+/// Text button with a natural width, just the label plus a small inset: a
+/// two-glyph label gets a two-glyph box. `None` renders the disabled state.
+pub(super) fn compact_button<'a>(
+    label: impl Into<String>,
+    style: impl Fn(&iced::Theme, button::Status) -> button::Style + 'a,
+    on_press: Option<Msg>,
+) -> El<'a> {
+    let widget = button(
+        text(label.into())
+            .size(fs(14.0))
+            .wrapping(Wrapping::None),
+    )
+    .padding(ACTION_PAD)
+    .style(style);
+    match on_press {
+        Some(msg) => widget.on_press(msg),
+        None => widget,
+    }
+    .into()
+}
 
 /// Compact icon button for the four reorder controls at the head of a preset
 /// row. Disabled at the list boundary so nothing moves in vain.

@@ -20,6 +20,8 @@ use crate::max_width;
 use crate::metrics::human_bytes;
 use crate::style::{ButtonKind, Colors};
 
+use super::compact_button;
+
 impl App {
     pub(super) fn logs_card(&self, c: &Colors) -> El<'_> {
         let prefs = &self.rt.prefs;
@@ -85,37 +87,31 @@ impl App {
                 pause_label,
                 Space::new().width(Length::Fill),
                 copy_note,
-                button(text(t("复制最新记录", "Copy latest record")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.ghost_button())
-                    .on_press(Msg::CopyRow),
-                button(
-                    text(if paused {
+                compact_button(
+                    t("复制最新记录", "Copy latest record"),
+                    c.ghost_button(),
+                    Some(Msg::CopyRow),
+                ),
+                compact_button(
+                    if paused {
                         t("继续", "Resume")
                     } else {
                         t("暂停", "Pause")
-                    })
-                    .size(fs(14.0))
-                )
-                .padding(4)
-                .style(c.button_kind(if paused {
-                    ButtonKind::Selected
-                } else {
-                    ButtonKind::Ghost
-                }))
-                .on_press(Msg::TogglePause),
-                button(text(t("保存", "Save")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.ghost_button())
-                    .on_press(Msg::SaveLogs),
-                button(text(t("存筛选", "Save view")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.ghost_button())
-                    .on_press(Msg::SaveVisibleLogs),
-                button(text(t("清空", "Clear")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.ghost_button())
-                    .on_press(Msg::ClearLogs),
+                    },
+                    c.button_kind(if paused {
+                        ButtonKind::Selected
+                    } else {
+                        ButtonKind::Ghost
+                    }),
+                    Some(Msg::TogglePause),
+                ),
+                compact_button(t("保存", "Save"), c.ghost_button(), Some(Msg::SaveLogs)),
+                compact_button(
+                    t("存筛选", "Save view"),
+                    c.ghost_button(),
+                    Some(Msg::SaveVisibleLogs),
+                ),
+                compact_button(t("清空", "Clear"), c.ghost_button(), Some(Msg::ClearLogs)),
             ]
             .spacing(4)
             .align_y(Alignment::Center),
@@ -162,10 +158,11 @@ impl App {
                                 &format!("Showing {shown} of {range_total}"),
                             ),
                         ),
-                        button(text(t("显示更早", "Show older")).size(fs(14.0)))
-                            .padding(4)
-                            .style(c.ghost_button())
-                            .on_press(Msg::ShowOlderLogs),
+                        compact_button(
+                            t("显示更早", "Show older"),
+                            c.ghost_button(),
+                            Some(Msg::ShowOlderLogs),
+                        ),
                     ]
                     .spacing(4)
                     .align_y(Alignment::Center),
@@ -190,10 +187,11 @@ impl App {
                                 ),
                             ),
                         ),
-                        button(text(t("回到最新", "Jump to latest")).size(fs(14.0)))
-                            .padding(4)
-                            .style(c.ghost_button())
-                            .on_press(Msg::AutoScroll(true)),
+                        compact_button(
+                            t("回到最新", "Jump to latest"),
+                            c.ghost_button(),
+                            Some(Msg::AutoScroll(true)),
+                        ),
                     ]
                     .spacing(4)
                     .align_y(Alignment::Center),
@@ -319,10 +317,7 @@ impl App {
             .push(Space::new().width(10.0))
             .push(text(bytes).size(fs(12.0)).color(c.text_faint))
             .push(
-                button(text(detail_label).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.ghost_button())
-                    .on_press(Msg::OpenLog(seq)),
+                compact_button(detail_label, c.ghost_button(), Some(Msg::OpenLog(seq))),
             );
         if log
             .ack
@@ -330,10 +325,7 @@ impl App {
             .is_some_and(|ack| ack.state == AckState::PendingAck)
         {
             header = header.push(
-                button(text(t("确认", "Ack")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.primary_button())
-                    .on_press(Msg::Ack(seq)),
+                compact_button(t("确认", "Ack"), c.primary_button(), Some(Msg::Ack(seq))),
             );
         }
         let mut content = column![header].spacing(4);
@@ -384,11 +376,11 @@ impl App {
     }
 
     fn detail_back(&self, c: &Colors) -> El<'static> {
-        button(text(t("← 返回日志", "← Back to logs")).size(fs(14.0)))
-            .padding(4)
-            .style(c.ghost_button())
-            .on_press(Msg::CloseLog)
-            .into()
+        compact_button(
+            t("← 返回日志", "← Back to logs"),
+            c.ghost_button(),
+            Some(Msg::CloseLog),
+        )
     }
 
     /// Full-ish payload view. Huge payloads are capped here too; `Save` exports
@@ -435,18 +427,21 @@ impl App {
                 .color(c.text_faint),
             text(t("格式", "Format")).size(fs(12.0)).color(c.text_faint),
             pick(c, &format_opts(), self.detail_format, Msg::DetailFormat),
-            button(text(t("复制Topic", "Copy topic")).size(fs(14.0)))
-                .padding(4)
-                .style(c.ghost_button())
-                .on_press(Msg::CopyTopic(log.seq)),
-            button(text(t("复制Payload", "Copy payload")).size(fs(14.0)))
-                .padding(4)
-                .style(c.ghost_button())
-                .on_press(Msg::CopyLog(log.seq, self.detail_format)),
-            button(text(t("复制整条Msg", "Copy message")).size(fs(14.0)))
-                .padding(4)
-                .style(c.ghost_button())
-                .on_press(Msg::CopyDetailRow),
+            compact_button(
+                t("复制Topic", "Copy topic"),
+                c.ghost_button(),
+                Some(Msg::CopyTopic(log.seq)),
+            ),
+            compact_button(
+                t("复制Payload", "Copy payload"),
+                c.ghost_button(),
+                Some(Msg::CopyLog(log.seq, self.detail_format)),
+            ),
+            compact_button(
+                t("复制整条Msg", "Copy message"),
+                c.ghost_button(),
+                Some(Msg::CopyDetailRow),
+            ),
         ]
         .spacing(4)
         .align_y(Alignment::Center);
@@ -456,10 +451,11 @@ impl App {
             .is_some_and(|ack| ack.state == AckState::PendingAck)
         {
             header = header.push(
-                button(text(t("确认", "Ack")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.primary_button())
-                    .on_press(Msg::Ack(log.seq)),
+                compact_button(
+                    t("确认", "Ack"),
+                    c.primary_button(),
+                    Some(Msg::Ack(log.seq)),
+                ),
             );
         }
 

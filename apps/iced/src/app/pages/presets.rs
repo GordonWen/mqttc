@@ -9,7 +9,7 @@ use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
 
-use super::reorder_controls;
+use super::{compact_button, reorder_controls};
 use crate::app::{format_opts, fs, l, pick, qos_opts, App, El, Msg, PresetTextField};
 use crate::style::Colors;
 
@@ -73,10 +73,11 @@ impl App {
                         .style(c.input_style())
                         .on_input(move |v| Msg::PresetText(index, PresetTextField::Payload, v)),
                     tooltip(
-                        button(text(t("发送", "Send")).size(fs(14.0)))
-                            .padding(4)
-                            .style(c.primary_button())
-                            .on_press(Msg::PublishPreset(index)),
+                        compact_button(
+                            t("发送", "Send"),
+                            c.primary_button(),
+                            Some(Msg::PublishPreset(index)),
+                        ),
                         container(
                             text(t(
                                 "立即发布该条的 Topic / 内容 / QoS / Retain",
@@ -140,10 +141,11 @@ impl App {
                 row![
                     self.section(c, &t("预设列表", "Preset list")),
                     Space::new().width(Length::Fill),
-                    button(text(t("新增预设", "Add preset")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.primary_button())
-                        .on_press(Msg::AddPreset),
+                    compact_button(
+                        t("新增预设", "Add preset"),
+                        c.primary_button(),
+                        Some(Msg::AddPreset),
+                    ),
                 ]
                 .spacing(4)
                 .align_y(Alignment::Center),

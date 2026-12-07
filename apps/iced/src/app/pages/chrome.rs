@@ -15,6 +15,8 @@ use crate::app::{fs, set_font_scale, App, El, Msg, SIDEBAR_WIDTH};
 use crate::icons::{Icon, IconCanvas};
 use crate::style::{rgb, ButtonKind, Colors};
 
+use super::compact_button;
+
 impl App {
     pub fn view(&self) -> El<'_> {
         if self.first_frame_ms.get().is_none() {
@@ -65,7 +67,9 @@ impl App {
             .unwrap_or_default();
         let dialog = container(
             column![
-                text(t("删除连接？", "Delete connection?")).size(fs(18.0)).color(c.text_primary),
+                container(text(t("删除连接？", "Delete connection?")).size(fs(18.0)).color(c.text_primary))
+                    .width(Length::Fill)
+                    .align_x(Alignment::Center),
                 text(t(
                     &format!("“{name}”及其订阅、规则和预设将从 mqttc.json 中移除。"),
                     &format!("“{name}” and its subscriptions, rules and presets will be removed from mqttc.json."),
@@ -73,17 +77,19 @@ impl App {
                 .size(fs(14.0))
                 .color(c.text_body)
                 .wrapping(Wrapping::WordOrGlyph),
-                row![
-                    button(text(t("取消", "Cancel")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.ghost_button())
-                        .on_press(Msg::CancelDelete),
-                    button(text(t("删除", "Delete")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.danger_outline_button())
-                        .on_press(Msg::ConfirmDelete),
-                ]
-                .spacing(4),
+                container(
+                    row![
+                        compact_button(t("取消", "Cancel"), c.ghost_button(), Some(Msg::CancelDelete)),
+                        compact_button(
+                            t("删除", "Delete"),
+                            c.danger_outline_button(),
+                            Some(Msg::ConfirmDelete),
+                        ),
+                    ]
+                    .spacing(4),
+                )
+                .width(Length::Fill)
+                .align_x(Alignment::Center),
             ]
             .spacing(4),
         )
@@ -124,8 +130,10 @@ impl App {
         /// button, so the whole set reads as native chrome. Glyph and cell
         /// height follow the title font size.
         fn control<'a>(c: &Colors, icon: Icon, color: iced::Color, msg: Msg) -> El<'a> {
+            // 0.8× the earlier glyph box; IconCanvas scales radius and stroke
+            // from the widget size, so the line weight shrinks with it.
             button(
-                container(IconCanvas::new(icon, color).widget(fs(22.0)))
+                container(IconCanvas::new(icon, color).widget(fs(17.6)))
                     .width(Length::Fixed(fs(30.0)))
                     .height(Length::Fixed(fs(23.0)))
                     .align_x(Alignment::Center)

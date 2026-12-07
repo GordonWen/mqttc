@@ -2,7 +2,7 @@
 //! rules and preset panels.
 
 use iced::widget::text::Wrapping;
-use iced::widget::{button, column, container, row, text, Space};
+use iced::widget::{column, container, row, text, Space};
 use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
@@ -10,6 +10,8 @@ use mqttc_core::model::ConnStatus;
 
 use crate::app::{fs, App, El, Msg, SessionTab};
 use crate::style::{rgb, ButtonKind, Colors};
+
+use super::{compact_button, ACTION_PAD};
 
 impl App {
     pub(super) fn page_session(&self, c: &Colors) -> El<'_> {
@@ -40,39 +42,33 @@ impl App {
             None => Space::new().width(0).into(),
         };
 
-        let header = container(
-            row![
-                text(conn.name.as_str())
-                    .size(fs(18.0))
-                    .color(c.text_primary)
-                    .width(Length::Fill)
-                    .wrapping(Wrapping::WordOrGlyph),
-                text("●").size(fs(14.0)).color(rgb(status.rgb())),
-                text(status.text()).size(fs(14.0)).color(c.text_muted),
-                text(format!("{}:{}", conn.host, conn.port))
-                    .size(fs(12.0))
-                    .color(c.text_faint),
-                retry_note,
-                button(text(t("编辑", "Edit")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.ghost_button())
-                    .on_press(Msg::Page(0)),
-                if connected || connecting {
-                    button(text(t("断开", "Disconnect")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.danger_outline_button())
-                        .on_press(Msg::Disconnect)
-                } else {
-                    button(text(t("连接", "Connect")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.primary_button())
-                        .on_press(Msg::Connect)
-                },
-            ]
-            .spacing(4)
-            .align_y(Alignment::Center),
-        )
-        .padding(4);
+        // The page container already contributes the shared 4px inset; an
+        // extra pad here would offset this row from the editor header.
+        let header = row![
+            text(conn.name.as_str())
+                .size(fs(18.0))
+                .color(c.text_primary)
+                .width(Length::Fill)
+                .wrapping(Wrapping::WordOrGlyph),
+            text("●").size(fs(14.0)).color(rgb(status.rgb())),
+            text(status.text()).size(fs(14.0)).color(c.text_muted),
+            text(format!("{}:{}", conn.host, conn.port))
+                .size(fs(12.0))
+                .color(c.text_faint),
+            retry_note,
+            compact_button(t("编辑", "Edit"), c.ghost_button(), Some(Msg::Page(0))),
+            if connected || connecting {
+                compact_button(
+                    t("断开", "Disconnect"),
+                    c.danger_outline_button(),
+                    Some(Msg::Disconnect),
+                )
+            } else {
+                compact_button(t("连接", "Connect"), c.primary_button(), Some(Msg::Connect))
+            },
+        ]
+        .spacing(4)
+        .align_y(Alignment::Center);
 
         let (recv_count, send_count) = self.rt.active_counts();
         // Counters and reset share the tab buttons' frame and type size so the
@@ -85,7 +81,7 @@ impl App {
             .size(fs(14.0))
             .color(c.recv_topic),
         )
-        .padding(4)
+        .padding(ACTION_PAD)
         .style(c.chip());
         let send_chip = container(
             text(t(
@@ -95,7 +91,7 @@ impl App {
             .size(fs(14.0))
             .color(c.send_topic),
         )
-        .padding(4)
+        .padding(ACTION_PAD)
         .style(c.chip());
         let tabs = row![
             self.tab_button(c, SessionTab::Logs, t("日志", "Logs"), None),
@@ -120,10 +116,11 @@ impl App {
             Space::new().width(Length::Fill),
             recv_chip,
             send_chip,
-            button(text(t("计数清零", "Reset counts")).size(fs(14.0)))
-                .padding(4)
-                .style(c.ghost_button())
-                .on_press(Msg::ResetCounts),
+            compact_button(
+                t("计数清零", "Reset counts"),
+                c.ghost_button(),
+                Some(Msg::ResetCounts),
+            ),
         ]
         .spacing(4)
         .align_y(Alignment::Center)
@@ -163,15 +160,15 @@ impl App {
             Some(n) if n > 0 => format!("{label} · {n}"),
             _ => label,
         };
-        button(text(caption).size(fs(14.0)))
-            .padding(4)
-            .style(c.button_kind(if self.session_tab == tab {
+        compact_button(
+            caption,
+            c.button_kind(if self.session_tab == tab {
                 ButtonKind::Selected
             } else {
                 ButtonKind::Ghost
-            }))
-            .on_press(Msg::SessionTab(tab))
-            .into()
+            }),
+            Some(Msg::SessionTab(tab)),
+        )
     }
 
 }

@@ -2,7 +2,7 @@
 
 use iced::widget::text::Wrapping;
 use iced::widget::{
-    button, checkbox, column, container, row, scrollable, text, text_input,
+    checkbox, column, container, row, scrollable, text, text_input,
 };
 use iced::{Alignment, Length};
 
@@ -10,6 +10,8 @@ use mqttc_core::i18n::t;
 
 use crate::app::{fs, pick, proto_opts, qos_opts, App, El, Field, Flag, Msg, Num, Opt};
 use crate::style::Colors;
+
+use super::compact_button;
 
 impl App {
     fn input(&self, c: &Colors, field: Field, placeholder: &'static str) -> El<'_> {
@@ -114,14 +116,11 @@ impl App {
                     self.input(c, Field::ClientId, "auto")
                 ),
                 {
-                    let generate = button(text(t("生成", "Generate")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.ghost_button());
-                    if locked {
-                        generate
-                    } else {
-                        generate.on_press(Msg::GenId)
-                    }
+                    compact_button(
+                        t("生成", "Generate"),
+                        c.ghost_button(),
+                        (!locked).then_some(Msg::GenId),
+                    )
                 },
             ]
             .spacing(4)
@@ -404,20 +403,15 @@ impl App {
                 }
                 .to_string(),
             ),
-            button(text(t("会话页", "Session")).size(fs(14.0)))
-                .padding(4)
-                .style(c.ghost_button())
-                .on_press(Msg::Page(1)),
+            compact_button(t("会话页", "Session"), c.ghost_button(), Some(Msg::Page(1))),
             if connected {
-                button(text(t("断开", "Disconnect")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.danger_outline_button())
-                    .on_press(Msg::Disconnect)
+                compact_button(
+                    t("断开", "Disconnect"),
+                    c.danger_outline_button(),
+                    Some(Msg::Disconnect),
+                )
             } else {
-                button(text(t("连接", "Connect")).size(fs(14.0)))
-                    .padding(4)
-                    .style(c.primary_button())
-                    .on_press(Msg::Connect)
+                compact_button(t("连接", "Connect"), c.primary_button(), Some(Msg::Connect))
             },
         ]
         .spacing(4)

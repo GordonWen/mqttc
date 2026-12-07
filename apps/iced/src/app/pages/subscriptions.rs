@@ -9,6 +9,8 @@ use mqttc_core::model::ConnStatus;
 use crate::app::{fs, pick, qos_opts, App, El, Field, Flag, Msg, Num};
 use crate::style::{ButtonKind, Colors};
 
+use super::compact_button;
+
 impl App {
     pub(crate) fn subs_panel(&self, c: &Colors) -> El<'_> {
         let connected = self.rt.status() == ConnStatus::Connected;
@@ -65,10 +67,11 @@ impl App {
             list = list.push(self.hint(c, t("尚未订阅", "No subscriptions yet")));
         }
 
-        let subscribe = button(text(t("订阅", "Subscribe")).size(fs(14.0)))
-            .padding(4)
-            .style(c.primary_button())
-            .on_press_maybe(connected.then_some(Msg::Subscribe));
+        let subscribe = compact_button(
+            t("订阅", "Subscribe"),
+            c.primary_button(),
+            connected.then_some(Msg::Subscribe),
+        );
 
         let status_hint = if connected {
             t(

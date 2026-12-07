@@ -9,7 +9,7 @@ use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
 
-use super::reorder_controls;
+use super::{compact_button, reorder_controls};
 use crate::app::{echo_opts, format_opts, fs, pick, qos_opts, App, El, Msg, Num, RuleTextField};
 use crate::style::Colors;
 
@@ -183,14 +183,12 @@ impl App {
                     pick(c, &echo_opts(), self.rt.form.auto_reply_echo, |v| {
                         Msg::Num(Num::Echo, v)
                     }),
-                    button(text(t("重置计数", "Reset hits")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.ghost_button())
-                        .on_press(Msg::ResetRuleStats),
-                    button(text(t("新增规则", "Add rule")).size(fs(14.0)))
-                        .padding(4)
-                        .style(c.primary_button())
-                        .on_press(Msg::AddRule),
+                    compact_button(
+                        t("重置计数", "Reset hits"),
+                        c.ghost_button(),
+                        Some(Msg::ResetRuleStats),
+                    ),
+                    compact_button(t("新增规则", "Add rule"), c.primary_button(), Some(Msg::AddRule)),
                 ]
                 .spacing(4)
                 .align_y(Alignment::Center),

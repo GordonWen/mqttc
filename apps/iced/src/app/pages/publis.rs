@@ -20,6 +20,8 @@ use crate::metrics::{
 };
 use crate::style::{ButtonKind, Colors};
 
+use super::compact_button;
+
 impl App {
     /// One quick-publish button, sized to its name and capped at about nine
     /// CJK glyphs. `max_units` is the display budget; truncated names expose
@@ -163,10 +165,7 @@ impl App {
                 Num::PubFormat,
                 v
             )),
-            button(text(t("美化", "Pretty")).size(fs(14.0)))
-                .padding(4)
-                .style(c.ghost_button())
-                .on_press(Msg::Format),
+            compact_button(t("美化", "Pretty"), c.ghost_button(), Some(Msg::Format)),
         ]
         .spacing(4)
         .align_y(Alignment::Center);
@@ -205,29 +204,24 @@ impl App {
             text(t("秒一次", "sec interval"))
                 .size(fs(12.0))
                 .color(c.text_faint),
-            button(
-                text(if timed {
+            compact_button(
+                if timed {
                     t("停止定时", "Stop timed")
                 } else {
                     t("开始定时", "Start timed")
-                })
-                .size(fs(14.0))
-            )
-            .padding(4)
-            .style(c.button_kind(if timed {
-                ButtonKind::DangerOutline
-            } else {
-                ButtonKind::Ghost
-            }))
-            .on_press(Msg::Timed),
+                },
+                c.button_kind(if timed {
+                    ButtonKind::DangerOutline
+                } else {
+                    ButtonKind::Ghost
+                }),
+                Some(Msg::Timed),
+            ),
             Space::new().width(Length::Fill),
             // The shortcut hint sits beside Publish instead of on its own
             // row, leaving the log area that much taller.
             self.hint(c, t("Ctrl+Enter 发布", "Ctrl+Enter publishes").to_string(),),
-            button(text(t("发布", "Publish")).size(fs(14.0)))
-                .padding(4)
-                .style(c.primary_button())
-                .on_press(Msg::Publish),
+            compact_button(t("发布", "Publish"), c.primary_button(), Some(Msg::Publish)),
         ]
         .spacing(4)
         .align_y(Alignment::Center)
