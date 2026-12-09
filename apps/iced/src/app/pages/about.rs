@@ -3,6 +3,7 @@
 use iced::widget::text::Wrapping;
 use iced::widget::{button, column, container, row, text, Space};
 use iced::{Alignment, Length};
+use iced_widget::image::Image;
 
 use mqttc_core::i18n::t;
 
@@ -16,12 +17,25 @@ impl App {
             .style(c.link_button())
             .on_press(Msg::OpenRepo);
 
+        let mark: El<'_> = match &self.icon {
+            Some(handle) => Image::new(handle.clone())
+                .width(Length::Fixed(fs(36.0)))
+                .height(Length::Fixed(fs(36.0)))
+                .content_fit(iced::ContentFit::Contain)
+                .into(),
+            None => Space::new().width(0).into(),
+        };
+        let title = column![
+            text("MQTT Debug Client").size(fs(18.0)).color(c.text_primary),
+            text(format!("v{}", env!("CARGO_PKG_VERSION")))
+                .size(fs(12.0))
+                .color(c.text_faint),
+        ]
+        .spacing(4);
+
         container(
             column![
-                text("MQTT Debug Client").size(fs(18.0)).color(c.text_primary),
-                text(format!("v{}", env!("CARGO_PKG_VERSION")))
-                    .size(fs(12.0))
-                    .color(c.text_faint),
+                row![mark, title].spacing(8).align_y(Alignment::Center),
                 Space::new().height(8),
                 text(t(
                     "轻量级跨平台 MQTT 调试客户端，支持 Windows、Linux 和 macOS。",

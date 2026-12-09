@@ -12,6 +12,7 @@ use std::time::{Duration, Instant};
 
 use iced::widget::{pick_list, text, text_editor};
 use iced::Task;
+use iced_widget::image::Handle;
 use mqttc_core::cli::BenchOptions;
 use mqttc_core::config::{FONT_SCALE_MAX, FONT_SCALE_MIN};
 use mqttc_core::form::{FormState, PresetRow};
@@ -649,6 +650,9 @@ pub struct App {
     swatch_field: Option<PaletteField>,
     /// “More presets” folded open below the publish form.
     presets_open: bool,
+    /// App mark shown beside the About title; built once so the renderer can
+    /// cache the decode.
+    icon: Option<Handle>,
     /// Connection list / page links column in the content panel.
     sidebar_visible: bool,
     /// Custom maximize state (Windows only); native toggle_maximize overshoots
@@ -743,6 +747,8 @@ impl App {
             more_colors: false,
             swatch_field: None,
             presets_open: false,
+            icon: crate::icon_rgba()
+                .map(|(width, height, pixels)| Handle::from_rgba(width, height, pixels)),
             sidebar_visible: true,
             maximized: false,
             restore_rect: None,
