@@ -30,7 +30,9 @@ impl App {
         };
         let status = self.rt.status();
         let connected = status == ConnStatus::Connected;
-        let connecting = status == ConnStatus::Connecting;
+        // A queued retry is still part of the connection attempt, so the header
+        // button must not flip back to "Connect" between backoff attempts.
+        let connecting = status == ConnStatus::Connecting || self.rt.reconnect_pending();
         let retry_note: El<'_> = match self.rt.reconnect_state() {
             Some((attempt, left)) => text(t(
                 &format!("重连 {attempt}/8 · {}s 后", left.as_secs().max(1)),
