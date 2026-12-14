@@ -59,7 +59,9 @@ fn load_icon() -> Option<window::Icon> {
 
 fn main() -> iced::Result {
     let mut settings = window::Settings {
-        size: Size::new(1360.0, 860.0),
+        // Half of a 1920×1080 screen on each axis, i.e. a quarter of its area,
+        // so the tool launches as a small aid rather than a full workspace.
+        size: Size::new(960.0, 540.0),
         min_size: Some(Size::new(app::MIN_WINDOW_WIDTH, app::MIN_WINDOW_HEIGHT)),
         // The shell draws its own title strip (brand + window buttons) and
         // resize grips, so the OS caption bar is disabled on every platform.

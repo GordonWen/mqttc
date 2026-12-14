@@ -38,8 +38,8 @@ const SIDEBAR_WIDTH: f32 = 180.0;
 /// Window minimum, shared with `main.rs` where the window is first created; the
 /// hidden-sidebar minimum drops by the sidebar width so the window really can
 /// get narrower.
-pub(crate) const MIN_WINDOW_WIDTH: f32 = 980.0;
-pub(crate) const MIN_WINDOW_HEIGHT: f32 = 640.0;
+pub(crate) const MIN_WINDOW_WIDTH: f32 = 760.0;
+pub(crate) const MIN_WINDOW_HEIGHT: f32 = 480.0;
 
 /// How many of the newest log rows are put into the widget tree. The store
 /// still keeps everything (export, filter and search see all rows); building
