@@ -655,9 +655,9 @@ pub struct App {
     icon: Option<Handle>,
     /// Connection list / page links column in the content panel.
     sidebar_visible: bool,
-    /// Custom maximize state (Windows only); native toggle_maximize overshoots
-    /// the monitor by the DPI factor on frameless windows.
-    #[cfg_attr(not(windows), allow(dead_code))]
+    /// Whether the window is maximized; the title strip swaps square/restore
+    /// from it. Windows maximizes through `win32` because native toggle
+    /// overshoots a frameless window by the DPI factor.
     maximized: bool,
     /// Outer window rect in physical pixels captured before maximizing.
     #[cfg_attr(not(windows), allow(dead_code))]

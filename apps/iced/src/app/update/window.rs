@@ -47,7 +47,10 @@ impl App {
                     });
                 }
                 #[cfg(not(windows))]
-                return window_task(iced::window::toggle_maximize);
+                {
+                    self.maximized = !self.maximized;
+                    return window_task(iced::window::toggle_maximize);
+                }
             }
             Msg::Maximized(rect) => self.restore_rect = rect,
             Msg::CloseWindow => return window_task(iced::window::close),

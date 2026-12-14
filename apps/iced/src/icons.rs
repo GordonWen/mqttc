@@ -15,6 +15,8 @@ pub(crate) enum Icon {
     /// Caption controls.
     Minus,
     Square,
+    /// Two offset squares, shown while the window is maximized.
+    Restore,
     Close,
     /// Sidebar navigation.
     Gear,
@@ -44,7 +46,7 @@ pub(crate) struct IconCanvas {
 impl IconCanvas {
     pub(crate) fn new(icon: Icon, color: iced::Color) -> Self {
         let (stroke, radius) = match icon {
-            Icon::Minus | Icon::Square | Icon::Close => (1.0, 5.4),
+            Icon::Minus | Icon::Square | Icon::Restore | Icon::Close => (1.0, 5.4),
             Icon::Gear | Icon::Info => (1.35, 6.0),
             Icon::Plus => (1.25, 6.0),
             Icon::Panel => (1.0, 6.2),
@@ -108,6 +110,26 @@ impl canvas::Program<Msg> for IconCanvas {
                         Point::new(cx - side / 2.0, cy - side / 2.0),
                         Size::new(side, side),
                     ),
+                    stroke,
+                );
+            }
+            Icon::Restore => {
+                // Front square offset down-left, its twin up-right. The back
+                // square is stroked as one open path (left stub, top, right,
+                // bottom stub) so its hidden edges never cross the front box.
+                let side = r * 1.3;
+                let off = r * 0.4;
+                let front = Point::new(cx - side / 2.0 - off, cy - side / 2.0 + off);
+                frame.stroke(&Path::rectangle(front, Size::new(side, side)), stroke);
+                let back = Point::new(cx - side / 2.0 + off, cy - side / 2.0 - off);
+                frame.stroke(
+                    &Path::new(|b| {
+                        b.move_to(Point::new(back.x, front.y));
+                        b.line_to(back);
+                        b.line_to(Point::new(back.x + side, back.y));
+                        b.line_to(Point::new(back.x + side, back.y + side));
+                        b.line_to(Point::new(front.x + side, back.y + side));
+                    }),
                     stroke,
                 );
             }

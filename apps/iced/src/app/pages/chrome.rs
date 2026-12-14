@@ -208,7 +208,16 @@ impl App {
         let controls = row![
             pin,
             control(c, Icon::Minus, c.text_muted, Msg::MinimizeWindow),
-            control(c, Icon::Square, c.text_muted, Msg::ToggleMaximize),
+            control(
+                c,
+                if self.maximized {
+                    Icon::Restore
+                } else {
+                    Icon::Square
+                },
+                c.text_muted,
+                Msg::ToggleMaximize,
+            ),
             control(c, Icon::Close, c.text_muted, Msg::CloseWindow),
         ];
         container(
