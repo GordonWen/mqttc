@@ -134,7 +134,7 @@ impl App {
                 )
                 .to_string(),
             ),
-            container(scrollable(grid).height(Length::Fixed(168.0)))
+            container(scrollable(grid).spacing(4).height(Length::Fixed(168.0)))
                 .padding(4)
                 .style(c.inset()),
         ]
@@ -261,6 +261,7 @@ impl App {
                         .on_action(Msg::PubEdit),
                 )
                 .id(iced::widget::Id::new(PUB_SCROLL_ID))
+                .spacing(4)
                 .height(Length::Shrink)
                 .into(),
             ]);

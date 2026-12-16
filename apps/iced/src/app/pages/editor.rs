@@ -418,7 +418,11 @@ impl App {
         container(
             column![
                 header,
-                scrollable(column![general, advanced, ssl, will].spacing(4)).height(Length::Fill),
+                // Reserve the scrollbar lane when it appears so the bar never
+                // covers the right edge of inputs, checkboxes and hints.
+                scrollable(column![general, advanced, ssl, will].spacing(4))
+                    .spacing(4)
+                    .height(Length::Fill),
             ]
             .spacing(4),
         )

@@ -263,7 +263,7 @@ impl App {
                 ),
             ));
 
-        container(column![header, scrollable(body).height(Length::Fill),].spacing(4))
+        container(column![header, scrollable(body).spacing(4).height(Length::Fill),].spacing(4))
             .padding(4)
             .width(Length::Fill)
             .height(Length::Fill)

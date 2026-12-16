@@ -383,7 +383,7 @@ impl App {
 
         container(
             column![
-                scrollable(list).height(Length::Fill),
+                scrollable(list).spacing(4).height(Length::Fill),
                 Space::new().height(6),
                 links,
             ]

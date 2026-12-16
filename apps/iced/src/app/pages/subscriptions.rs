@@ -132,7 +132,7 @@ impl App {
                 ]
                 .spacing(4)
                 .align_y(Alignment::Center),
-                scrollable(list).height(Length::Fill),
+                scrollable(list).spacing(4).height(Length::Fill),
                 self.hint(
                     c,
                     t(

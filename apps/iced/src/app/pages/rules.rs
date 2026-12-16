@@ -204,6 +204,7 @@ impl App {
             .spacing(4)
             .padding(4),
         )
+        .spacing(4)
         .height(Length::Fill)
         .into()
     }

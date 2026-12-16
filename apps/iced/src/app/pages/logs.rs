@@ -199,10 +199,9 @@ impl App {
             }
         }
 
-        // The scrollbar lane hugs the card border (2 px). The toolbar and the
-        // list are inset instead, so the bar keeps clear of SEND bubbles,
-        // which sit on their row's right edge. The list needs a little more
-        // than the bar is wide (10 px) so there is a visible gap.
+        // The scrollable reserves its scrollbar lane once the bar is visible,
+        // so the bar never covers SEND bubbles sitting on their row's right
+        // edge; the toolbar and list keep their 4 px inset from the card.
         let toolbar = container(toolbar).width(Length::Fill).padding(4);
         let list = container(list).width(Length::Fill).padding(4);
         container(
@@ -210,6 +209,7 @@ impl App {
                 toolbar,
                 scrollable(list)
                     .id(iced::widget::Id::new(LOG_SCROLL_ID))
+                    .spacing(4)
                     .height(Length::Fill)
                     .anchor_bottom()
                     .auto_scroll(prefs.auto_scroll && !paused)
@@ -503,6 +503,7 @@ impl App {
                 )
                 .padding(4)
             )
+            .spacing(4)
             .width(Length::Fill)
             .height(Length::Fill),
         ]
