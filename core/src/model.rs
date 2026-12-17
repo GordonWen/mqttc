@@ -318,6 +318,30 @@ pub struct LogRecord {
 }
 
 impl LogRecord {
+    /// Build a record stamped with the current local time; the store assigns
+    /// `seq` when the row is pushed.
+    pub fn new(
+        kind: impl Into<String>,
+        topic: impl Into<String>,
+        payload: Arc<[u8]>,
+        meta: LogMeta,
+    ) -> Self {
+        Self {
+            seq: 0,
+            time: now_hms(),
+            timestamp: now_timestamp(),
+            kind: kind.into(),
+            topic: topic.into(),
+            payload,
+            qos: meta.qos,
+            retain: meta.retain,
+            dup: meta.dup,
+            props: meta.props,
+            expiry: meta.expiry,
+            ack: None,
+        }
+    }
+
     pub fn is_payload_kind(&self) -> bool {
         self.kind == "RECV" || self.kind == "SEND"
     }

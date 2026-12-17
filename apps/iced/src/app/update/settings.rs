@@ -45,6 +45,7 @@ impl App {
             }
             Msg::Language(index) => self.rt.set_language(index),
             Msg::FontScale(scale) => self.rt.set_font_scale(scale),
+            Msg::LogToFile(on) => self.rt.set_log_to_file(on),
             _ => {}
         }
         Task::none()

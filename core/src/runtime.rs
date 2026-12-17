@@ -22,6 +22,7 @@ use crate::filter::log_matches;
 use crate::form::FormState;
 use crate::i18n::{self, Lang};
 use crate::logs::LogStore;
+use crate::log_file::LogFileSink;
 use crate::model::{
     clamp_log_limit, default_client_id, parse_timed_interval, AckInfo, AckState, ConnStatus,
     LogMeta, LogRecord, PayloadFormat, Skin,
@@ -401,6 +402,9 @@ pub struct AppRuntime {
     runtimes: HashMap<String, ConnRuntime>,
     sink: Arc<EventSink>,
     dirty_at: Option<Instant>,
+    /// Background writer appending every captured row to daily files; `None`
+    /// while the auto-save preference is off.
+    log_file: Option<LogFileSink>,
     /// Last palette chosen while `Skin::System` was active.
     last_resolved_skin: Skin,
 }
@@ -456,6 +460,9 @@ impl AppRuntime {
         let last_resolved_skin = Skin::from_index(prefs.skin_choice).resolve();
         let sink = Arc::new(EventSink::new());
         sink.set_wake(wake);
+        let log_file = config
+            .log_to_file
+            .then(|| LogFileSink::spawn(config::log_dir()));
 
         let mut runtime = Self {
             config,
@@ -464,6 +471,7 @@ impl AppRuntime {
             runtimes: HashMap::new(),
             sink,
             dirty_at: None,
+            log_file,
             last_resolved_skin,
         };
 
@@ -2218,17 +2226,35 @@ impl AppRuntime {
         payload: Vec<u8>,
         meta: LogMeta,
     ) -> Option<u64> {
-        let runtime = self.runtime_mut(conn_id);
-        match kind {
-            "RECV" => runtime.recv_count = runtime.recv_count.saturating_add(1),
-            "SEND" => runtime.send_count = runtime.send_count.saturating_add(1),
-            _ => {}
+        let record = LogRecord::new(kind, topic, Arc::from(payload), meta);
+        let label = self
+            .config
+            .connections
+            .iter()
+            .find(|conn| conn.id == conn_id)
+            .map(|conn| conn.name.clone())
+            .unwrap_or_default();
+        let format = self.prefs.log_format;
+        let seq = {
+            let runtime = self.runtime_mut(conn_id);
+            match kind {
+                "RECV" => runtime.recv_count = runtime.recv_count.saturating_add(1),
+                "SEND" => runtime.send_count = runtime.send_count.saturating_add(1),
+                _ => {}
+            }
+            if runtime.logs_paused && (kind == "RECV" || kind == "SEND") {
+                runtime.paused_dropped = runtime.paused_dropped.saturating_add(1);
+                None
+            } else {
+                Some(runtime.logs.push_record(record.clone()))
+            }
+        };
+        // Auto-save mirrors every captured row, including data rows the paused
+        // on-screen list dropped.
+        if let Some(sink) = &self.log_file {
+            sink.record(&label, record, format);
         }
-        if runtime.logs_paused && (kind == "RECV" || kind == "SEND") {
-            runtime.paused_dropped = runtime.paused_dropped.saturating_add(1);
-            return None;
-        }
-        Some(runtime.logs.push_meta(kind, topic, payload, meta))
+        seq
     }
 
     /// Log one outgoing publish and start tracking its delivery stage. QoS 0
@@ -2453,6 +2479,42 @@ impl AppRuntime {
         };
         self.push_log(&id, "SYS", "", message.into_bytes());
         paused
+    }
+
+    /// Turn continuous file saving on/off and persist the choice. Enabling
+    /// starts the background writer immediately; disabling closes it after
+    /// queued rows are flushed.
+    pub fn set_log_to_file(&mut self, on: bool) {
+        if self.config.log_to_file == on {
+            return;
+        }
+        self.config.log_to_file = on;
+        if on {
+            if self.log_file.is_none() {
+                self.log_file = Some(LogFileSink::spawn(config::log_dir()));
+            }
+            let dir = config::log_dir();
+            let message = i18n::t(
+                &format!("日志自动保存已开启：{}", dir.display()),
+                &format!("Log auto-save enabled: {}", dir.display()),
+            );
+            self.push_log_active("SYS", "", message.into_bytes());
+        } else {
+            let message = i18n::t("日志自动保存已关闭", "Log auto-save disabled");
+            self.push_log_active("SYS", "", message.into_bytes());
+            self.log_file = None;
+        }
+        self.persist();
+    }
+
+    /// Last continuous-save write failure, for the settings page hint.
+    pub fn log_file_error(&self) -> Option<String> {
+        self.log_file.as_ref().and_then(LogFileSink::error)
+    }
+
+    /// Rows dropped because the writer queue was full (disk stalled).
+    pub fn log_file_dropped(&self) -> u64 {
+        self.log_file.as_ref().map_or(0, LogFileSink::dropped)
     }
 
     /// Apply a new row cap to every live connection and persist the choice.
@@ -3626,5 +3688,31 @@ mod tests {
         assert_eq!(sink.drain().len(), EVENT_QUEUE_CAP);
         assert_eq!(sink.take_dropped(), 3);
         assert_eq!(sink.take_dropped(), 0);
+    }
+
+    #[test]
+    fn log_file_sink_mirrors_rows_including_paused_ones() {
+        let dir = std::env::temp_dir().join(format!("mqttc-rt-logfile-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let mut rt = runtime_with_conn();
+        rt.log_file = Some(LogFileSink::spawn_with_limit(
+            dir.clone(),
+            crate::log_file::LOG_FILE_SIZE_LIMIT,
+        ));
+        let id = rt.active_id().unwrap();
+        rt.push_log(&id, "RECV", "demo/in", b"first row".to_vec());
+        assert!(rt.toggle_logs_pause());
+        rt.push_log(&id, "RECV", "demo/in", b"paused row".to_vec());
+        // Dropping the sink closes the queue and joins the writer, draining it.
+        rt.log_file = None;
+
+        let text: String = std::fs::read_dir(&dir)
+            .unwrap()
+            .filter_map(|entry| entry.ok())
+            .map(|entry| std::fs::read_to_string(entry.path()).unwrap())
+            .collect();
+        assert!(text.contains("[RECV] demo/in first row"), "{text}");
+        assert!(text.contains("[RECV] demo/in paused row"), "{text}");
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }

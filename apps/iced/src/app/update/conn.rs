@@ -15,7 +15,7 @@ impl App {
                     self.page = 1;
                     self.session_tab = SessionTab::Logs;
                     self.detail_seq = None;
-                    self.reset_log_window();
+                    self.reset_log_view();
                     self.presets_open = false;
                     self.preview_cache.borrow_mut().clear();
                     if changed {

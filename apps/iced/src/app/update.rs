@@ -15,7 +15,7 @@ use std::time::Instant;
 
 use iced::Task;
 
-use crate::app::{App, Msg, LOG_RENDER_ROWS};
+use crate::app::{App, Msg, LOG_FREEZE_ROWS};
 
 impl App {
     pub fn update(&mut self, msg: Msg) -> Task<Msg> {
@@ -66,7 +66,6 @@ impl App {
             | Msg::OpenLog(_)
             | Msg::CloseLog
             | Msg::DetailFormat(_)
-            | Msg::ShowOlderLogs
             | Msg::ClearLogs
             | Msg::CopyLog(..)
             | Msg::CopyTopic(_)
@@ -89,7 +88,8 @@ impl App {
             | Msg::SwatchPanel(_)
             | Msg::PickSwatch(_)
             | Msg::Language(_)
-            | Msg::FontScale(_)) => self.settings_msg(msg),
+            | Msg::FontScale(_)
+            | Msg::LogToFile(_)) => self.settings_msg(msg),
             msg @ (Msg::AddRule
             | Msg::DelRule(_)
             | Msg::MoveRule(..)
@@ -148,9 +148,9 @@ impl App {
         // a copy as soon as the page is full so eviction cannot slide it.
         if !self.rt.prefs.auto_scroll
             && self.log_freeze.is_none()
-            && self.rt.visible_logs().len() >= LOG_RENDER_ROWS
+            && self.rt.visible_logs().len() >= LOG_FREEZE_ROWS
         {
-            self.freeze_logs(false);
+            self.freeze_logs();
         }
 
         let Some(bench) = self.bench.as_mut() else {

@@ -1,7 +1,7 @@
 //! Settings page: skin and palette editing, language and font scale.
 
 use iced::widget::text::Wrapping;
-use iced::widget::{button, column, container, row, scrollable, text, text_input, Space};
+use iced::widget::{button, checkbox, column, container, row, scrollable, text, text_input, Space};
 use iced::{Alignment, Length};
 
 use mqttc_core::i18n::t;
@@ -253,6 +253,49 @@ impl App {
                     "Large payloads are truncated inline — use Open to expand; raw data is capped at 16 MB per connection"
                 ),
             ))
+            .push(
+                checkbox(self.rt.config.log_to_file)
+                    .label(t("自动保存日志到文件", "Auto-save logs to files"))
+                    .size(fs(15.0))
+                    .text_size(fs(14.0))
+                    .style(c.checkbox_style())
+                    .on_toggle(Msg::LogToFile),
+            )
+            .push(self.hint(
+                c,
+                if self.rt.config.log_to_file {
+                    t(
+                        &format!(
+                            "日志实时写入 {}，每条连接按天一个文件，单文件 64 MB 自动分卷；不受历史上限和暂停影响，适合 7×24 长时间运行",
+                            mqttc_core::config::log_dir().display()
+                        ),
+                        &format!(
+                            "Rows are appended in real time to {} — one file per connection per day, rolling over at 64 MB each; unaffected by the history limit or Pause, built for 7×24 runs",
+                            mqttc_core::config::log_dir().display()
+                        ),
+                    )
+                } else {
+                    t(
+                        "开启后所有收发与系统日志实时落盘，关闭程序或清空日志都不会丢失历史记录",
+                        "When on, every captured row is written to disk as it arrives, so closing the app or clearing the view never loses history"
+                    )
+                },
+            ));
+        if let Some(err) = self.rt.log_file_error() {
+            body = body.push(text(err).size(fs(12.0)).color(c.danger));
+        }
+        let dropped = self.rt.log_file_dropped();
+        if dropped > 0 {
+            body = body.push(
+                text(t(
+                    &format!("写入积压，已丢弃 {dropped} 条日志"),
+                    &format!("Write backlog: {dropped} rows were dropped"),
+                ))
+                .size(fs(12.0))
+                .color(c.danger),
+            );
+        }
+        body = body
             .push(Space::new().height(8))
             .push(self.section(c, &t("配置文件", "Configuration")))
             .push(self.hint(

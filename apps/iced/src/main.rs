@@ -9,6 +9,7 @@
 
 mod app;
 mod icons;
+mod log_list;
 mod max_width;
 mod metrics;
 mod style;

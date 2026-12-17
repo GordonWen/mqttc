@@ -8,6 +8,7 @@ use std::cell::{Cell, RefCell};
 use std::collections::HashMap;
 use std::fmt;
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::time::{Duration, Instant};
 
 use iced::widget::{pick_list, text, text_editor};
@@ -22,6 +23,7 @@ use mqttc_core::payload;
 use mqttc_core::runtime::AppRuntime;
 use mqttc_core::theme::{PaletteField, Rgb};
 
+use crate::log_list::LogHeights;
 use crate::metrics::ellipsize;
 use crate::style::Colors;
 #[cfg(windows)]
@@ -41,10 +43,26 @@ const SIDEBAR_WIDTH: f32 = 180.0;
 pub(crate) const MIN_WINDOW_WIDTH: f32 = 760.0;
 pub(crate) const MIN_WINDOW_HEIGHT: f32 = 480.0;
 
-/// How many of the newest log rows are put into the widget tree. The store
-/// still keeps everything (export, filter and search see all rows); building
-/// hundreds of bubbles on every 100 ms tick dominates CPU while streaming.
-const LOG_RENDER_ROWS: usize = 80;
+/// Rows needed in a session that starts with auto-scroll off before the first
+/// page is pinned as a snapshot. Once pinned, the snapshot is scrollable in
+/// full; only the rows in view are built into the widget tree (see
+/// [`crate::log_list`]).
+const LOG_FREEZE_ROWS: usize = 80;
+
+/// Placeholder log-list viewport used until the scrollable reports its real
+/// bounds on the first frame. Generous on purpose so the initial frame never
+/// renders fewer rows than the viewport can show.
+const LOG_VIEWPORT_FALLBACK_H: f32 = 720.0;
+const LOG_VIEWPORT_FALLBACK_W: f32 = 720.0;
+
+/// Geometry reported by the log list's scrollable; drives the virtual window.
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub(crate) struct LogViewport {
+    /// Anchor-bottom offset: 0 is the newest row, growing values scroll up.
+    pub(crate) offset_y: f32,
+    pub(crate) height: f32,
+    pub(crate) width: f32,
+}
 
 /// Widget id of the log list: scroll events identify a manual review, and
 /// "回到最新" snaps this list back to the end.
@@ -79,6 +97,11 @@ pub(crate) fn fs(size: f32) -> f32 {
 
 fn set_font_scale(scale: f32) {
     FONT_SCALE.with(|cell| cell.set(scale.clamp(FONT_SCALE_MIN, FONT_SCALE_MAX)));
+}
+
+/// Current text-size multiplier, for caches keyed by rendered dimensions.
+pub(crate) fn font_scale() -> f32 {
+    FONT_SCALE.with(|cell| cell.get())
 }
 
 /// Runs a window action against the latest window (the shell only opens one).
@@ -275,8 +298,6 @@ pub enum Msg {
     CloseLog,
     /// Detail-page format picker (local to the open row, not persisted).
     DetailFormat(i32),
-    /// Widen the rendered tail window by one page (older rows stay in the store).
-    ShowOlderLogs,
     ClearLogs,
     /// Render the full payload only when the user actually copies it.
     CopyLog(u64, i32),
@@ -302,6 +323,8 @@ pub enum Msg {
     Language(i32),
     /// Global text-size multiplier chosen in Settings → Appearance.
     FontScale(f32),
+    /// Continuously append captured logs to daily files under `logs/`.
+    LogToFile(bool),
     /// Start moving the undecorated window from the title strip.
     DragWindow,
     /// Pin / unpin the window above other applications.
@@ -344,9 +367,9 @@ pub enum Msg {
     LogKind(i32),
     LogFormat(i32),
     AutoScroll(bool),
-    /// Vertical offset reported by the log list. Scrolling away from the end
+    /// Viewport geometry reported by the log list. Scrolling away from the end
     /// switches auto-scroll off so the stream stops moving the view.
-    LogScrolled(f32),
+    LogScrolled(LogViewport),
     ResetCounts,
     Field(Field, String),
     Num(Num, i32),
@@ -628,18 +651,20 @@ pub struct App {
     /// Format index for the open detail page; reseeded from the global log
     /// format each time a row is opened.
     detail_format: i32,
-    /// Number of newest visible rows currently rendered (see [`LOG_RENDER_ROWS`]).
-    log_window: usize,
-    /// Rows pinned on screen while auto-scroll is off. Copied out of the store
-    /// (payloads are shared `Arc`s, so only the small row structs are cloned)
-    /// because the ring buffer drops old rows while the stream keeps running;
-    /// anchoring by seq alone made the view snap back to the newest row once
-    /// the anchor had been evicted. New rows wait below until "回到最新".
+    /// Rows pinned on screen while auto-scroll is off: a full snapshot of the
+    /// rows visible at that moment. Payloads are shared `Arc`s, so cloning the
+    /// rows is cheap while the ring buffer may evict them and the stream keeps
+    /// running; new rows wait below until "回到最新".
     log_freeze: Option<Vec<LogRecord>>,
-    /// Last vertical offset of the log list. With `anchor_bottom()` the view
-    /// sits at 0 when it follows the stream, so a growing offset means the
-    /// user scrolled up (wheel or scrollbar) and auto-scroll must stop.
+    /// Last anchor-bottom offset of the log list. Offset 0 follows the stream;
+    /// a growing offset means the user scrolled up (wheel or scrollbar) and
+    /// auto-scroll must stop.
     log_scroll_y: Option<f32>,
+    /// Viewport bounds reported by the log list scrollable.
+    log_viewport_h: f32,
+    log_viewport_w: f32,
+    /// Measured row heights shared with the per-row measuring wrapper.
+    log_heights: Rc<RefCell<LogHeights>>,
     /// Transient toolbar confirmation for a right-click copy, with its expiry.
     copy_flash: Option<(CopyFlash, Instant)>,
     /// Connection id waiting for a delete confirmation.
@@ -739,9 +764,11 @@ impl App {
             editor_enter: None,
             detail_seq: None,
             detail_format: 0,
-            log_window: LOG_RENDER_ROWS,
             log_freeze: None,
             log_scroll_y: None,
+            log_viewport_h: LOG_VIEWPORT_FALLBACK_H,
+            log_viewport_w: LOG_VIEWPORT_FALLBACK_W,
+            log_heights: Rc::new(RefCell::new(LogHeights::new())),
             copy_flash: None,
             pending_delete: None,
             more_colors: false,
@@ -795,32 +822,29 @@ impl App {
         self.editor = text_editor::Content::with_text(&self.rt.form.pub_payload);
     }
 
-    /// Back to one page of rows. With auto-scroll off, pin the newest page so
-    /// a filter or session switch does not slide with the incoming stream.
-    fn reset_log_window(&mut self) {
-        self.log_window = LOG_RENDER_ROWS;
+    /// Reset the log list to an unpinned first view. With auto-scroll off, pin
+    /// the rows visible now so a filter or session switch does not slide with
+    /// the incoming stream.
+    fn reset_log_view(&mut self) {
+        self.log_scroll_y = None;
+        self.log_heights.borrow_mut().clear();
         if self.rt.prefs.auto_scroll {
             self.log_freeze = None;
         } else {
-            self.freeze_logs(true);
+            self.freeze_logs();
         }
     }
 
-    /// Copy a page of rows out of the store so later ring-buffer eviction
-    /// cannot move or drop what the user is reading. `tail` picks the newest
-    /// rows (explicitly turning auto-scroll off) instead of the first page
-    /// (a session that starts with auto-scroll already off).
-    fn freeze_logs(&mut self, tail: bool) {
-        let logs = self.rt.visible_logs();
-        let rows: Vec<LogRecord> = if tail {
-            let skip = logs.len().saturating_sub(self.log_window);
-            logs[skip..].iter().map(|log| (*log).clone()).collect()
-        } else {
-            logs.iter()
-                .take(LOG_RENDER_ROWS)
-                .map(|log| (*log).clone())
-                .collect()
-        };
+    /// Snapshot every filter-visible row so later ring-buffer eviction cannot
+    /// move or drop what the user is reading. The snapshot stays fully
+    /// scrollable; the visible-window planner only builds rows near the view.
+    fn freeze_logs(&mut self) {
+        let rows: Vec<LogRecord> = self
+            .rt
+            .visible_logs()
+            .into_iter()
+            .cloned()
+            .collect();
         self.log_freeze = (!rows.is_empty()).then_some(rows);
     }
 
@@ -1386,11 +1410,11 @@ mod tests {
         let mut app = App::for_test();
         let id = app.rt.active_id().unwrap();
         app.rt.set_auto_scroll(false);
-        for n in 0..LOG_RENDER_ROWS {
+        for n in 0..LOG_FREEZE_ROWS {
             app.rt
                 .push_log(&id, "RECV", "demo", format!("row {n}").into_bytes());
         }
-        app.freeze_logs(true);
+        app.freeze_logs();
         let frozen: Vec<u64> = app
             .log_freeze
             .as_ref()
@@ -1398,7 +1422,7 @@ mod tests {
             .iter()
             .map(|log| log.seq)
             .collect();
-        assert_eq!(frozen.len(), LOG_RENDER_ROWS);
+        assert_eq!(frozen.len(), LOG_FREEZE_ROWS);
 
         // Push past the ring-buffer limit so every pinned seq gets evicted.
         for n in 0..600 {
@@ -1435,12 +1459,17 @@ mod tests {
         }
         app.log_freeze = None;
 
+        let at = |y: f32| LogViewport {
+            offset_y: y,
+            height: 300.0,
+            width: 600.0,
+        };
         // Scrolling down to the end (offset 0 with anchor_bottom) keeps following.
-        let _ = app.update(Msg::LogScrolled(0.0));
+        let _ = app.update(Msg::LogScrolled(at(0.0)));
         assert!(app.rt.prefs.auto_scroll);
         assert!(app.log_freeze.is_none());
 
-        let _ = app.update(Msg::LogScrolled(40.0));
+        let _ = app.update(Msg::LogScrolled(at(40.0)));
         assert!(!app.rt.prefs.auto_scroll);
         assert_eq!(app.log_freeze.as_ref().map(Vec::len), Some(10));
         {

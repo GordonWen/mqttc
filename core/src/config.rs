@@ -233,6 +233,9 @@ pub struct AppConfig {
     /// Rows kept per connection. Clamped to `[LOG_LIMIT_MIN, LOG_LIMIT_MAX]`.
     #[serde(default = "default_log_limit")]
     pub log_limit: usize,
+    /// Continuously append every captured row to daily files under `logs/`.
+    #[serde(default)]
+    pub log_to_file: bool,
     #[serde(default = "default_skin")]
     pub skin: String,
     /// Colors used when `skin` is `"custom"`; empty entries follow `base`.
@@ -377,6 +380,7 @@ impl Default for AppConfig {
             log_filter: String::new(),
             log_kind_filter: 0,
             log_limit: default_log_limit(),
+            log_to_file: false,
             skin: default_skin(),
             custom_palette: crate::theme::CustomPalette::default(),
             language: default_language(),
@@ -610,8 +614,10 @@ mod tests {
     #[test]
     fn font_scale_defaults_and_clamps() {
         assert_eq!(AppConfig::default().font_scale, 1.0);
+        assert!(!AppConfig::default().log_to_file);
         let parsed: AppConfig = serde_json::from_str("{}").expect("defaults");
         assert_eq!(parsed.font_scale, 1.0);
+        assert!(!parsed.log_to_file);
         assert_eq!(clamp_font_scale(0.1), FONT_SCALE_MIN);
         assert_eq!(clamp_font_scale(9.0), FONT_SCALE_MAX);
         assert_eq!(clamp_font_scale(f32::NAN), 1.0);
@@ -697,6 +703,7 @@ mod tests {
         config.skin = "white".to_string();
         config.language = "en".to_string();
         config.always_on_top = true;
+        config.log_to_file = true;
 
         let text = serde_json::to_string(&config).expect("serialize");
         let back: AppConfig = serde_json::from_str(&text).expect("deserialize");
@@ -757,6 +764,7 @@ mod tests {
         assert_eq!(back.skin, "white");
         assert_eq!(back.language, "en");
         assert!(back.always_on_top);
+        assert!(back.log_to_file);
     }
 
     #[test]

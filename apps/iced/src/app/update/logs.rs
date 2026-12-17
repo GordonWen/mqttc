@@ -5,10 +5,10 @@ use std::time::Instant;
 use iced::Task;
 
 use mqttc_core::i18n::t;
-use mqttc_core::model::{LogRecord, PayloadFormat};
+use mqttc_core::model::PayloadFormat;
 use mqttc_core::runtime::LogExport;
 
-use crate::app::{App, CopyFlash, Msg, COPY_FLASH, LOG_RENDER_ROWS, LOG_SCROLL_ID};
+use crate::app::{App, CopyFlash, Msg, COPY_FLASH, LOG_SCROLL_ID};
 
 impl App {
     pub(super) fn logs_msg(&mut self, msg: Msg) -> Task<Msg> {
@@ -91,41 +91,28 @@ impl App {
             }
             Msg::CloseLog => self.detail_seq = None,
             Msg::DetailFormat(value) => self.detail_format = value,
-            Msg::ShowOlderLogs => {
-                if let Some(rows) = self.log_freeze.as_mut() {
-                    if let Some(first) = rows.first().map(|log| log.seq) {
-                        let mut older: Vec<LogRecord> = self
-                            .rt
-                            .visible_logs()
-                            .iter()
-                            .filter(|log| log.seq < first)
-                            .map(|log| (*log).clone())
-                            .collect();
-                        let drop_count = older.len().saturating_sub(LOG_RENDER_ROWS);
-                        older.drain(..drop_count);
-                        if !older.is_empty() {
-                            older.append(rows);
-                            *rows = older;
-                        }
-                    }
-                } else {
-                    self.log_window = self.log_window.saturating_add(LOG_RENDER_ROWS);
-                }
-            }
             Msg::ClearLogs => {
                 self.detail_seq = None;
-                self.log_window = LOG_RENDER_ROWS;
                 self.log_freeze = None;
+                self.log_scroll_y = None;
+                self.log_heights.borrow_mut().clear();
                 self.preview_cache.borrow_mut().clear();
                 self.rt.clear_logs();
+                return iced::widget::operation::scroll_to(
+                    iced::widget::Id::new(LOG_SCROLL_ID),
+                    iced::widget::operation::AbsoluteOffset {
+                        x: None,
+                        y: Some(0.0),
+                    },
+                );
             }
             Msg::LogFilter(value) => {
                 self.rt.set_log_filter(value);
-                self.reset_log_window();
+                self.reset_log_view();
             }
             Msg::LogKind(value) => {
                 self.rt.set_log_kind_filter(value);
-                self.reset_log_window();
+                self.reset_log_view();
             }
             Msg::LogFormat(value) => {
                 self.rt.set_log_format(value);
@@ -146,19 +133,26 @@ impl App {
                     );
                 }
                 if self.log_freeze.is_none() {
-                    self.freeze_logs(true);
+                    self.freeze_logs();
                 }
                 self.rt.set_auto_scroll(false);
             }
-            Msg::LogScrolled(y) => {
+            Msg::LogScrolled(vp) => {
+                if vp.height > 0.0 {
+                    self.log_viewport_h = vp.height;
+                }
+                if vp.width > 0.0 {
+                    self.log_viewport_w = vp.width;
+                }
+                let y = vp.offset_y;
                 let previous = self.log_scroll_y.replace(y);
                 // The list is anchored to its end, so offset 0 is the newest
                 // row and a growing offset means the user moved up by wheel or
-                // scrollbar. Freeze the page they are reading and stop following.
+                // scrollbar. Freeze the rows they are reading and stop following.
                 if self.rt.prefs.auto_scroll && previous.is_some_and(|previous| y > previous + 4.0)
                 {
                     if self.log_freeze.is_none() {
-                        self.freeze_logs(true);
+                        self.freeze_logs();
                     }
                     self.rt.set_auto_scroll(false);
                 }

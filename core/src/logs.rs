@@ -8,7 +8,7 @@ use std::collections::VecDeque;
 use std::sync::Arc;
 
 use crate::model::{
-    clamp_log_limit, now_hms, now_timestamp, AckInfo, LogMeta, LogRecord, PayloadFormat, MAX_LOGS,
+    clamp_log_limit, AckInfo, LogMeta, LogRecord, PayloadFormat, MAX_LOGS,
 };
 use crate::payload;
 
@@ -49,23 +49,17 @@ impl LogStore {
     /// Push with MQTT metadata (QoS / retain / dup / MQTT 5 properties).
     /// Returns the new row's sequence so callers can update its ack state later.
     pub fn push_meta(&mut self, kind: &str, topic: &str, payload: Vec<u8>, meta: LogMeta) -> u64 {
+        self.push_record(LogRecord::new(kind, topic, Arc::from(payload), meta))
+    }
+
+    /// Push a pre-built record (shared with the file logger); assigns the next
+    /// sequence number in place.
+    pub fn push_record(&mut self, mut record: LogRecord) -> u64 {
         let seq = self.next_seq;
         self.next_seq += 1;
-        self.bytes += payload.len();
-        self.items.push_back(LogRecord {
-            seq,
-            time: now_hms(),
-            timestamp: now_timestamp(),
-            kind: kind.to_string(),
-            topic: topic.to_string(),
-            payload: Arc::from(payload),
-            qos: meta.qos,
-            retain: meta.retain,
-            dup: meta.dup,
-            props: meta.props,
-            expiry: meta.expiry,
-            ack: None,
-        });
+        record.seq = seq;
+        self.bytes += record.payload.len();
+        self.items.push_back(record);
         self.trim();
         seq
     }

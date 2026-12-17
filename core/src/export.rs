@@ -96,7 +96,7 @@ fn save_logs_to_dir_named(
 }
 
 /// Keep the label readable while removing characters Windows forbids in names.
-fn sanitize_label(label: &str) -> String {
+pub(crate) fn sanitize_label(label: &str) -> String {
     let mut out = String::new();
     // Cap the label at 40 chars; `enumerate` supplies the index the loop needs.
     for (count, ch) in label.chars().enumerate() {

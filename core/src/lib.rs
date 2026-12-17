@@ -16,6 +16,7 @@ pub mod export;
 pub mod filter;
 pub mod form;
 pub mod i18n;
+pub mod log_file;
 pub mod logs;
 pub mod model;
 pub mod mqtt;

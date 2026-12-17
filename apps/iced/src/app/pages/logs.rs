@@ -2,20 +2,22 @@
 
 use std::time::Instant;
 
+use iced::widget::keyed::Column as KeyedColumn;
 use iced::widget::text::Wrapping;
 use iced::widget::{
     button, checkbox, column, container, mouse_area, row, scrollable, text, text_input, Space,
 };
-use iced::{Alignment, Length};
+use iced::{Alignment, Length, Padding};
 
 use mqttc_core::i18n::t;
 use mqttc_core::model::{AckState, LogRecord, PayloadFormat};
 use mqttc_core::payload;
 
 use crate::app::{
-    format_opts, fs, kind_opts, l, mono_font, pick, App, CopyFlash, El, Msg, LOG_BUBBLE_MAX,
-    LOG_SCROLL_ID,
+    font_scale, format_opts, fs, kind_opts, l, mono_font, pick, App, CopyFlash, El, LogViewport,
+    Msg, LOG_BUBBLE_MAX, LOG_SCROLL_ID,
 };
+use crate::log_list;
 use crate::max_width;
 use crate::metrics::human_bytes;
 use crate::style::{ButtonKind, Colors};
@@ -119,60 +121,84 @@ impl App {
         .spacing(4);
 
         let logs = self.rt.visible_logs();
-        let total = logs.len();
-        // Frozen: render the copy taken when auto-scroll went off, so the ring
-        // buffer filling up cannot drag the view along. Following: the newest
-        // `log_window` rows straight from the store.
+        // Frozen: render the snapshot taken when auto-scroll went off, so the
+        // ring buffer filling up cannot drag the view along. Every row of the
+        // snapshot stays scrollable; only the rows near the viewport are built.
+        let hidden_after = if let Some(frozen) = &self.log_freeze {
+            let last = frozen.last().map_or(0, |log| log.seq);
+            logs.iter().filter(|log| log.seq > last).count()
+        } else {
+            0
+        };
         let rows: Vec<&LogRecord> = if let Some(frozen) = &self.log_freeze {
             frozen.iter().collect()
         } else {
-            logs[total.saturating_sub(self.log_window)..].to_vec()
+            logs
         };
-        let shown = rows.len();
-        let (hidden_before, hidden_after) = if self.log_freeze.is_some() {
-            let first = rows.first().map_or(0, |log| log.seq);
-            let last = rows.last().map_or(0, |log| log.seq);
-            (
-                logs.iter().filter(|log| log.seq < first).count(),
-                logs.iter().filter(|log| log.seq > last).count(),
-            )
-        } else {
-            (total.saturating_sub(shown), 0)
+        let first_seq = rows.first().map(|log| log.seq);
+        let last_seq = rows.last().map(|log| log.seq);
+        let heights: Vec<f32> = {
+            let mut cache = self.log_heights.borrow_mut();
+            cache.prepare(
+                prefs.log_format,
+                font_scale(),
+                self.log_viewport_w,
+                first_seq,
+                last_seq,
+            );
+            rows.iter().map(|log| cache.height(log.seq)).collect()
         };
-        let range_total = hidden_before + shown + hidden_after;
-        let mut list = column![].spacing(4);
+        let plan = log_list::plan_window(
+            &heights,
+            self.log_scroll_y.unwrap_or(0.0),
+            self.log_viewport_h,
+            log_list::LOG_OVERSCAN,
+            4.0,
+        );
+
+        let mut list = KeyedColumn::<u64, Msg>::new().width(Length::Fill);
         if rows.is_empty() {
             list = list.push(
+                u64::MAX,
                 container(self.hint(c, t("还没有日志", "No logs yet")))
                     .padding(4)
                     .center_x(Length::Fill),
             );
         } else {
-            if hidden_before > 0 {
+            if plan.top_space > 0.0 {
+                list = list.push(u64::MAX, Space::new().height(plan.top_space));
+            }
+            for log in rows
+                .iter()
+                .copied()
+                .skip(plan.start)
+                .take(plan.end.saturating_sub(plan.start))
+            {
+                let cell = container(self.log_bubble(c, log))
+                    .width(Length::Fill)
+                    .padding(Padding {
+                        bottom: log_list::LOG_ROW_GAP,
+                        ..Padding::ZERO
+                    });
                 list = list.push(
-                    row![
-                        self.hint(
-                            c,
-                            t(
-                                &format!("仅显示 {shown} 条，共 {range_total} 条"),
-                                &format!("Showing {shown} of {range_total}"),
-                            ),
-                        ),
-                        compact_button(
-                            t("显示更早", "Show older"),
-                            c.ghost_button(),
-                            Some(Msg::ShowOlderLogs),
-                        ),
-                    ]
-                    .spacing(4)
-                    .align_y(Alignment::Center),
+                    log.seq,
+                    log_list::measured(cell, self.log_heights.clone(), log.seq),
                 );
             }
-            for log in rows.iter().copied() {
-                list = list.push(self.log_bubble(c, log));
+            if plan.bottom_space > 0.0 {
+                list = list.push(u64::MAX - 1, Space::new().height(plan.bottom_space));
             }
-            if hidden_after > 0 {
-                list = list.push(
+        }
+
+        // The scrollable reserves its scrollbar lane once the bar is visible,
+        // so the bar never covers SEND bubbles sitting on their row's right
+        // edge; the toolbar and list keep their 4 px inset from the card.
+        let toolbar = container(toolbar).width(Length::Fill).padding(4);
+        let list = container(list).width(Length::Fill).padding(4);
+        let mut card = column![toolbar].spacing(4).height(Length::Fill);
+        if hidden_after > 0 {
+            card = card.push(
+                container(
                     row![
                         self.hint(
                             c,
@@ -195,33 +221,36 @@ impl App {
                     ]
                     .spacing(4)
                     .align_y(Alignment::Center),
-                );
-            }
+                )
+                .width(Length::Fill)
+                .padding(Padding {
+                    left: 4.0,
+                    right: 4.0,
+                    ..Padding::ZERO
+                }),
+            );
         }
-
-        // The scrollable reserves its scrollbar lane once the bar is visible,
-        // so the bar never covers SEND bubbles sitting on their row's right
-        // edge; the toolbar and list keep their 4 px inset from the card.
-        let toolbar = container(toolbar).width(Length::Fill).padding(4);
-        let list = container(list).width(Length::Fill).padding(4);
-        container(
-            column![
-                toolbar,
-                scrollable(list)
-                    .id(iced::widget::Id::new(LOG_SCROLL_ID))
-                    .spacing(4)
-                    .height(Length::Fill)
-                    .anchor_bottom()
-                    .auto_scroll(prefs.auto_scroll && !paused)
-                    .on_scroll(|viewport| Msg::LogScrolled(viewport.absolute_offset().y)),
-            ]
-            .spacing(4)
-            .height(Length::Fill),
-        )
-        .padding(4)
-        .height(Length::FillPortion(3))
-        .style(c.inset())
-        .into()
+        card = card.push(
+            scrollable(list)
+                .id(iced::widget::Id::new(LOG_SCROLL_ID))
+                .spacing(4)
+                .height(Length::Fill)
+                .anchor_bottom()
+                .auto_scroll(prefs.auto_scroll && !paused)
+                .on_scroll(|viewport| {
+                    let bounds = viewport.bounds();
+                    Msg::LogScrolled(LogViewport {
+                        offset_y: viewport.absolute_offset().y,
+                        height: bounds.height,
+                        width: bounds.width,
+                    })
+                }),
+        );
+        container(card)
+            .padding(4)
+            .height(Length::FillPortion(3))
+            .style(c.inset())
+            .into()
     }
 
     /// Inline preview with a per-row cache; JSON parsing and hex encoding are
