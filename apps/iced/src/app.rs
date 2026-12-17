@@ -839,12 +839,7 @@ impl App {
     /// move or drop what the user is reading. The snapshot stays fully
     /// scrollable; the visible-window planner only builds rows near the view.
     fn freeze_logs(&mut self) {
-        let rows: Vec<LogRecord> = self
-            .rt
-            .visible_logs()
-            .into_iter()
-            .cloned()
-            .collect();
+        let rows: Vec<LogRecord> = self.rt.visible_logs().into_iter().cloned().collect();
         self.log_freeze = (!rows.is_empty()).then_some(rows);
     }
 

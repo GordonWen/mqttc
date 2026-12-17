@@ -12,9 +12,9 @@ Get the latest build from [Releases](https://github.com/GordonWen/mqttc/releases
 
 | Platform | File | Notes |
 |---|---|---|
-| Windows 10/11 x64 | `mqttc-v1.5.0-windows-x64.zip` | Unzip and run `mqttc.exe` |
-| Linux x64 | `mqttc-v1.5.0-linux-x64.tar.gz` | Run `mqttc` after extracting; optional `./install.sh` registers the desktop icon |
-| macOS 11+ | `mqttc-v1.5.0-macos-universal.zip` | Universal (Apple Silicon + Intel); unsigned |
+| Windows 10/11 x64 | `mqttc-v1.6.0-windows-x64.zip` | Unzip and run `mqttc.exe` |
+| Linux x64 | `mqttc-v1.6.0-linux-x64.tar.gz` | Run `mqttc` after extracting; optional `./install.sh` registers the desktop icon |
+| macOS 11+ | `mqttc-v1.6.0-macos-universal.zip` | Universal (Apple Silicon + Intel); unsigned |
 
 `mqttc.json` and exported `logs/` live next to the executable. Nothing is written to the
 registry or the user profile, so the whole folder can travel on a USB stick. Passwords are
@@ -53,8 +53,9 @@ extracted binary still runs, but the desktop shell has no icon or menu entry to 
 - Auto-reply: match by subscribed topic / keyword / payload content; the first matching
   rule in order replies
 - Chat-style logs: sent/received bubbles, system events, error hints; bubble width adapts to
-  content; only the newest 80 rows are laid out, with "Show older" and "Jump to latest";
-  search, type filters, display-format switch, auto-scroll, freeze while scrolled up,
+  content; the list is virtualized to the viewport so only nearby rows are laid out while the
+  full history stays reachable by scrolling; search, type filters, display-format switch,
+  auto-scroll, freeze while scrolled up (with a "Jump to latest" banner when new rows arrive),
   export, clear; right-click a bubble to copy its topic or payload, and the detail page
   switches format and copies topic, payload or the whole message; large payload previews
   are truncated and can be expanded up to 16 KB
@@ -62,6 +63,10 @@ extracted binary still runs, but the desktop shell has no icon or menu entry to 
   pause capture and adjust its history limit in settings; export the current filtered
   results or all records, with the connection name and a millisecond timestamp in the
   filename
+- Auto-save logs to files: when enabled, every sent, received and system row is appended to
+  `logs/` next to the executable — one file per connection per day
+  (`mqttc-<label>-YYYYMMDD.log`, system rows in `mqttc-YYYYMMDD.log`), rolling over to
+  `-1`, `-2`, … at 64 MB; independent of the history limit and Pause, built for 7×24 runs
 - Overlapping subscriptions log one row: a message matching several subscriptions is shown,
   counted and auto-replied once
 - Chinese and English UI; 4 skins: follow system / dark / light / custom

@@ -26,7 +26,9 @@ impl App {
             None => Space::new().width(0).into(),
         };
         let title = column![
-            text("MQTT Debug Client").size(fs(18.0)).color(c.text_primary),
+            text("MQTT Debug Client")
+                .size(fs(18.0))
+                .color(c.text_primary),
             text(format!("v{}", env!("CARGO_PKG_VERSION")))
                 .size(fs(12.0))
                 .color(c.text_faint),

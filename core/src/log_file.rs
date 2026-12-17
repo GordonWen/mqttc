@@ -112,10 +112,7 @@ impl LogFileSink {
 
     /// Last write failure reported by the writer thread, if any.
     pub fn error(&self) -> Option<String> {
-        self.error
-            .lock()
-            .ok()
-            .and_then(|slot| slot.clone())
+        self.error.lock().ok().and_then(|slot| slot.clone())
     }
 }
 
@@ -146,12 +143,7 @@ impl FileWriter {
         }
     }
 
-    fn write(
-        &mut self,
-        label: &str,
-        log: &LogRecord,
-        format: PayloadFormat,
-    ) -> Result<(), String> {
+    fn write(&mut self, label: &str, log: &LogRecord, format: PayloadFormat) -> Result<(), String> {
         let slug = export::sanitize_label(label);
         let day = day_from_timestamp(&log.timestamp);
         let base = if slug.is_empty() {
@@ -162,7 +154,7 @@ impl FileWriter {
         let needs_open = self
             .current
             .as_ref()
-            .map_or(true, |cur| cur.base != base || cur.size >= self.limit);
+            .is_none_or(|cur| cur.base != base || cur.size >= self.limit);
         if needs_open {
             self.open(&base)?;
         }
@@ -273,10 +265,18 @@ mod tests {
         let dir = temp_dir("day");
         let mut writer = FileWriter::new(dir.clone(), LOG_FILE_SIZE_LIMIT);
         writer
-            .write("Local demo", &sample("RECV", "a/b", "one"), PayloadFormat::Text)
+            .write(
+                "Local demo",
+                &sample("RECV", "a/b", "one"),
+                PayloadFormat::Text,
+            )
             .unwrap();
         writer
-            .write("Local demo", &sample("SEND", "c/d", "two"), PayloadFormat::Text)
+            .write(
+                "Local demo",
+                &sample("SEND", "c/d", "two"),
+                PayloadFormat::Text,
+            )
             .unwrap();
         writer.flush();
 

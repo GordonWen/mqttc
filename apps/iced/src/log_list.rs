@@ -617,7 +617,10 @@ mod tests {
         let expected_bottom: f32 = heights[plan.end..].iter().sum();
         assert_eq!(plan.top_space, expected_top);
         assert_eq!(plan.bottom_space, expected_bottom);
-        assert_eq!(plan.top_space + shown + plan.bottom_space, heights.iter().sum::<f32>());
+        assert_eq!(
+            plan.top_space + shown + plan.bottom_space,
+            heights.iter().sum::<f32>()
+        );
     }
 
     #[test]
@@ -629,7 +632,10 @@ mod tests {
         assert_eq!(plan.start, 0);
         assert!(plan.end < 200);
         assert_eq!(plan.top_space, 0.0);
-        assert_eq!(plan.top_space + heights[plan.start..plan.end].iter().sum::<f32>() + plan.bottom_space, total);
+        assert_eq!(
+            plan.top_space + heights[plan.start..plan.end].iter().sum::<f32>() + plan.bottom_space,
+            total
+        );
     }
 
     #[test]
@@ -641,7 +647,10 @@ mod tests {
         assert!(plan.start > 0 && plan.end < 200);
         let shown: f32 = heights[plan.start..plan.end].iter().sum();
         assert!(shown >= 300.0, "viewport is fully covered");
-        assert!(plan.end - plan.start < 20, "only a viewport-sized slice is rendered");
+        assert!(
+            plan.end - plan.start < 20,
+            "only a viewport-sized slice is rendered"
+        );
         assert_eq!(plan.top_space, heights[..plan.start].iter().sum::<f32>());
         assert_eq!(plan.bottom_space, heights[plan.end..].iter().sum::<f32>());
         assert_eq!(plan.top_space + shown + plan.bottom_space, total);

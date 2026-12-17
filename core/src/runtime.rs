@@ -21,8 +21,8 @@ use crate::config::{
 use crate::filter::log_matches;
 use crate::form::FormState;
 use crate::i18n::{self, Lang};
-use crate::logs::LogStore;
 use crate::log_file::LogFileSink;
+use crate::logs::LogStore;
 use crate::model::{
     clamp_log_limit, default_client_id, parse_timed_interval, AckInfo, AckState, ConnStatus,
     LogMeta, LogRecord, PayloadFormat, Skin,

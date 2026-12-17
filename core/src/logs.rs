@@ -7,9 +7,7 @@
 use std::collections::VecDeque;
 use std::sync::Arc;
 
-use crate::model::{
-    clamp_log_limit, AckInfo, LogMeta, LogRecord, PayloadFormat, MAX_LOGS,
-};
+use crate::model::{clamp_log_limit, AckInfo, LogMeta, LogRecord, PayloadFormat, MAX_LOGS};
 use crate::payload;
 
 /// Per-connection memory budget for raw payload bytes. The newest row is always
