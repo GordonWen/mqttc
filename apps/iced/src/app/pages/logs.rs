@@ -2,7 +2,6 @@
 
 use std::time::Instant;
 
-use iced::widget::keyed::Column as KeyedColumn;
 use iced::widget::text::Wrapping;
 use iced::widget::{
     button, checkbox, column, container, mouse_area, row, scrollable, text, text_input, Space,
@@ -156,7 +155,8 @@ impl App {
             4.0,
         );
 
-        let mut list = KeyedColumn::<u64, Msg>::new().width(Length::Fill);
+        let mut list: log_list::VirtualColumn<'_, Msg, iced::Theme, iced::Renderer> =
+            log_list::VirtualColumn::new();
         if rows.is_empty() {
             list = list.push(
                 u64::MAX,

@@ -12,7 +12,7 @@ use std::rc::Rc;
 use iced::advanced::layout::{self, Layout};
 use iced::advanced::widget::{Operation, Tree};
 use iced::advanced::{mouse, overlay, renderer, Clipboard, Shell, Widget};
-use iced::{Element, Event, Length, Rectangle, Size, Vector};
+use iced::{Alignment, Element, Event, Length, Padding, Rectangle, Size, Vector};
 
 /// Gap reserved below every log row by the row wrapper's bottom padding.
 /// Included in the measured row-block heights so spacer sums match the
@@ -207,6 +207,253 @@ where
         content: content.into(),
         heights,
         seq,
+    }
+}
+
+/// Former widget states kept for rows that scrolled past the overscan so
+/// scrolling back over them does not re-shape their text.
+const RECYCLED_ROW_STATES: usize = 96;
+
+struct ColumnState {
+    keys: Vec<u64>,
+    spare: HashMap<u64, Tree>,
+}
+
+/// Vertical stack of keyed children that actually recycles per-row widget
+/// state. `iced::widget::keyed::Column` only realigns state when the child
+/// count changes at the ends; an equal-length window shift pairs every
+/// position with a different key and throws away each row's shaped-text
+/// cache. The log list shifts its window by one row per stream tick and per
+/// wheel step, so this column matches old trees by key instead and parks the
+/// trees of rows that left the window for reuse when they come back.
+pub struct VirtualColumn<'a, Message, Theme, Renderer> {
+    keys: Vec<u64>,
+    children: Vec<Element<'a, Message, Theme, Renderer>>,
+}
+
+impl<'a, Message, Theme, Renderer> VirtualColumn<'a, Message, Theme, Renderer> {
+    pub fn new() -> Self {
+        Self {
+            keys: Vec::new(),
+            children: Vec::new(),
+        }
+    }
+
+    pub fn push(
+        mut self,
+        key: u64,
+        child: impl Into<Element<'a, Message, Theme, Renderer>>,
+    ) -> Self {
+        self.keys.push(key);
+        self.children.push(child.into());
+        self
+    }
+}
+
+impl<Message, Theme, Renderer> Widget<Message, Theme, Renderer>
+    for VirtualColumn<'_, Message, Theme, Renderer>
+where
+    Renderer: iced::advanced::Renderer,
+{
+    fn tag(&self) -> iced::advanced::widget::tree::Tag {
+        iced::advanced::widget::tree::Tag::of::<ColumnState>()
+    }
+
+    fn state(&self) -> iced::advanced::widget::tree::State {
+        iced::advanced::widget::tree::State::new(ColumnState {
+            keys: self.keys.clone(),
+            spare: HashMap::new(),
+        })
+    }
+
+    fn children(&self) -> Vec<Tree> {
+        self.children.iter().map(Tree::new).collect()
+    }
+
+    fn diff(&self, tree: &mut Tree) {
+        let Tree {
+            state, children, ..
+        } = tree;
+        let state = state.downcast_mut::<ColumnState>();
+        let mut old: Vec<Option<Tree>> = std::mem::take(children).into_iter().map(Some).collect();
+        let mut lookup: HashMap<u64, usize> = state
+            .keys
+            .iter()
+            .copied()
+            .enumerate()
+            .map(|(index, key)| (key, index))
+            .collect();
+        let mut next = Vec::with_capacity(self.children.len());
+        for (key, child) in self.keys.iter().copied().zip(&self.children) {
+            let reused = lookup
+                .remove(&key)
+                .and_then(|index| old[index].take())
+                .or_else(|| state.spare.remove(&key));
+            let node = match reused {
+                Some(mut node) => {
+                    node.diff(child.as_widget());
+                    node
+                }
+                None => Tree::new(child.as_widget()),
+            };
+            next.push(node);
+        }
+        for (key, slot) in state.keys.iter().copied().zip(old.iter_mut()) {
+            if let Some(node) = slot.take() {
+                if state.spare.len() < RECYCLED_ROW_STATES {
+                    state.spare.insert(key, node);
+                }
+            }
+        }
+        *children = next;
+        if state.keys != self.keys {
+            state.keys.clone_from(&self.keys);
+        }
+    }
+
+    fn size(&self) -> Size<Length> {
+        Size {
+            width: Length::Fill,
+            height: Length::Shrink,
+        }
+    }
+
+    fn layout(
+        &mut self,
+        tree: &mut Tree,
+        renderer: &Renderer,
+        limits: &layout::Limits,
+    ) -> layout::Node {
+        let limits = limits.width(Length::Fill).height(Length::Shrink);
+        layout::flex::resolve(
+            layout::flex::Axis::Vertical,
+            renderer,
+            &limits,
+            Length::Fill,
+            Length::Shrink,
+            Padding::ZERO,
+            0.0,
+            Alignment::Start,
+            &mut self.children,
+            &mut tree.children,
+        )
+    }
+
+    fn update(
+        &mut self,
+        tree: &mut Tree,
+        event: &Event,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        renderer: &Renderer,
+        clipboard: &mut dyn Clipboard,
+        shell: &mut Shell<'_, Message>,
+        viewport: &Rectangle,
+    ) {
+        for ((child, tree), layout) in self
+            .children
+            .iter_mut()
+            .zip(&mut tree.children)
+            .zip(layout.children())
+        {
+            child.as_widget_mut().update(
+                tree, event, layout, cursor, renderer, clipboard, shell, viewport,
+            );
+        }
+    }
+
+    fn mouse_interaction(
+        &self,
+        tree: &Tree,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+        renderer: &Renderer,
+    ) -> mouse::Interaction {
+        self.children
+            .iter()
+            .zip(&tree.children)
+            .zip(layout.children())
+            .map(|((child, tree), layout)| {
+                child
+                    .as_widget()
+                    .mouse_interaction(tree, layout, cursor, viewport, renderer)
+            })
+            .max()
+            .unwrap_or_default()
+    }
+
+    fn draw(
+        &self,
+        tree: &Tree,
+        renderer: &mut Renderer,
+        theme: &Theme,
+        style: &renderer::Style,
+        layout: Layout<'_>,
+        cursor: mouse::Cursor,
+        viewport: &Rectangle,
+    ) {
+        for ((child, state), layout) in self
+            .children
+            .iter()
+            .zip(&tree.children)
+            .zip(layout.children())
+        {
+            child
+                .as_widget()
+                .draw(state, renderer, theme, style, layout, cursor, viewport);
+        }
+    }
+
+    fn operate(
+        &mut self,
+        tree: &mut Tree,
+        layout: Layout<'_>,
+        renderer: &Renderer,
+        operation: &mut dyn Operation,
+    ) {
+        operation.container(None, layout.bounds());
+        operation.traverse(&mut |operation| {
+            self.children
+                .iter_mut()
+                .zip(&mut tree.children)
+                .zip(layout.children())
+                .for_each(|((child, state), layout)| {
+                    child
+                        .as_widget_mut()
+                        .operate(state, layout, renderer, operation);
+                });
+        });
+    }
+
+    fn overlay<'b>(
+        &'b mut self,
+        tree: &'b mut Tree,
+        layout: Layout<'b>,
+        renderer: &Renderer,
+        viewport: &Rectangle,
+        translation: Vector,
+    ) -> Option<overlay::Element<'b, Message, Theme, Renderer>> {
+        overlay::from_children(
+            &mut self.children,
+            tree,
+            layout,
+            renderer,
+            viewport,
+            translation,
+        )
+    }
+}
+
+impl<'a, Message, Theme, Renderer> From<VirtualColumn<'a, Message, Theme, Renderer>>
+    for Element<'a, Message, Theme, Renderer>
+where
+    Message: 'a,
+    Theme: 'a,
+    Renderer: iced::advanced::Renderer + 'a,
+{
+    fn from(widget: VirtualColumn<'a, Message, Theme, Renderer>) -> Self {
+        Self::new(widget)
     }
 }
 
