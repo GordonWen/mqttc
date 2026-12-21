@@ -4,7 +4,10 @@
 
 A lightweight, cross-platform MQTT debugging client for Windows, Linux and macOS.
 
-![mqttc iced interface](docs/assets/screenshot-iced.png)
+<p align="center">
+  <img src="docs/assets/screenshot-iced.png" width="49%" alt="mqttc session page">
+  <img src="docs/assets/screenshot-settings.png" width="49%" alt="mqttc settings page">
+</p>
 
 ## Download
 
@@ -66,7 +69,10 @@ extracted binary still runs, but the desktop shell has no icon or menu entry to 
 - Auto-save logs to files: when enabled, every sent, received and system row is appended to
   `logs/` next to the executable — one file per connection per day
   (`mqttc-<label>-YYYYMMDD.log`, system rows in `mqttc-YYYYMMDD.log`), rolling over to
-  `-1`, `-2`, … at 64 MB; independent of the history limit and Pause, built for 7×24 runs
+  `-1`, `-2`, … at 64 MB; independent of the history limit and Pause, built for 7×24 runs.
+  The on-screen log buffer is bounded by the history limit; for high-rate send/receive,
+  enable auto-save to files under Settings → Logs so the full record is written to disk
+  as it arrives
 - Overlapping subscriptions log one row: a message matching several subscriptions is shown,
   counted and auto-replied once
 - Chinese and English UI; 4 skins: follow system / dark / light / custom

@@ -4,7 +4,10 @@
 
 轻量级跨平台 MQTT 调试客户端，支持 Windows、Linux 和 macOS。
 
-![mqttc iced 界面](docs/assets/screenshot-iced.png)
+<p align="center">
+  <img src="docs/assets/screenshot-iced.png" width="49%" alt="mqttc 会话页">
+  <img src="docs/assets/screenshot-settings.png" width="49%" alt="mqttc 设置页">
+</p>
 
 ## 下载
 
@@ -55,7 +58,9 @@ Linux 运行需要 glibc 2.35+ 与 libxkbcommon，Wayland 或 X11 均可。桌�
   历史上限；导出支持当前筛选结果或全部记录，文件名带连接名与毫秒时间戳
 - 自动保存日志到文件：开启后所有收发与系统日志实时追加到 exe 同目录的 `logs/`，每条连接
   按天一个 `mqttc-<连接名>-YYYYMMDD.log`（系统日志为 `mqttc-YYYYMMDD.log`），单文件
-  64 MB 自动分卷为 `-1`、`-2`……；独立于历史上限与暂停状态，适合 7×24 长时间运行
+  64 MB 自动分卷为 `-1`、`-2`……；独立于历史上限与暂停状态，适合 7×24 长时间运行。
+  界面日志缓冲受历史上限约束，高速收发场景请在「设置 → Logs」中直接开启自动保存到文件，
+  将完整记录实时落盘
 - 重叠订阅只记录一条：同一条消息匹配多条订阅时，日志、计数与自动回复都只处理一次
 - 中英文界面；4 套皮肤：跟随系统 / 黑 / 白 / 自定义（15 个颜色槽可调）
 - 4 档界面字号，整窗文字等比缩放；无边框窗口配自绘标题栏、缩放手柄与置顶图钉
