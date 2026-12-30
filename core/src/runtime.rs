@@ -738,7 +738,9 @@ impl AppRuntime {
     pub fn persist(&mut self) {
         self.dirty_at = None;
         if let Err(err) = config::save(&self.config) {
-            eprintln!("{err}");
+            if let Some(id) = self.active_id() {
+                self.push_log(&id, "ERR", "", err.into_bytes());
+            }
         }
     }
 

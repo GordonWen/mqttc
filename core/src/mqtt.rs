@@ -291,7 +291,7 @@ impl LiveClient {
         retain_as_published: bool,
     ) -> Result<(), String> {
         match self {
-            Self::V311(client) => client.subscribe(topic, qos).map_err(|err| err.to_string()),
+            Self::V311(client) => client.subscribe(topic, qos).map_err(client_request_error),
             Self::V5(client) => client
                 .subscribe_many([rumqttc::v5::mqttbytes::v5::Filter {
                     path: topic.to_string(),
@@ -300,14 +300,14 @@ impl LiveClient {
                     preserve_retain: retain_as_published,
                     retain_forward_rule: Default::default(),
                 }])
-                .map_err(|err| err.to_string()),
+                .map_err(client_request_error),
         }
     }
 
     fn unsubscribe(&self, topic: &str) -> Result<(), String> {
         match self {
-            Self::V311(client) => client.unsubscribe(topic).map_err(|err| err.to_string()),
-            Self::V5(client) => client.unsubscribe(topic).map_err(|err| err.to_string()),
+            Self::V311(client) => client.unsubscribe(topic).map_err(client_request_error),
+            Self::V5(client) => client.unsubscribe(topic).map_err(client_request_error),
         }
     }
 
@@ -322,12 +322,12 @@ impl LiveClient {
         match self {
             Self::V311(client) => client
                 .publish(topic, qos, retain, payload)
-                .map_err(|err| err.to_string()),
+                .map_err(client_request_error),
             Self::V5(client) => {
                 if options.is_empty() {
                     client
                         .publish(topic, qos_v5(qos), retain, payload)
-                        .map_err(|err| err.to_string())
+                        .map_err(client_request_error)
                 } else {
                     let properties = rumqttc::v5::mqttbytes::v5::PublishProperties {
                         user_properties: options.user_properties.clone(),
@@ -339,7 +339,7 @@ impl LiveClient {
                     };
                     client
                         .publish_with_properties(topic, qos_v5(qos), retain, payload, properties)
-                        .map_err(|err| err.to_string())
+                        .map_err(client_request_error)
                 }
             }
         }
@@ -352,13 +352,13 @@ impl LiveClient {
             Self::V311(client) => {
                 let mut publish = rumqttc::Publish::new("", qos, Vec::new());
                 publish.pkid = pkid;
-                client.ack(&publish).map_err(|err| err.to_string())
+                client.ack(&publish).map_err(client_request_error)
             }
             Self::V5(client) => {
                 let mut publish =
                     rumqttc::v5::mqttbytes::v5::Publish::new("", qos_v5(qos), Vec::new(), None);
                 publish.pkid = pkid;
-                client.ack(&publish).map_err(|err| err.to_string())
+                client.ack(&publish).map_err(client_request_error)
             }
         }
     }
@@ -402,6 +402,411 @@ fn connack_reason_v5(code: rumqttc::v5::mqttbytes::v5::ConnectReturnCode) -> Str
         Code::PacketTooLarge => i18n::t("报文过大", "Packet too large"),
         other => format!("{other:?}"),
     }
+}
+
+fn disconnect_reason_v5(code: rumqttc::v5::mqttbytes::v5::DisconnectReasonCode) -> String {
+    use rumqttc::v5::mqttbytes::v5::DisconnectReasonCode as Code;
+    match code {
+        Code::NormalDisconnection => i18n::t("正常断开", "Normal disconnection"),
+        Code::DisconnectWithWillMessage => {
+            i18n::t("断开并发布遗嘱", "Disconnect with Will Message")
+        }
+        Code::UnspecifiedError => i18n::t("未指明错误", "Unspecified error"),
+        Code::MalformedPacket => i18n::t("报文格式错误", "Malformed packet"),
+        Code::ProtocolError => i18n::t("协议错误", "Protocol error"),
+        Code::ImplementationSpecificError => {
+            i18n::t("实现相关错误", "Implementation specific error")
+        }
+        Code::NotAuthorized => i18n::t("未授权", "Not authorized"),
+        Code::ServerBusy => i18n::t("服务端繁忙", "Server busy"),
+        Code::ServerShuttingDown => i18n::t("服务端正在关闭", "Server shutting down"),
+        Code::KeepAliveTimeout => i18n::t("Keep Alive 超时", "Keep Alive timeout"),
+        Code::SessionTakenOver => i18n::t(
+            "会话被接管（同名 Client ID 上线）",
+            "Session taken over (another client connected with the same Client ID)",
+        ),
+        Code::TopicFilterInvalid => i18n::t("Topic 过滤器无效", "Topic filter invalid"),
+        Code::TopicNameInvalid => i18n::t("Topic 名称无效", "Topic name invalid"),
+        Code::ReceiveMaximumExceeded => i18n::t("超出 Receive Maximum", "Receive maximum exceeded"),
+        Code::TopicAliasInvalid => i18n::t("Topic Alias 无效", "Topic alias invalid"),
+        Code::PacketTooLarge => i18n::t("报文过大", "Packet too large"),
+        Code::MessageRateTooHigh => i18n::t("消息速率过高", "Message rate too high"),
+        Code::QuotaExceeded => i18n::t("超出配额", "Quota exceeded"),
+        Code::AdministrativeAction => i18n::t("管理操作断开", "Administrative action"),
+        Code::PayloadFormatInvalid => i18n::t("载荷格式无效", "Payload format invalid"),
+        Code::RetainNotSupported => i18n::t("不支持 Retain", "Retain not supported"),
+        Code::QoSNotSupported => i18n::t("不支持该 QoS", "QoS not supported"),
+        Code::UseAnotherServer => i18n::t("请改用其他服务器", "Use another server"),
+        Code::ServerMoved => i18n::t("服务器已迁移", "Server moved"),
+        Code::SharedSubscriptionNotSupported => {
+            i18n::t("不支持共享订阅", "Shared subscriptions not supported")
+        }
+        Code::SubscriptionIdentifiersNotSupported => {
+            i18n::t("不支持订阅标识符", "Subscription identifiers not supported")
+        }
+        Code::WildcardSubscriptionsNotSupported => {
+            i18n::t("不支持通配符订阅", "Wildcard subscriptions not supported")
+        }
+        other => format!("{other:?}"),
+    }
+}
+
+/// Actionable hint for common OS/network errors; keeps the raw detail for diagnosis.
+fn io_error_detail(err: &std::io::Error) -> String {
+    use std::io::ErrorKind;
+    let hint = match err.kind() {
+        ErrorKind::ConnectionRefused => i18n::t(
+            "连接被拒绝：目标端口没有监听、被防火墙拦截，或协议/端口填错",
+            "Connection refused: nothing is listening on that port, a firewall blocked it, or the protocol/port is wrong",
+        ),
+        ErrorKind::TimedOut => i18n::t(
+            "连接超时：服务器未在限定时间内响应，请检查网络或增大连接超时",
+            "Timed out: the server did not respond in time; check the network or raise the connect timeout",
+        ),
+        ErrorKind::HostUnreachable => i18n::t("主机不可达", "Host unreachable"),
+        ErrorKind::NetworkUnreachable => i18n::t("网络不可达", "Network unreachable"),
+        ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted => i18n::t(
+            "连接被对端重置：服务端主动断开或网络中断",
+            "Connection reset by peer: the server closed the link or the network dropped",
+        ),
+        ErrorKind::UnexpectedEof => i18n::t(
+            "连接被服务端关闭（未收到完整响应）",
+            "Connection closed by peer before a complete response",
+        ),
+        ErrorKind::BrokenPipe => {
+            i18n::t("连接已断开，写入失败", "Connection closed; write failed")
+        }
+        ErrorKind::PermissionDenied => i18n::t(
+            "权限不足：被系统或安全软件拦截",
+            "Permission denied: blocked by the OS or security software",
+        ),
+        ErrorKind::AddrNotAvailable => i18n::t(
+            "本地地址不可用，请检查网卡与网络配置",
+            "Local address unavailable; check the network adapter settings",
+        ),
+        _ => i18n::t(
+            "网络错误：请检查主机名、网络连通性与端口",
+            "Network error: check the host name, connectivity and port",
+        ),
+    };
+    format!("{hint}: {err}")
+}
+
+fn io_error_short(err: &std::io::Error) -> String {
+    use std::io::ErrorKind;
+    match err.kind() {
+        ErrorKind::ConnectionRefused => i18n::t("连接被拒绝", "Connection refused"),
+        ErrorKind::TimedOut => i18n::t("连接超时", "Connection timed out"),
+        ErrorKind::HostUnreachable => i18n::t("主机不可达", "Host unreachable"),
+        ErrorKind::NetworkUnreachable => i18n::t("网络不可达", "Network unreachable"),
+        ErrorKind::ConnectionReset | ErrorKind::ConnectionAborted => {
+            i18n::t("连接被重置", "Connection reset")
+        }
+        ErrorKind::UnexpectedEof => i18n::t("连接被服务端关闭", "Closed by peer"),
+        ErrorKind::BrokenPipe => i18n::t("连接已断开", "Connection closed"),
+        ErrorKind::PermissionDenied => i18n::t("权限不足", "Permission denied"),
+        ErrorKind::AddrNotAvailable => i18n::t("本地地址不可用", "Local address unavailable"),
+        _ => i18n::t("网络错误", "Network error"),
+    }
+}
+
+fn tls_error_detail(err: impl fmt::Display) -> String {
+    i18n::t(
+        &format!(
+            "TLS 握手失败：证书校验或加密协商未通过，请核对 CA 证书、服务器域名/端口；自签测试可关闭证书校验。详情: {err}"
+        ),
+        &format!(
+            "TLS handshake failed: certificate verification or cipher negotiation failed; check the CA, server host/port, or disable verification for test brokers. Details: {err}"
+        ),
+    )
+}
+
+fn timeout_error() -> (String, String) {
+    (
+        i18n::t(
+            "连接超时：在连接超时设定时间内未完成 TCP/TLS 连接和 CONNACK 握手，请检查网络或增大连接超时",
+            "Connection timed out: TCP/TLS connect and CONNACK did not finish within the connect timeout; check the network or raise the timeout",
+        ),
+        i18n::t("连接超时", "Connection timed out"),
+    )
+}
+
+fn not_connack_error() -> (String, String) {
+    (
+        i18n::t(
+            "服务端返回的首个报文不是 CONNACK：可能连到了非 MQTT 服务、端口填错，或该端口需要 TLS/WebSocket",
+            "The first packet from the server was not CONNACK: the port may not be an MQTT broker, may require TLS/WebSocket, or is wrong",
+        ),
+        i18n::t("非 MQTT 响应", "Not an MQTT response"),
+    )
+}
+
+fn protocol_detail(zh: &str, en: &str, short_zh: &str, short_en: &str) -> (String, String) {
+    (i18n::t(zh, en), i18n::t(short_zh, short_en))
+}
+
+fn state_error_v311(err: &rumqttc::StateError) -> (String, String) {
+    use rumqttc::StateError as State;
+    match err {
+        State::Io(e) => (io_error_detail(e), io_error_short(e)),
+        State::AwaitPingResp => protocol_detail(
+            "心跳超时：在 Keep Alive 周期内没有收到 PINGRESP，可能是网络不稳定或 Broker 无响应",
+            "Keep Alive timeout: no PINGRESP arrived in time; the network may be unstable or the broker unresponsive",
+            "心跳超时",
+            "Keep Alive timeout",
+        ),
+        State::Unsolicited(pkid) => protocol_detail(
+            &format!(
+                "协议错误：收到未请求的确认报文 (packet id {pkid})，可能是同名 Client ID 抢占会话或 Broker 异常"
+            ),
+            &format!(
+                "Protocol error: unsolicited ack packet id {pkid}; another client may share the Client ID or the broker misbehaved"
+            ),
+            "协议错误",
+            "Protocol error",
+        ),
+        State::WrongPacket => protocol_detail(
+            "协议错误：收到顺序或类型不符合预期的报文",
+            "Protocol error: unexpected packet order or type",
+            "协议错误",
+            "Protocol error",
+        ),
+        State::InvalidState => protocol_detail(
+            "协议状态错误：当前连接状态下不允许该操作",
+            "Protocol state error: operation not allowed in the current state",
+            "协议状态错误",
+            "Protocol state error",
+        ),
+        State::CollisionTimeout => protocol_detail(
+            "协议错误：QoS 报文冲突超时未解决",
+            "Protocol error: QoS collision timed out",
+            "协议错误",
+            "Protocol error",
+        ),
+        State::EmptySubscription => protocol_detail(
+            "协议错误：SUBSCRIBE 报文缺少 Topic 过滤器",
+            "Protocol error: SUBSCRIBE contained no topic filter",
+            "协议错误",
+            "Protocol error",
+        ),
+        State::Deserialization(e) => protocol_detail(
+            &format!(
+                "报文解析失败：收到的数据不符合 MQTT 3.1.1 规范，请确认该端口是 MQTT 服务: {e}"
+            ),
+            &format!(
+                "Packet parse failed: data violates MQTT 3.1.1; confirm the port runs an MQTT broker: {e}"
+            ),
+            "报文解析失败",
+            "Packet parse failed",
+        ),
+        State::ConnectionAborted => protocol_detail(
+            "服务端异常关闭了连接（未发送 MQTT 断开报文）",
+            "The server closed the connection abruptly (no MQTT disconnect packet)",
+            "服务端异常断开",
+            "Aborted by server",
+        ),
+    }
+}
+
+fn state_error_v5(err: &rumqttc::v5::StateError) -> (String, String) {
+    use rumqttc::v5::StateError as State;
+    match err {
+        State::Io(e) => (io_error_detail(e), io_error_short(e)),
+        State::Coversion(_) => protocol_detail(
+            "协议数值转换失败",
+            "Protocol value conversion failed",
+            "协议错误",
+            "Protocol error",
+        ),
+        State::InvalidState => protocol_detail(
+            "协议状态错误：当前连接状态下不允许该操作",
+            "Protocol state error: operation not allowed in the current state",
+            "协议状态错误",
+            "Protocol state error",
+        ),
+        State::Unsolicited(pkid) => protocol_detail(
+            &format!(
+                "协议错误：收到未请求的确认报文 (packet id {pkid})，可能是同名 Client ID 抢占会话或 Broker 异常"
+            ),
+            &format!(
+                "Protocol error: unsolicited ack packet id {pkid}; another client may share the Client ID or the broker misbehaved"
+            ),
+            "协议错误",
+            "Protocol error",
+        ),
+        State::AwaitPingResp => protocol_detail(
+            "心跳超时：在 Keep Alive 周期内没有收到 PINGRESP，可能是网络不稳定或 Broker 无响应",
+            "Keep Alive timeout: no PINGRESP arrived in time; the network may be unstable or the broker unresponsive",
+            "心跳超时",
+            "Keep Alive timeout",
+        ),
+        State::WrongPacket => protocol_detail(
+            "协议错误：收到顺序或类型不符合预期的报文",
+            "Protocol error: unexpected packet order or type",
+            "协议错误",
+            "Protocol error",
+        ),
+        State::CollisionTimeout => protocol_detail(
+            "协议错误：QoS 报文冲突超时未解决",
+            "Protocol error: QoS collision timed out",
+            "协议错误",
+            "Protocol error",
+        ),
+        State::EmptySubscription => protocol_detail(
+            "协议错误：SUBSCRIBE 报文缺少 Topic 过滤器",
+            "Protocol error: SUBSCRIBE contained no topic filter",
+            "协议错误",
+            "Protocol error",
+        ),
+        State::Deserialization(e) => protocol_detail(
+            &format!(
+                "报文解析失败：收到的数据不符合 MQTT 5.0 规范，请确认该端口是 MQTT 5 服务（也可尝试切换 3.1.1）: {e}"
+            ),
+            &format!(
+                "Packet parse failed: data violates MQTT 5.0; confirm the port speaks MQTT 5 (or try 3.1.1): {e}"
+            ),
+            "报文解析失败",
+            "Packet parse failed",
+        ),
+        State::InvalidAlias { alias, max } => protocol_detail(
+            &format!("Topic Alias 超出 Broker 上限: {alias} > {max}"),
+            &format!("Topic alias exceeds the broker limit: {alias} > {max}"),
+            "Topic Alias 无效",
+            "Invalid topic alias",
+        ),
+        State::OutgoingPacketTooLarge { pkt_size, max } => protocol_detail(
+            &format!("报文过大：约 {pkt_size} B，超过 Broker 上限 {max} B"),
+            &format!("Packet too large: about {pkt_size} B exceeds the broker limit of {max} B"),
+            "报文过大",
+            "Packet too large",
+        ),
+        State::IncomingPacketTooLarge { pkt_size, max } => protocol_detail(
+            &format!("收到过大的报文：{pkt_size} B，超过本地最大报文限制 {max} B"),
+            &format!(
+                "Incoming packet too large: {pkt_size} B exceeds the local limit of {max} B"
+            ),
+            "报文过大",
+            "Packet too large",
+        ),
+        State::ServerDisconnect {
+            reason_code,
+            reason_string,
+        } => {
+            let (detail, short) = server_disconnect_detail(*reason_code, reason_string.as_deref());
+            (
+                i18n::t(
+                    &format!("服务端 DISCONNECT: {detail}"),
+                    &format!("Server DISCONNECT: {detail}"),
+                ),
+                short,
+            )
+        }
+        State::ConnFail { reason } => {
+            let text = connack_reason_v5(*reason);
+            (
+                i18n::t(
+                    &format!("Broker 拒绝连接: {text} ({reason:?})"),
+                    &format!("Broker refused the connection: {text} ({reason:?})"),
+                ),
+                text,
+            )
+        }
+        State::ConnectionAborted => protocol_detail(
+            "服务端异常关闭了连接（未发送 MQTT 断开报文）",
+            "The server closed the connection abruptly (no MQTT disconnect packet)",
+            "服务端异常断开",
+            "Aborted by server",
+        ),
+    }
+}
+
+fn connection_error_v311(err: &rumqttc::ConnectionError) -> (String, String) {
+    use rumqttc::ConnectionError as Err;
+    match err {
+        Err::Io(e) => (io_error_detail(e), io_error_short(e)),
+        Err::MqttState(state) => state_error_v311(state),
+        Err::NetworkTimeout => timeout_error(),
+        Err::FlushTimeout => protocol_detail(
+            "写入超时：向服务器发送数据超时，连接可能已失效",
+            "Flush timed out: sending data to the server stalled; the link may be dead",
+            "写入超时",
+            "Flush timed out",
+        ),
+        Err::Tls(e) => (
+            tls_error_detail(e),
+            i18n::t("TLS 握手失败", "TLS handshake failed"),
+        ),
+        Err::ConnectionRefused(code) => {
+            let text = connack_reason(*code);
+            (
+                i18n::t(
+                    &format!("Broker 拒绝连接: {text} ({code:?})"),
+                    &format!("Broker refused the connection: {text} ({code:?})"),
+                ),
+                text,
+            )
+        }
+        Err::NotConnAck(_) => not_connack_error(),
+        other => (
+            i18n::t(
+                &format!("连接错误: {other}"),
+                &format!("Connection error: {other}"),
+            ),
+            i18n::t("连接错误", "Connection error"),
+        ),
+    }
+}
+
+fn connection_error_v5(err: &rumqttc::v5::ConnectionError) -> (String, String) {
+    use rumqttc::v5::ConnectionError as Err;
+    match err {
+        Err::MqttState(state) => state_error_v5(state),
+        Err::Timeout(_) => timeout_error(),
+        Err::Tls(e) => (
+            tls_error_detail(e),
+            i18n::t("TLS 握手失败", "TLS handshake failed"),
+        ),
+        Err::Io(e) => (io_error_detail(e), io_error_short(e)),
+        Err::ConnectionRefused(code) => {
+            let text = connack_reason_v5(*code);
+            (
+                i18n::t(
+                    &format!("Broker 拒绝连接: {text} ({code:?})"),
+                    &format!("Broker refused the connection: {text} ({code:?})"),
+                ),
+                text,
+            )
+        }
+        Err::NotConnAck(_) => not_connack_error(),
+        other => (
+            i18n::t(
+                &format!("连接错误: {other}"),
+                &format!("Connection error: {other}"),
+            ),
+            i18n::t("连接错误", "Connection error"),
+        ),
+    }
+}
+
+/// Server-sent MQTT 5 DISCONNECT: full readable description and `Code (0xNN)`.
+fn server_disconnect_detail(
+    reason_code: rumqttc::v5::mqttbytes::v5::DisconnectReasonCode,
+    reason_string: Option<&str>,
+) -> (String, String) {
+    let short = format!("{reason_code:?} (0x{:02X})", reason_code as u8);
+    let mut detail = format!("{} — {short}", disconnect_reason_v5(reason_code));
+    if let Some(extra) = reason_string.map(str::trim).filter(|s| !s.is_empty()) {
+        detail = format!("{detail}: {extra}");
+    }
+    (detail, short)
+}
+
+/// Extra context for client-side request failures (channel closed / loop stopped).
+fn client_request_error(err: impl fmt::Display) -> String {
+    i18n::t(
+        &format!("发送请求失败：连接已断开或网络事件循环已停止: {err}"),
+        &format!("Failed to send request: the connection is closed or the network event loop stopped: {err}"),
+    )
 }
 
 /// Sample the negotiated MQTT 5 CONNACK properties. Absent fields keep the
@@ -636,7 +1041,7 @@ fn start_v311<F>(
                             ),
                         });
                         on_event(UiEvent::Disconnected {
-                            reason: format!("{:?}", ack.code),
+                            reason: format!("{} ({:?})", connack_reason(ack.code), ack.code),
                         });
                     }
                 }
@@ -688,12 +1093,9 @@ fn start_v311<F>(
                     on_event(UiEvent::ManualComp { pkid });
                 }
                 Err(err) => {
-                    on_event(UiEvent::Error {
-                        message: err.to_string(),
-                    });
-                    on_event(UiEvent::Disconnected {
-                        reason: err.to_string(),
-                    });
+                    let (detail, short) = connection_error_v311(&err);
+                    on_event(UiEvent::Error { message: detail });
+                    on_event(UiEvent::Disconnected { reason: short });
                     break;
                 }
                 _ => {}
@@ -835,7 +1237,7 @@ fn start_v5<F>(
                             ),
                         });
                         on_event(UiEvent::Disconnected {
-                            reason: format!("{:?}", ack.code),
+                            reason: format!("{} ({:?})", connack_reason_v5(ack.code), ack.code),
                         });
                     }
                 }
@@ -958,12 +1360,9 @@ fn start_v5<F>(
                     });
                 }
                 Err(err) => {
-                    on_event(UiEvent::Error {
-                        message: err.to_string(),
-                    });
-                    on_event(UiEvent::Disconnected {
-                        reason: err.to_string(),
-                    });
+                    let (detail, short) = connection_error_v5(&err);
+                    on_event(UiEvent::Error { message: detail });
+                    on_event(UiEvent::Disconnected { reason: short });
                     break;
                 }
                 _ => {}
@@ -1358,6 +1757,81 @@ mod tests {
         let mut p = params(true);
         p.ssl_verify = false;
         assert!(build_tls_transport(&p).is_ok());
+    }
+
+    #[test]
+    fn server_disconnect_reason_is_readable() {
+        let err = rumqttc::v5::ConnectionError::MqttState(rumqttc::v5::StateError::ServerDisconnect {
+            reason_code: rumqttc::v5::mqttbytes::v5::DisconnectReasonCode::SessionTakenOver,
+            reason_string: Some("kick".into()),
+        });
+        let (detail, short) = connection_error_v5(&err);
+        assert!(
+            detail.contains("Session taken over") || detail.contains("会话被接管"),
+            "{detail}"
+        );
+        assert!(detail.contains("0x8E"), "{detail}");
+        assert!(detail.contains("kick"), "{detail}");
+        assert_eq!(short, "SessionTakenOver (0x8E)");
+    }
+
+    #[test]
+    fn connection_error_io_keeps_raw_detail_with_hint() {
+        let err = rumqttc::ConnectionError::Io(std::io::Error::new(
+            std::io::ErrorKind::ConnectionRefused,
+            "refused by test",
+        ));
+        let (detail, short) = connection_error_v311(&err);
+        assert!(detail.contains("refused by test"), "{detail}");
+        assert!(detail.len() > "refused by test".len(), "{detail}");
+        assert!(short.contains("拒绝") || short.contains("refused"), "{short}");
+
+        let reset = rumqttc::v5::ConnectionError::Io(std::io::Error::new(
+            std::io::ErrorKind::ConnectionReset,
+            "reset by test",
+        ));
+        let (detail, short) = connection_error_v5(&reset);
+        assert!(detail.contains("reset by test"), "{detail}");
+        assert!(short.contains("重置") || short.contains("reset"), "{short}");
+    }
+
+    #[test]
+    fn connection_refused_and_state_errors_are_localized() {
+        let refused = connection_error_v311(&rumqttc::ConnectionError::ConnectionRefused(
+            ConnectReturnCode::BadUserNamePassword,
+        ));
+        assert!(refused.0.contains("BadUserNamePassword"), "{refused:?}");
+        assert!(!refused.1.is_empty());
+
+        let ping_v5 = connection_error_v5(&rumqttc::v5::ConnectionError::MqttState(
+            rumqttc::v5::StateError::AwaitPingResp,
+        ));
+        assert!(ping_v5.1.contains("心跳") || ping_v5.1.contains("Keep Alive"), "{ping_v5:?}");
+        assert!(!ping_v5.0.contains("Last pingreq isn't acked"), "{ping_v5:?}");
+
+        let connfail = connection_error_v5(&rumqttc::v5::ConnectionError::MqttState(
+            rumqttc::v5::StateError::ConnFail {
+                reason: rumqttc::v5::mqttbytes::v5::ConnectReturnCode::BadUserNamePassword,
+            },
+        ));
+        assert!(
+            connfail.0.contains("拒绝") || connfail.0.contains("refused"),
+            "{connfail:?}"
+        );
+        assert!(
+            connfail.0.contains("用户名") || connfail.0.contains("username"),
+            "{connfail:?}"
+        );
+    }
+
+    #[test]
+    fn client_request_failure_explains_cause() {
+        let msg = client_request_error("Failed to send mqtt requests to eventloop");
+        assert!(
+            msg.contains("连接已断开") || msg.contains("connection is closed"),
+            "{msg}"
+        );
+        assert!(msg.contains("eventloop"), "{msg}");
     }
 
     #[test]

@@ -77,7 +77,10 @@ impl LogFileSink {
             Ok(handle) => Some(handle),
             Err(err) => {
                 if let Ok(mut slot) = error.lock() {
-                    *slot = Some(err.to_string());
+                    *slot = Some(i18n::t(
+                        &format!("启动日志写入线程失败: {err}"),
+                        &format!("Failed to start log writer thread: {err}"),
+                    ));
                 }
                 None
             }
